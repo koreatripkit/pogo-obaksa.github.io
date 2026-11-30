@@ -1882,3 +1882,108 @@ body{word-break:keep-all;overflow-wrap:break-word;}
 .boss-group-label.is-soon{color:var(--muted);}
 .boss-group-label.is-soon span{color:#475569;background:#EEF2F7;border-color:#E2E8F0;}
 .boss-group-label + .boss-chip{margin-top:0;}
+
+/* ═══════════ 게임풍 아이콘 (이모지 대체) ═══════════ */
+.ui-sprite{position:absolute;width:0;height:0;overflow:hidden;}
+.ui-ico{
+  width:1em;height:1em;flex:0 0 auto;
+  fill:none;stroke:currentColor;stroke-width:1.9;
+  stroke-linecap:round;stroke-linejoin:round;
+  vertical-align:-0.15em;pointer-events:none;
+}
+.tab-emoji{display:inline-flex;align-items:center;font-size:15px;line-height:1;color:#0369A1;}
+.tab.is-active .tab-emoji{color:#FFFFFF;}
+.chip-ico{font-size:13px;margin-right:5px;vertical-align:-0.16em;}
+.sec-ico{font-size:15px;color:#0284C7;vertical-align:-0.18em;}
+.event-tip .tip-ico{color:#0284C7;vertical-align:-0.2em;margin-right:1px;}
+.event-emoji.has-ico{
+  background:linear-gradient(180deg,#FFFFFF,#F2F8FE);border-color:#D8E6F4;color:#0369A1;
+  font-size:26px;box-shadow:inset 0 1px 0 #fff,0 1px 3px rgba(2,132,199,.08);
+}
+.evp-chip-emoji{display:grid;place-items:center;font-size:17px;line-height:1;color:#0369A1;}
+.evp-chip-sprite{width:22px;height:22px;object-fit:contain;display:block;image-rendering:pixelated;}
+.evp-chip-copy{display:inline-flex;align-items:center;gap:3px;}
+.evp-chip-copy .ui-ico{font-size:11px;}
+.cost-icon{display:inline-flex;align-items:center;gap:2px;font-size:16px;line-height:1.2;color:#0369A1;}
+.boss-thumb .ui-ico{font-size:32px;color:#94A3B8;}
+.bc-fallback .ui-ico{font-size:20px;color:#94A3B8;}
+.dex-shiny .ui-ico,.dex-own-mark .ui-ico{font-size:11px;}
+.dex-shiny-btn .ui-ico,.dex-own-btn .ui-ico{vertical-align:-0.18em;margin-right:2px;}
+.guide-share .ui-ico{font-size:12px;}
+.guide-meta span .ui-ico{font-size:12px;vertical-align:-0.16em;margin-right:2px;}
+
+/* ═══════════ 히어로 아래 3갈래 입구 (보소 카운터·도감·배틀리그) ═══════════ */
+.front-desk{margin:12px 0 0;}
+.fd-head{display:none;}
+.fd-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+.fd-card{
+  position:relative;overflow:hidden;isolation:isolate;
+  display:flex;flex-direction:column;gap:1px;
+  padding:10px 10px 9px;border-radius:16px 16px 14px 14px;text-align:left;
+  background:#FFFFFF;border:1px solid var(--line-strong);
+  box-shadow:0 2px 8px rgba(2,132,199,.07);
+  font-family:var(--font);cursor:pointer;
+  transition:border-color .15s,box-shadow .15s,transform .15s;
+}
+.fd-card::before{
+  content:"";position:absolute;left:0;right:0;top:0;height:100%;z-index:-1;
+  background:linear-gradient(160deg,rgba(224,242,254,.9) 0%,rgba(255,255,255,0) 62%);
+}
+.fd-card.is-dex::before{background:linear-gradient(160deg,rgba(220,252,231,.9) 0%,rgba(255,255,255,0) 62%);}
+.fd-card.is-pvp::before{background:linear-gradient(160deg,rgba(237,233,254,.95) 0%,rgba(255,255,255,0) 62%);}
+.fd-card::after{
+  content:"";position:absolute;left:0;right:0;top:0;height:3px;
+  background:linear-gradient(90deg,#38BDF8,#0284C7);
+}
+.fd-card.is-dex::after{background:linear-gradient(90deg,#34D399,#059669);}
+.fd-card.is-pvp::after{background:linear-gradient(90deg,#A78BFA,#7C3AED);}
+.fd-card:hover{border-color:#93C5FD;box-shadow:0 8px 20px rgba(2,132,199,.14);transform:translateY(-1px);}
+.fd-card:active{transform:translateY(0);}
+.fd-art{display:flex;align-items:flex-end;justify-content:flex-start;height:46px;margin:0 0 5px;padding-left:1px;}
+.fd-art .fd-sprite{
+  width:40px;height:40px;object-fit:contain;display:block;
+  image-rendering:pixelated;filter:drop-shadow(0 2px 3px rgba(15,23,42,.16));
+}
+.fd-art .fd-sprite + .fd-sprite{margin-left:-12px;}
+.fd-art .ui-ico{font-size:30px;color:#0369A1;}
+.fd-kicker{font-size:9.5px;font-weight:800;color:#0369A1;letter-spacing:.01em;line-height:1.3;}
+.fd-card.is-dex .fd-kicker{color:#047857;}
+.fd-card.is-pvp .fd-kicker{color:#6D28D9;}
+.fd-title{font-size:13px;font-weight:900;color:#0F172A;letter-spacing:-.02em;line-height:1.25;word-break:keep-all;}
+.fd-desc{font-size:10.5px;font-weight:700;color:var(--muted-2);line-height:1.35;word-break:keep-all;margin-top:1px;}
+.fd-go{display:none;}
+
+
+@media(min-width:640px){
+  .front-desk{margin:16px 0 0;}
+  .fd-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 2px 9px;}
+  .fd-heading{font-size:14px;font-weight:900;color:#0F172A;margin:0;letter-spacing:-.01em;}
+  .fd-sub{font-size:11.5px;font-weight:600;color:var(--muted-2);margin:0;}
+  .fd-grid{gap:10px;}
+  .fd-card{padding:14px 14px 13px;border-radius:18px;}
+  .fd-art{height:54px;margin-bottom:8px;}
+  .fd-art .fd-sprite{width:48px;height:48px;}
+  .fd-art .fd-sprite + .fd-sprite{margin-left:-14px;}
+  .fd-kicker{font-size:10.5px;}
+  .fd-title{font-size:16px;}
+  .fd-desc{font-size:12px;}
+  .fd-go{
+    display:inline-flex;align-items:center;justify-content:center;
+    position:absolute;right:12px;bottom:12px;
+    width:24px;height:24px;border-radius:999px;
+    background:#EFF9FF;border:1px solid #BAE0F5;color:#0369A1;font-size:13px;
+  }
+}
+
+/* 검색식 칩 — 모바일에서도 4개가 두 줄로 깔끔하게 */
+@media(max-width:639px){
+  .evp{padding:11px 10px 9px;}
+  .evp-chips{grid-template-columns:1fr 1fr;gap:6px;}
+  .evp-chip{grid-template-columns:20px minmax(0,1fr) auto;gap:5px;padding:7px 7px 7px 6px;}
+  .evp-chip-emoji{font-size:15px;}
+  .evp-chip-sprite{width:20px;height:20px;}
+  .evp-chip-title{font-size:11px;line-height:1.3;}
+  .evp-chip-when{font-size:9.5px;line-height:1.3;}
+  .evp-chip-copy{padding:1px 5px;}
+  .evp-chip-copy .cp-t{display:none;}
+}

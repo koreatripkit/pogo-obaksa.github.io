@@ -94,6 +94,122 @@
       id: 'mega-dragonite', kr: '메가망나뇽', en: 'Mega Dragonite', types: ['dragon', 'flying'],
       tier: '참고 (출시 정보 미확정)', status: 'ref', dex: 149, avail: '미확정',
       note: '드래곤·비행 조합이면 얼음이 2.56배로 가장 강한 카운터가 된단다.'
+    },
+
+    /* ── 12월 중순 이후 로테이션 (2026-11-30 leekduck.com/events/ 기준) ── */
+    {
+      id: 'mega-gengar', kr: '메가팬텀', en: 'Mega Gengar', types: ['ghost', 'poison'],
+      tier: '메가 레이드', status: 'soon', dex: 10038, avail: '12/09 06:00 ~ 12/15 22:00',
+      start: '2026-12-09T06:00:00+09:00', end: '2026-12-15T22:00:00+09:00',
+      note: '고스트·독이란다.\n땅이 2.56배로 가장 아프고, 에스퍼·고스트·악도 약점이란다.'
+    },
+    {
+      id: 'latias', kr: '라티아스', en: 'Latias', types: ['dragon', 'psychic'],
+      tier: '5성 레이드', status: 'soon', dex: 380, avail: '12/09 06:00 ~ 12/15 22:00 (챔피언스 기념)',
+      start: '2026-12-09T06:00:00+09:00', end: '2026-12-15T22:00:00+09:00',
+      note: '드래곤·에스퍼 복합이란다.\n얼음·드래곤·고스트·벌레·악이 약점이구나.'
+    },
+    {
+      id: 'latios', kr: '라티오스', en: 'Latios', types: ['dragon', 'psychic'],
+      tier: '5성 레이드', status: 'soon', dex: 381, avail: '12/09 06:00 ~ 12/15 22:00 (챔피언스 기념)',
+      start: '2026-12-09T06:00:00+09:00', end: '2026-12-15T22:00:00+09:00',
+      note: '라티아스보다 공격이 높고 방어가 얇단다.\n얼음·드래곤으로 빠르게 끊어 내렴.'
+    },
+    {
+      id: 'heatran', kr: '히드런', en: 'Heatran', types: ['fire', 'steel'],
+      tier: '5성 레이드', status: 'soon', dex: 485, avail: '12/09 06:00 ~ 12/15 22:00 (챔피언스 기념)',
+      start: '2026-12-09T06:00:00+09:00', end: '2026-12-15T22:00:00+09:00',
+      note: '불꽃·강철이란다.\n땅과 격투가 2.56배로 가장 잘 꽂히구나.'
+    },
+    {
+      id: 'cobalion', kr: '코바르온', en: 'Cobalion', types: ['steel', 'fighting'],
+      tier: '5성 레이드', status: 'soon', dex: 638, avail: '12/09 06:00 ~ 12/15 22:00 (챔피언스 기념)',
+      start: '2026-12-09T06:00:00+09:00', end: '2026-12-15T22:00:00+09:00',
+      note: '강철·격투란다.\n불꽃·격투·땅이 1.6배로 들어가구나.'
+    },
+    {
+      id: 'terrakion', kr: '테라키온', en: 'Terrakion', types: ['rock', 'fighting'],
+      tier: '5성 레이드', status: 'soon', dex: 639, avail: '12/09 06:00 ~ 12/15 22:00 (챔피언스 기념)',
+      start: '2026-12-09T06:00:00+09:00', end: '2026-12-15T22:00:00+09:00',
+      note: '바위·격투란다.\n물·풀·격투·땅·에스퍼·강철·페어리가 약점이구나.'
+    },
+    {
+      id: 'virizion', kr: '비리디온', en: 'Virizion', types: ['grass', 'fighting'],
+      tier: '5성 레이드', status: 'soon', dex: 640, avail: '12/09 06:00 ~ 12/15 22:00 (챔피언스 기념)',
+      start: '2026-12-09T06:00:00+09:00', end: '2026-12-15T22:00:00+09:00',
+      note: '풀·격투란다.\n비행·독·불꽃·에스퍼·얼음·페어리가 약점이구나.'
+    },
+    {
+      id: 'regieleki', kr: '레지에레키', en: 'Regieleki', types: ['electric'],
+      tier: '5성 레이드', status: 'soon', dex: 894, avail: '12/09 06:00 ~ 12/15 22:00 (챔피언스 기념)',
+      start: '2026-12-09T06:00:00+09:00', end: '2026-12-15T22:00:00+09:00',
+      note: '전기 단일이란다.\n땅이 1.6배인데 공격은 거의 다 막히니 땅 딜러로만 가렴.'
+    },
+    {
+      id: 'ho-oh', kr: '칠색조', en: 'Ho-Oh', types: ['fire', 'flying'],
+      tier: '5성 레이드', status: 'soon', dex: 250, avail: '12/16 06:00 ~ 12/22 22:00',
+      start: '2026-12-16T06:00:00+09:00', end: '2026-12-22T22:00:00+09:00',
+      note: '불꽃·비행이란다.\n바위가 2.56배로 가장 세고, 물·전기도 1.6배로 꽂힌단다.'
+    },
+    {
+      id: 'mega-skarmory', kr: '메가무장조', en: 'Mega Skarmory', types: ['steel', 'flying'],
+      tier: '메가 레이드', status: 'soon', dex: 227, avail: '12/16 06:00 ~ 12/22 22:00',
+      start: '2026-12-16T06:00:00+09:00', end: '2026-12-22T22:00:00+09:00',
+      note: '강철·비행이란다.\n불꽃·전기가 1.6배로 들어가고, 얼음·바위도 약점이구나.'
+    },
+    {
+      id: 'lugia', kr: '루기아', en: 'Lugia', types: ['psychic', 'flying'],
+      tier: '5성 레이드', status: 'soon', dex: 249, avail: '12/23 06:00 ~ 12/29 22:00',
+      start: '2026-12-23T06:00:00+09:00', end: '2026-12-29T22:00:00+09:00',
+      note: '에스퍼·비행이란다.\n바위·고스트·전기·얼음·악이 약점이고, 체력이 두툼하구나.'
+    },
+    {
+      id: 'mega-glalie', kr: '메가얼음귀신', en: 'Mega Glalie', types: ['ice'],
+      tier: '메가 레이드', status: 'soon', dex: 10074, avail: '12/23 06:00 ~ 12/29 22:00',
+      start: '2026-12-23T06:00:00+09:00', end: '2026-12-29T22:00:00+09:00',
+      note: '얼음 단일이란다.\n불꽃·격투·바위·강철이 1.6배로 들어가구나.'
+    },
+    {
+      id: 'tornadus-therian', kr: '토네로스 (영물 폼)', en: 'Tornadus (Therian)', types: ['flying'],
+      tier: '5성 레이드', status: 'soon', dex: 10019, avail: '12/30 06:00 ~ 2027/01/05 22:00',
+      start: '2026-12-30T06:00:00+09:00', end: '2027-01-05T22:00:00+09:00',
+      note: '비행 단일이란다.\n전기·얼음·바위가 1.6배로 들어가구나.'
+    },
+    {
+      id: 'thundurus-therian', kr: '볼트로스 (영물 폼)', en: 'Thundurus (Therian)', types: ['electric', 'flying'],
+      tier: '5성 레이드', status: 'soon', dex: 10020, avail: '12/30 06:00 ~ 2027/01/05 22:00',
+      start: '2026-12-30T06:00:00+09:00', end: '2027-01-05T22:00:00+09:00',
+      note: '전기·비행이란다.\n바위·얼음이 1.6배로 강하고, 땅은 1.6배지만 전기 공격에 막히니 조심하렴.'
+    },
+    {
+      id: 'landorus-therian', kr: '랜드로스 (영물 폼)', en: 'Landorus (Therian)', types: ['ground', 'flying'],
+      tier: '5성 레이드', status: 'soon', dex: 10021, avail: '12/30 06:00 ~ 2027/01/05 22:00',
+      start: '2026-12-30T06:00:00+09:00', end: '2027-01-05T22:00:00+09:00',
+      note: '땅·비행이란다.\n얼음이 2.56배로 가장 세고, 물도 1.6배로 꽂힌단다.'
+    },
+    {
+      id: 'mega-falinks', kr: '메가대여르', en: 'Mega Falinks', types: ['fighting'],
+      tier: '메가 레이드', status: 'soon', dex: 870, avail: '12/30 06:00 ~ 2027/01/05 22:00',
+      start: '2026-12-30T06:00:00+09:00', end: '2027-01-05T22:00:00+09:00',
+      note: '격투 단일이란다.\n에스퍼·비행·페어리가 1.6배로 들어가구나.'
+    },
+    {
+      id: 'dmax-eevee', kr: '다이맥스 이브이', en: 'Dynamax Eevee', types: ['normal'],
+      tier: '다이맥스 (맥스배틀)', status: 'soon', dex: 133, avail: '12/14 06:00 ~ 21:00 (맥스 먼데이)', max: true,
+      start: '2026-12-14T06:00:00+09:00', end: '2026-12-14T21:00:00+09:00',
+      note: '노말 단일이란다.\n격투 맥스무브가 1.6배로 꽂히구나.'
+    },
+    {
+      id: 'dmax-sandshrew-alola', kr: '다이맥스 알로라 모래두지', en: 'Dynamax Alolan Sandshrew', types: ['ice', 'steel'],
+      tier: '다이맥스 (맥스배틀)', status: 'soon', dex: 10101, avail: '12/21 06:00 ~ 21:00 (맥스 먼데이)', max: true,
+      start: '2026-12-21T06:00:00+09:00', end: '2026-12-21T21:00:00+09:00',
+      note: '얼음·강철이란다.\n불꽃·격투·땅 맥스무브가 1.6배로 들어가구나.'
+    },
+    {
+      id: 'dmax-magikarp', kr: '다이맥스 잉어킹', en: 'Dynamax Magikarp', types: ['water'],
+      tier: '다이맥스 (맥스배틀)', status: 'soon', dex: 129, avail: '12/28 06:00 ~ 21:00 (맥스 먼데이)', max: true,
+      start: '2026-12-28T06:00:00+09:00', end: '2026-12-28T21:00:00+09:00',
+      note: '물 단일이란다.\n풀·전기 맥스무브가 1.6배로 꽂히구나.'
     }
   ];
 
@@ -251,7 +367,8 @@
   /* 다이맥스(맥스배틀) 보스용 안내 — 맥스무브는 다이맥스 포켓몬의 타입을 따름 */
   var MAX_TIPS = {
     'ice': '얼음 보스에게는 불꽃·격투·바위·강철 맥스무브가 강하단다.\n다이맥스 리자몽(불꽃)·다이맥스 루카리오(격투)를 추천한단다!',
-    'water': '물 보스에게는 풀·전기 맥스무브가 1.6배로 강하단다.\n물 공격은 풀 타입이 반감하니 다이맥스 이상해꽃(풀)을 앞세우렴!'
+    'water': '물 보스에게는 풀·전기 맥스무브가 1.6배로 강하단다.\n물 공격은 풀 타입이 반감하니 다이맥스 이상해꽃(풀)을 앞세우렴!',
+    'normal': '노말 보스에게는 격투 맥스무브가 1.6배로 강하단다.\n다이맥스 루카리오(격투)·다이맥스 노보청을 앞세우렴!'
   };
 
   global.HUB_BOSSES = BOSSES;

@@ -18,6 +18,10 @@
            base 'low' 는 그 이벤트 주인공 한 종만 0~2성으로 골라내고, 전설·환상·울트라비스트는
            빼지 않습니다(전설 레이드에서 정작 잡은 개체가 걸러지면 안 되기 때문).
          - 이미 끝난 일정에는 단추를 달지 않습니다.
+   icon: 주인공 포켓몬도, 공식 배너도 아직 없는 일정(보스 미발표 레이드 데이·해치 데이·
+         세부 미공개 메인 이벤트 등)에 쓰는 사이트 자체 게임풍 아이콘 이름.
+         index.html 의 <symbol id="ico-…"> 와 짝을 이룬다 — raid · egg · gift · fireworks ·
+         calendar · sparkle · max · party.
    thumb: 주인공 포켓몬이 없는 시즌·메인 이벤트·GO패스 카드용 공식 배너 썸네일.
           assets/events/{id}.jpg (160×160, 배너를 중앙 크롭) — 로드 실패 시 emoji 폴백.
           ⓘ 썸네일 원본(공식 배너, leekduck.com 경유 배포본)을 새로 받을 때:
@@ -27,6 +31,8 @@
             - GO 패스 12월 : article-images/2026/2026-12-01-go-pass-december-2026/go-pass-december-2026.jpg
             - 맥스배틀 데이(12/5) : article-images/2026/2026-12-05-gigantamax-inteleon-max-battle-day-2026/gigantamax-inteleon-max-battle-day.jpg
             - 12월 커뮤니티 데이 : article-images/2026/2026-12-12-december-communityday2026/december-2026-community-day.jpg
+            - 포켓몬 챔피언스 기념 : article-images/2026/2026-12-08-pokemon-champions-celebration-event-2026/pokemon-champions-celebration-event-2026.jpg
+            - Choose Your Path (12/15) : events/choose-your-path-daydream-destinations-2026.jpg
           (앞의 경로는 https://cdn.leekduck.com/assets/img/ 아래)
    ========================================================= */
 (function (global) {
@@ -43,6 +49,7 @@
       badge: o.badge || '',
       emoji: o.emoji || '📅',
       pokemonId: o.pokemonId || null,
+      icon: o.icon || '',
       thumb: o.thumb || '',
       desc: o.desc || '',
       tip: o.tip || '',
@@ -193,6 +200,169 @@
       desc: '12/12·13 이틀 모두 14:00~17:00 재등장이란다.\n토요일은 흥나숭·염버니·어리짱·팽도리 등, 일요일은 울머기·자망칼·조로아·드니차 등이 몰려온단다.',
       tip: '대도각참·드닐레이브·인텔리레온 전용 기술은 12/12 09:00~13 21:00 진화 창에만 배운단다.\n잡기 XP·별의모래 2배에 특별 교환 2회(별의모래 50% 할인)도 이 기간이니 챙기렴.',
       source: 'https://leekduck.com/events/december-communityday2026/'
+    }),
+
+    // ── 12월 중순 ~ 연말 (2026-11-30 leekduck.com/events/ 에 실제로 올라온 일정만) ──────
+    E('champions-celebration', '포켓몬 챔피언스 기념 이벤트', '2026-12-08T10:00:00+09:00', '2026-12-14T20:00:00+09:00', 'event', {
+      badge: '콜라보 이벤트', thumb: 'assets/events/champions-celebration.jpg', priority: 60,
+      desc: '포켓몬 챔피언스 출시를 기념하는 콜라보 이벤트란다.\n포켓스톱에서 케클레온을 만날 확률이 오르고, 이벤트 전용 GO패스도 함께 열린단다.',
+      tip: 'GO패스 랭크 10에서 포획 사탕 2배, 랭크 20에서 레이드 XP 3,000이 열린단다.\n5성 레이드 개체에 붙는 특별 배경은 이 기간에만 나오니 놓치지 보렴.',
+      source: 'https://leekduck.com/events/pokemon-champions-celebration-event-2026/'
+    }),
+    E('mega-gengar', '메가팬텀 메가 레이드', '2026-12-09T06:00:00+09:00', '2026-12-15T22:00:00+09:00', 'raid', {
+      badge: '메가 레이드', pokemonId: 10038, priority: 45, boss: 'mega-gengar',
+      desc: '메가팬텀이 12/9 06:00 ~ 12/15 22:00 메가 레이드에 나온단다.\n고스트·독 복합이라 땅·에스퍼·고스트·악이 약점이구나.',
+      tip: '독 타입이 붙어 있어 땅 공격이 2.56배로 꽂힌단다.\n메가 에너지를 모아 두면 고스트 딜러로 오래 써먹는단다.',
+      source: 'https://leekduck.com/events/mega-gengar-in-mega-raids-december-2026/'
+    }),
+    E('champions-5star', '챔피언스 기념 5성 레이드 (8종 로테이션)', '2026-12-09T06:00:00+09:00', '2026-12-15T22:00:00+09:00', 'raid', {
+      badge: '5성 레이드', pokemonId: 380, priority: 55,
+      desc: '라티아스·라티오스·히드런·코바르온·테라키온·비리디온·레지에레키·레지드래고가 12/15까지 5성 레이드에 나온단다.\n매일 06:00에 보스가 바뀌니 그날 열린 보스를 확인하렴.',
+      tip: '8종 모두 이로치가 열려 있고, 잡은 개체에 특별 배경이 붙을 수 있단다.\n12/9 18~19시에는 레이드 아워도 따로 열린단다.',
+      source: 'https://leekduck.com/events/pokemon-champions-celebration-5-star-raid-battles-december-2026/'
+    }),
+    E('raid-hour-dec09', '레이드 아워 (보스 미발표)', '2026-12-09T18:00:00+09:00', '2026-12-09T19:00:00+09:00', 'raid', {
+      badge: '레이드 아워', icon: 'raid', priority: 70,
+      desc: '12/9 18:00~19:00 모든 체육관 5성 레이드가 크게 늘어난단다.\n아직 어떤 보스가 나오는지 공지되지 않았구나.',
+      tip: '보스가 발표되면 이 카드에 바로 채우겠단다.\n18시 전에 체육관 3~4개를 미리 찍어 두렴.',
+      source: 'https://leekduck.com/events/raidhour20261209/'
+    }),
+    E('starly-spotlight', '찌르꼬 스포트라이트 아워 (포획 별의모래 2배)', '2026-12-10T18:00:00+09:00', '2026-12-10T19:00:00+09:00', 'spotlight', {
+      badge: '스포트라이트', pokemonId: 396, priority: 50,
+      searchPreset: { base: 'today', species: '찌르꼬', label: '찌르꼬 0~2성' },
+      desc: '18:00~19:00 찌르꼬가 쏟아지고, 잡을 때마다 별의모래가 2배로 들어온단다.',
+      tip: '별의모래가 모자랄 때 제일 이득인 스포트라이트란다.\n파인베리를 먹여 잡으면 사탕까지 같이 챙긴단다.',
+      source: 'https://leekduck.com/events/pokemonspotlighthour2026-12-10/'
+    }),
+    E('minior-geminids', '메테노 유성우: 쌍둥이자리', '2026-12-11T17:00:00+09:00', '2026-12-16T23:59:00+09:00', 'event', {
+      badge: '유성우 이벤트', pokemonId: 774, priority: 40,
+      desc: '12/11 17:00 ~ 12/16 23:59 메테노가 야생에 나온단다.\n매일 17~21시에 만날 확률이 가장 높구나.',
+      tip: '메테노를 잡으면 별의모래 1,000을 준단다.\n메테오 폼으로 나오고, 이번 유성우에 코어 색 두 가지가 새로 열린단다.',
+      source: 'https://leekduck.com/events/minior-showers-geminids-2026/'
+    }),
+    E('max-monday-eevee', '다이맥스 이브이 맥스 먼데이', '2026-12-14T06:00:00+09:00', '2026-12-14T21:00:00+09:00', 'max', {
+      badge: '맥스 먼데이', pokemonId: 133, priority: 45, boss: 'dmax-eevee',
+      desc: '12/14 맥스 먼데이 메인은 이브이(노말)란다.\n06:00~21:00 파워스팟이 평소보다 많이 열린단다.',
+      tip: '노말 단일이라 격투 맥스무브가 1.6배로 꽂힌단다.\n이브이는 진화 갈래가 많으니 좋은 개체는 남겨 두렴.',
+      source: 'https://leekduck.com/events/max-mondays-2026-12-14/'
+    }),
+    E('choose-your-path-dec', 'Choose Your Path (탐험·포획·배틀)', '2026-12-15T10:00:00+09:00', '2026-12-21T20:00:00+09:00', 'event', {
+      badge: '타임드 리서치', thumb: 'assets/events/choose-your-path-dec.jpg', priority: 35,
+      desc: '12/15 10:00 ~ 12/21 20:00, 세 갈래 타임드 리서치 중 하나를 고르는 주간이란다.\n고른 갈래에 따라 과제와 보너스가 달라지구나.',
+      tip: '갈래별 보너스는 아직 공지되지 않았단다.\n받은 시점 기준으로 만료되니 12/21 20:00 전에 다 깨 두렴.',
+      source: 'https://leekduck.com/events/choose-your-path-daydream-destinations-2026-12-15/'
+    }),
+    E('ho-oh', '칠색조 5성 레이드', '2026-12-16T06:00:00+09:00', '2026-12-22T22:00:00+09:00', 'raid', {
+      badge: '5성 레이드', pokemonId: 250, priority: 65, boss: 'ho-oh',
+      searchPreset: { base: 'low', species: '칠색조', label: '칠색조 0~2성' },
+      desc: '칠색조가 12/16 06:00 ~ 12/22 22:00 5성 레이드에 나온단다.\n불꽃·비행 복합이라 바위가 2.56배로 꽂히구나.',
+      tip: '바위 딜러 3마리면 3인 클리어도 노려볼 만하단다.\n12/16 18~19시에는 칠색조 레이드 아워가 열린단다.',
+      source: 'https://leekduck.com/events/ho-oh-in-5-star-raid-battles-december-2026/'
+    }),
+    E('mega-skarmory', '메가무장조 메가 레이드', '2026-12-16T06:00:00+09:00', '2026-12-22T22:00:00+09:00', 'raid', {
+      badge: '메가 레이드', pokemonId: 227, priority: 40, boss: 'mega-skarmory',
+      desc: '메가무장조가 12/16 06:00 ~ 12/22 22:00 메가 레이드에 나온단다.\n강철·비행이라 불꽃·전기가 1.6배로 들어가고, 얼음·바위도 약점이구나.',
+      tip: '방어가 아주 높아서 시간이 걸린단다.\n불꽃 딜러를 넉넉히 데려가렴.',
+      source: 'https://leekduck.com/events/mega-skarmory-in-mega-raids-december-2026/'
+    }),
+    E('ho-oh-raid-hour', '칠색조 레이드 아워', '2026-12-16T18:00:00+09:00', '2026-12-16T19:00:00+09:00', 'raid', {
+      badge: '레이드 아워', pokemonId: 250, priority: 78, boss: 'ho-oh',
+      desc: '12/16 18:00~19:00 모든 체육관이 칠색조로 바뀐단다.\n한 시간뿐이니 미리 체육관을 찍어 두렴.',
+      tip: '바위 타입 딜러를 1군으로 올려 두렴.\n레이라로 체육관을 최대 4개까지 미리 찍어 둘 수 있단다.',
+      source: 'https://leekduck.com/events/raidhour20261216/'
+    }),
+    E('bergmite-spotlight', '꽁어름 스포트라이트 아워 (진화 XP 2배)', '2026-12-17T18:00:00+09:00', '2026-12-17T19:00:00+09:00', 'spotlight', {
+      badge: '스포트라이트', pokemonId: 712, priority: 45,
+      searchPreset: { base: 'today', species: '꽁어름', label: '꽁어름 0~2성' },
+      desc: '18:00~19:00 꽁어름이 쏟아지고, 이 시간에 진화하면 XP가 2배란다.',
+      tip: '꽁어름은 얼음 단일이라 크레베이스까지 키워 두면 냉동빔 딜러로 쓸 만하단다.\n진화 XP 2배는 잡은 뒤에 바로 진화시켜 받으렴.',
+      source: 'https://leekduck.com/events/pokemonspotlighthour2026-12-17/'
+    }),
+    E('raid-day-dec19', '레이드 데이 (보스 미발표)', '2026-12-19T14:00:00+09:00', '2026-12-19T17:00:00+09:00', 'raid', {
+      badge: '레이드 데이', icon: 'raid', priority: 60,
+      desc: '12/19 14:00~17:00 레이드 데이가 열린단다.\n어떤 보스가 나오는지는 아직 공지되지 않았구나.',
+      tip: '보스가 발표되면 이 카드에 바로 채우겠단다.\n레이드 데이는 3시간뿐이니 그날 오전에 패스를 챙겨 두렴.',
+      source: 'https://leekduck.com/events/raid-day-december-2026/'
+    }),
+    E('max-monday-sandshrew', '다이맥스 알로라 모래두지 맥스 먼데이', '2026-12-21T06:00:00+09:00', '2026-12-21T21:00:00+09:00', 'max', {
+      badge: '맥스 먼데이', pokemonId: 10101, priority: 45, boss: 'dmax-sandshrew-alola',
+      desc: '12/21 맥스 먼데이 메인은 알로라 모래두지(얼음·강철)란다.\n06:00~21:00 파워스팟이 평소보다 많이 열린단다.',
+      tip: '불꽃·격투·땅 맥스무브가 1.6배로 꽂힌단다.\n강철이 붙어 있어 불꽃 하나만 믿기엔 아쉬우니 격투도 챙기렴.',
+      source: 'https://leekduck.com/events/max-mondays-2026-12-21/'
+    }),
+    E('winter-holiday', '윈터 홀리데이 2026', '2026-12-22T10:00:00+09:00', '2026-12-28T20:00:00+09:00', 'event', {
+      badge: '메인 이벤트', icon: 'gift', priority: 88,
+      desc: '겨울 이벤트가 12/22 10:00 ~ 12/28 20:00 이어진단다.\n세부 내용은 아직 공지되지 않았구나.',
+      tip: '공지가 나오면 이 카드에 바로 채우겠단다.\n12/24 딜리버드 스포트라이트, 12/26 해치 데이와 겹치니 미리 계획을 세워 두렴.',
+      source: 'https://leekduck.com/events/winter-holiday-2026/'
+    }),
+    E('lugia', '루기아 5성 레이드', '2026-12-23T06:00:00+09:00', '2026-12-29T22:00:00+09:00', 'raid', {
+      badge: '5성 레이드', pokemonId: 249, priority: 65, boss: 'lugia',
+      searchPreset: { base: 'low', species: '루기아', label: '루기아 0~2성' },
+      desc: '루기아가 12/23 06:00 ~ 12/29 22:00 5성 레이드에 나온단다.\n에스퍼·비행이라 바위·고스트·전기·얼음·악이 약점이구나.',
+      tip: '체력이 두툼해 4인 이상을 권한단다.\n12/23 18~19시 루기아 레이드 아워를 노리렴.',
+      source: 'https://leekduck.com/events/lugia-in-5-star-raid-battles-december-2026/'
+    }),
+    E('mega-glalie', '메가얼음귀신 메가 레이드', '2026-12-23T06:00:00+09:00', '2026-12-29T22:00:00+09:00', 'raid', {
+      badge: '메가 레이드', pokemonId: 10074, priority: 40, boss: 'mega-glalie',
+      desc: '메가얼음귀신이 12/23 06:00 ~ 12/29 22:00 메가 레이드에 나온단다.\n얼음 단일이라 불꽃·격투·바위·강철이 1.6배로 들어가구나.',
+      tip: '얼음 타입 딜러를 크게 올려 주는 메가진화란다.\n메가 에너지는 12/29 22:00 전에 모아 두렴.',
+      source: 'https://leekduck.com/events/mega-glalie-in-mega-raids-december-2026/'
+    }),
+    E('lugia-raid-hour', '루기아 레이드 아워', '2026-12-23T18:00:00+09:00', '2026-12-23T19:00:00+09:00', 'raid', {
+      badge: '레이드 아워', pokemonId: 249, priority: 78, boss: 'lugia',
+      desc: '12/23 18:00~19:00 모든 체육관이 루기아로 바뀐단다.\n크리스마스 전에 루기아를 몰아 잡을 마지막 기회구나.',
+      tip: '바위·악 딜러를 준비하렴.\n루기아는 비행이라 4인 이상이면 편하단다.',
+      source: 'https://leekduck.com/events/raidhour20261223/'
+    }),
+    E('delibird-spotlight', '딜리버드 스포트라이트 아워 (포획 XP 2배)', '2026-12-24T18:00:00+09:00', '2026-12-24T19:00:00+09:00', 'spotlight', {
+      badge: '스포트라이트', pokemonId: 225, priority: 55,
+      searchPreset: { base: 'today', species: '딜리버드', label: '딜리버드 0~2성' },
+      desc: '12/24 18:00~19:00 딜리버드가 쏟아지고, 잡을 때마다 XP가 2배란다.\n크리스마스 이브에 맞춘 산타 새란다.',
+      tip: '딜리버드는 선물을 안고 있는 모습으로 나오기도 한단다.\nXP 2배는 행운의 알과 겹쳐 쓰면 더 크단다.',
+      source: 'https://leekduck.com/events/pokemonspotlighthour2026-12-24/'
+    }),
+    E('hatch-day-dec26', '해치 데이 (알 부화)', '2026-12-26T11:00:00+09:00', '2026-12-26T17:00:00+09:00', 'event', {
+      badge: '해치 데이', icon: 'egg', priority: 50,
+      desc: '12/26 11:00~17:00 알 부화 이벤트가 열린단다.\n어떤 알이 나오는지는 아직 공지되지 않았구나.',
+      tip: '알 칸을 비워 두고 부화기를 챙겨 두렴.\n공지가 나오면 이 카드에 채우겠단다.',
+      source: 'https://leekduck.com/events/hatch-day-december-2026/'
+    }),
+    E('max-monday-magikarp', '다이맥스 잉어킹 맥스 먼데이', '2026-12-28T06:00:00+09:00', '2026-12-28T21:00:00+09:00', 'max', {
+      badge: '맥스 먼데이', pokemonId: 129, priority: 45, boss: 'dmax-magikarp',
+      desc: '12/28 맥스 먼데이 메인은 잉어킹(물)이란다.\n06:00~21:00 파워스팟이 평소보다 많이 열린단다.',
+      tip: '다이맥스 갸라도스로 키워 둘 기회란다.\n사탕 400개를 미리 모아 두렴.',
+      source: 'https://leekduck.com/events/max-mondays-2026-12-28/'
+    }),
+    E('new-years-2027', '새해 2027', '2026-12-29T10:00:00+09:00', '2027-01-04T20:00:00+09:00', 'event', {
+      badge: '메인 이벤트', icon: 'fireworks', priority: 84,
+      desc: '12/29 10:00부터 2027년 1월 4일 20:00까지 새해 이벤트가 이어진단다.\n세부 내용은 아직 공지되지 않았구나.',
+      tip: '새해 보상은 1/4 20:00에 끝난단다.\n1월 일정까지 미리 보고 연말 계획을 세워 보렴.',
+      source: 'https://leekduck.com/events/new-years-2027/'
+    }),
+    E('trio-therian', '토네로스·볼트로스·랜드로스 (영물 폼) 5성 레이드', '2026-12-30T06:00:00+09:00', '2027-01-05T22:00:00+09:00', 'raid', {
+      badge: '5성 레이드', pokemonId: 10019, priority: 62, boss: 'tornadus-therian',
+      desc: '12/30 06:00 ~ 1/5 22:00 영물 폼 세 전설이 5성 레이드에 나온단다.\n비행·전기·땅 조합이라 얼음과 바위가 잘 꽂히구나.',
+      tip: '세 마리 모두 이로치가 열려 있단다.\n12/30 18~19시 레이드 아워에 몰아 돌리렴.',
+      source: 'https://leekduck.com/events/tornadus-thundurus-landorus-therian-formes-in-5-star-raid-battles-december-2026/'
+    }),
+    E('mega-falinks', '메가대여르 메가 레이드', '2026-12-30T06:00:00+09:00', '2027-01-05T22:00:00+09:00', 'raid', {
+      badge: '메가 레이드', pokemonId: 870, priority: 40, boss: 'mega-falinks',
+      desc: '메가대여르가 12/30 06:00 ~ 1/5 22:00 메가 레이드에 나온단다.\n격투 단일이라 에스퍼·비행·페어리가 1.6배로 꽂히구나.',
+      tip: '격투 타입 딜러를 올려 주는 메가진화란다.\n에스퍼 딜러를 여럿 데려가렴.',
+      source: 'https://leekduck.com/events/mega-falinks-in-mega-raids-december-2026/'
+    }),
+    E('trio-raid-hour', '영물 트리오 레이드 아워', '2026-12-30T18:00:00+09:00', '2026-12-30T19:00:00+09:00', 'raid', {
+      badge: '레이드 아워', pokemonId: 10019, priority: 74, boss: 'tornadus-therian',
+      desc: '12/30 18:00~19:00 토네로스·볼트로스·랜드로스(영물 폼)가 몰려온단다.\n체육관마다 열리는 보스가 다르구나.',
+      tip: '얼음 딜러 한 파티를 만들어 두면 세 보스 모두에 쓸 수 있단다.\n한 해 마지막 레이드 아워란다.',
+      source: 'https://leekduck.com/events/raidhour20261230/'
+    }),
+    E('plusle-minun-spotlight', '플러시·마이농 스포트라이트 아워 (포획 사탕 2배)', '2026-12-31T18:00:00+09:00', '2026-12-31T19:00:00+09:00', 'spotlight', {
+      badge: '스포트라이트', pokemonId: 311, priority: 55,
+      desc: '12/31 18:00~19:00 플러시와 마이농이 함께 쏟아지고, 사탕이 2배로 들어온단다.\n한 해 마지막 스포트라이트 시간이구나.',
+      tip: '플러스마이너스와 전기 기술을 노린다면 이때 사탕을 모아 두렴.\n마이농은 이로치 색이 눈에 띄니 한 마리 남겨 보렴.',
+      source: 'https://leekduck.com/events/pokemonspotlighthour2026-12-31/'
     })
   ];
 

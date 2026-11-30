@@ -57,7 +57,19 @@
   }
   window.__spriteFallback = spriteFallback;
 
-  /* ─────────────── 포켓몬 아이콘 (이름 → 도감번호) ───────────────
+  /* ─────────────── 사이트 공용 게임풍 아이콘 ───────────────
+     이모지 대신 index.html 의 <symbol id="ico-…"> 를 <use> 로 불러 쓴다.
+     색은 CSS(.ui-ico{stroke:currentColor})를 따라가므로 어느 배경에서든 톤이 맞는다. */
+  function uiIco(name, cls) {
+    return '<svg class="ui-ico' + (cls ? ' ' + cls : '') + '" aria-hidden="true" focusable="false">' +
+      '<use href="#ico-' + name + '"></use></svg>';
+  }
+  window.__monFallback = function (el) {
+    if (!el || !el.parentNode) return;
+    el.parentNode.innerHTML = uiIco('ball');
+  };
+
+  /* ─────────────── 포켓몬 아이콘 (이름  도감번호) ───────────────
      배틀리그 티어·레이드 카운터 데이터에는 한글 이름만 있어서, data/sprites.js 의
      이름→도감번호 표를 먼저 찾고, 없으면 메가·그림자 접두어와 괄호 폼을 떼고 다시 찾는다. */
   var DEX_BY_NAME = null;
@@ -349,12 +361,14 @@
   /* 포켓몬이 주인공인 일정은 공식 일러스트를 아이콘으로 쓰고, 실패하면 기존 이모지로 돌아간다.
      주인공 포켓몬이 없는 시즌·메인 이벤트·GO패스는 공식 배너 썸네일(ev.thumb)을 쓴다. */
   function eventIconHTML(ev) {
-    var fallback = '<span class="event-emoji-fallback"' + ((ev.pokemonId || ev.thumb) ? ' style="display:none"' : '') + '>' +
+    var fallback = '<span class="event-emoji-fallback"' + ((ev.pokemonId || ev.thumb || ev.icon) ? ' style="display:none"' : '') + '>' +
       ev.emoji + '</span>';
     if (ev.thumb) return '<div class="event-emoji has-thumb" aria-hidden="true">' +
       '<img src="' + ev.thumb + '" alt="" loading="lazy" width="48" height="48" ' +
         'onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'">' +
       fallback + '</div>';
+    /* 주인공 포켓몬도, 공식 배너도 아직 없는 일정(보스 미발표 등)은 게임풍 아이콘으로 */
+    if (ev.icon) return '<div class="event-emoji has-ico" aria-hidden="true">' + uiIco(ev.icon) + '</div>';
     if (!ev.pokemonId) return '<div class="event-emoji" aria-hidden="true">' + fallback + '</div>';
     return '<div class="event-emoji has-mon" aria-hidden="true">' +
       '<img src="' + dexArt(ev.pokemonId) + '" alt="" loading="lazy" ' +
@@ -381,12 +395,12 @@
     if (st !== 'past') {
       if (ev.boss && bossExists(ev.boss)) {
         actions += '<button class="event-cta" type="button" data-open-boss="' + ev.boss +
-          '" data-event-id="' + ev.id + '">⚔️ 추천 카운터 보기</button>';
+          '" data-event-id="' + ev.id + '">' + uiIco('target') + ' 추천 카운터 보기</button>';
       }
       /* 이벤트에 맞춘 박스 정리 검색식이 있으면 카드 안에서 바로 복사한다 */
       if (resolveEventPreset(ev)) {
         actions += '<button class="event-cta is-copy" type="button" data-copy-preset="' + ev.id +
-          '" data-event-id="' + ev.id + '" title="이 이벤트에 맞춘 검색식을 복사한단다">📋 정리 검색식 복사</button>';
+          '" data-event-id="' + ev.id + '" title="이 이벤트에 맞춘 검색식을 복사한단다">' + uiIco('copy') + ' 정리 검색식 복사</button>';
       }
     }
 
@@ -407,7 +421,7 @@
             '</span>' +
           '</div>' +
           (actions ? '<div class="event-actions">' + actions + '</div>' : '') +
-          (ev.tip ? '<p class="event-tip">💡 ' + ev.tip + '</p>' : '') +
+          (ev.tip ? '<p class="event-tip">' + uiIco('bulb', 'tip-ico') + ' ' + ev.tip + '</p>' : '') +
         '</div>' +
       '</article>';
   }
@@ -417,7 +431,7 @@
     return false;
   }
 
-  /* 일정 카드의 '⚔️ 추천 카운터 보기' — 카운터 탭으로 넘어가 그 보스를 바로 고른다 */
+  /* 일정 카드의 '추천 카운터 보기' — 카운터 탭으로 넘어가 그 보스를 바로 고른다 */
   function openBossFromEvent(bossId, eventId) {
     if (!bossExists(bossId)) return;
     track('event_to_counter', { event_id: eventId || '', boss_id: bossId });
@@ -473,6 +487,7 @@
 
     updateHero(now);
     updateTimers(now);
+    renderFrontDesk();
   }
 
   /* ─────────────── 첫 화면 '바로 활용하기' 카드 ───────────────
@@ -493,6 +508,54 @@
         try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) { window.scrollTo(0, 0); }
       } else { window.scrollTo(0, 0); }
     });
+  }
+
+  /* ─────────────── 첫 화면 3갈래 입구 (보소 카운터 · 도감 검색 · 배틀리그) ───────────────
+     방문자가 일정보다 먼저 찾는 세 가지를 히어로 바로 아래에 두고, 실시간 보스 스프라이트로
+     지금 몇 개가 열렸는지 보여 준다. 누르면 해당 탭의 그 자리로 바로 내려간다. */
+  function fdSprites(ids) {
+    return ids.map(function (id) {
+      return '<img class="fd-sprite" src="' + SPRITE(id) + '" alt="" loading="lazy" width="44" height="44" ' +
+        'onerror="__spriteFallback(this)||(this.style.visibility=\'hidden\')">';
+    }).join('');
+  }
+
+  function renderFrontDesk() {
+    var art = $('#fd-art-raid');
+    if (!art) return;
+
+    var now = [], soon = [];
+    BOSSES.forEach(function (b) {
+      var p = bossPhase(b);
+      if (p === 'now') now.push(b);
+      else if (p === 'soon') soon.push(b);
+    });
+    now.sort(function (a, b) { return (parse(a.end) || 0) - (parse(b.end) || 0); });
+    soon.sort(function (a, b) { return (parse(a.start) || 0) - (parse(b.start) || 0); });
+
+    var picks = now.concat(soon).slice(0, 3);
+    art.innerHTML = picks.length ? fdSprites(picks.map(function (b) { return b.dex; })) : uiIco('ball');
+    var raidDesc = $('#fd-desc-raid');
+    if (raidDesc) {
+      raidDesc.textContent = now.length
+        ? '지금 ' + now.length + '개 · 예정 ' + soon.length + '개'
+        : '예정 ' + soon.length + '개 · 지금은 없음';
+    }
+
+    var dexArt = $('#fd-art-dex');
+    if (dexArt && DEX.length) {
+      dexArt.innerHTML = fdSprites([150, 448, 6].filter(function (id) {
+        return DEX.some(function (p) { return p.id === id; });
+      }));
+      var dexDesc = $('#fd-desc-dex');
+      if (dexDesc) dexDesc.textContent = DEX.length.toLocaleString('ko-KR') + '마리 수록';
+    }
+
+    var pvpArt = $('#fd-art-pvp');
+    var top = (PVP_TIER['1500'] || []).slice(0, 3);
+    if (pvpArt && top.length) {
+      pvpArt.innerHTML = fdSprites(top.map(function (r) { return dexIdOfName(r.n); }));
+    }
   }
 
   /* ─────────────── 일정 카드 단추 (카운터 바로가기 · 검색식 복사) ─────────────── */
@@ -534,7 +597,7 @@
     var label = $('#hero-label'), title = $('#hero-title'), sub = $('#hero-sub'), bar = $('#hero-progress');
     var urgent = best.boundary - now < 3600000;
 
-    label.textContent = best.mode === 'end' ? '⏳ 종료까지' : '🚀 시작까지';
+    label.textContent = best.mode === 'end' ? '종료까지' : '시작까지';
     label.className = 'hero-label' + (best.mode === 'end' ? ' is-ongoing' : '') + (urgent ? ' is-soon' : '');
     title.textContent = ev.title;
     sub.textContent = (ev.badge ? ev.badge + ' · ' : '') +
@@ -781,7 +844,7 @@
     var past = phase === 'past' || phase === 'ref';
     return '<button class="boss-chip' + (past ? ' is-ref' : '') + '" type="button" data-boss="' + b.id + '" data-phase="' + phase + '">' +
       '<img src="' + SPRITE(b.dex) + '" alt="" loading="lazy" onerror="__spriteFallback(this)||(this.style.display=\'none\',this.nextElementSibling.style.display=\'grid\')">' +
-      '<span class="bc-fallback" style="display:none">' + (b.types[0] === 'psychic' ? '🔮' : b.types[0] === 'ice' ? '❄️' : '⚔️') + '</span>' +
+      '<span class="bc-fallback" style="display:none">' + uiIco('ball') + '</span>' +
       '<span class="bc-text"><span class="bc-name">' + b.kr + '</span><span class="bc-tier">' + b.tier + '</span>' +
         (RAID_TOP[b.id] && RAID_TOP[b.id][0] ? '<span class="bc-top1">1위 ' + RAID_TOP[b.id][0].n + '</span>' : '') +
       '</span>' +
@@ -832,7 +895,7 @@
 
     $('#boss-name').textContent = boss.kr;
     $('#boss-meta').textContent = boss.en + ' · ' + boss.tier + ' · ' + boss.avail;
-    $('#boss-thumb').innerHTML = '<img src="' + SPRITE(boss.dex) + '" alt="' + boss.kr + '" onerror="__spriteFallback(this)||(this.parentNode.textContent=\'👾\')">';
+    $('#boss-thumb').innerHTML = '<img src="' + SPRITE(boss.dex) + '" alt="' + boss.kr + '" onerror="__spriteFallback(this)||__monFallback(this)">';
     $('#boss-types').innerHTML = boss.types.map(typeChipHTML).join('');
     $('#boss-note').textContent = boss.note || '';
 
@@ -864,7 +927,7 @@
     if (boss.max) {
       tipEl.hidden = false;
       var tips = boss.types.map(function (t) { return MAX_TIPS[t]; }).filter(Boolean);
-      tipEl.innerHTML = '⚡ <strong>다이맥스(맥스배틀) 안내</strong> — ' +
+      tipEl.innerHTML = uiIco('bolt') + ' <strong>다이맥스(맥스배틀) 안내</strong> — ' +
         (tips.length ? tips.join(' ') : '맥스무브는 다이맥스 포켓몬의 타입을 따라간단다. 같은 타입 다이맥스를 3마리 준비해 보렴.') +
         '<br>아래 카운터는 일반 레이드 기준이니, 맥스배틀에서는 참고만 하렴.';
     } else {
@@ -1452,7 +1515,7 @@
         '<span class="iv-best-label">이 리그 1위</span>' +
         '<b>' + best.a + '/' + best.d + '/' + best.s + '</b>' +
         '<span>' + ivLvText(best.lv) + ' · CP ' + num(best.cp) + ' · 스탯 ' + num(Math.round(best.prod)) + '</span>' +
-        (me.rank === 1 ? '<span class="iv-crown">이미 1위 개체값이란다 🎉</span>' : '') +
+        (me.rank === 1 ? '<span class="iv-crown">이미 1위 개체값이란다</span>' : '') +
       '</div>' + shortNote;
 
     if (topWrap) {
@@ -1689,8 +1752,8 @@
     var shiny = dexState.shinyOnly;
     return '<button class="dex-card' + (shinyOwned(p.id) ? ' is-own' : '') + '" type="button" data-dex="' + p.id + '" aria-label="' + p.n + ' 도감 상세">' +
       '<span class="dex-no">' + dexNo(p.id) + '</span>' +
-      (p.sh ? '<span class="dex-shiny" title="이로치 출시">✨</span>' : '') +
-      (shinyOwned(p.id) ? '<span class="dex-own-mark" title="내가 가진 이로치">🏅</span>' : '') +
+      (p.sh ? '<span class="dex-shiny" title="이로치 출시">' + uiIco('sparkle') + '</span>' : '') +
+      (shinyOwned(p.id) ? '<span class="dex-own-mark" title="내가 가진 이로치">' + uiIco('medal') + '</span>' : '') +
       '<span class="dex-thumb"><img src="' + dexArt(p.id, shiny) + '" alt="" loading="lazy" width="72" height="72" ' +
         (shiny ? 'data-alt-src="' + dexArt(p.id, false) + '" ' : '') +
         'onerror="__spriteFallback(this)||(this.style.visibility=\'hidden\')"></span>' +
@@ -1711,7 +1774,7 @@
     $('#dex-grid').innerHTML = slice.map(dexCardHTML).join('');
     $('#dex-empty').hidden = total > 0;
     $('#dex-empty').textContent = dexState.ownOnly && !total
-      ? '아직 체크한 이로치가 없구나. 포켓몬 상세를 열어 🏅를 눌러 보렴.'
+      ? '아직 체크한 이로치가 없구나. 포켓몬 상세를 열어 «내 이로치로 체크»를 눌러 보렴.'
       : '조건에 맞는 포켓몬이 없구나. 이름·초성·도감번호로 다시 찾아보렴.';
     $('#dex-own-count').textContent = shinyCount();
     $('#dex-own-only').setAttribute('aria-pressed', dexState.ownOnly ? 'true' : 'false');
@@ -1857,7 +1920,7 @@
         '<div class="dex-art">' +
           '<div class="dex-art-box"><img id="dex-art-img" src="' + dexArt(p.id, dexSheet.shiny) + '" alt="' + p.n + '"></div>' +
           '<button class="dex-shiny-btn" id="dex-shiny-toggle" type="button" aria-pressed="' + (dexSheet.shiny ? 'true' : 'false') + '">' +
-            (dexSheet.shiny ? '✨ 이로치 보는 중' : '✨ 이로치 보기') + '</button>' +
+            (dexSheet.shiny ? uiIco('sparkle') + ' 이로치 보는 중' : uiIco('sparkle') + ' 이로치 보기') + '</button>' +
         '</div>' +
         '<div class="dex-facts">' +
           '<div class="type-row">' + p.t.map(dexTypeChip).join('') + '</div>' +
@@ -1873,14 +1936,14 @@
       '<div class="dex-mine">' +
         '<button class="dex-own-btn' + (shinyOwned(p.id) ? ' is-on' : '') + '" id="dex-own-toggle" type="button" aria-pressed="' +
           (shinyOwned(p.id) ? 'true' : 'false') + '">' +
-          (shinyOwned(p.id) ? '🏅 내 이로치로 체크됨' : '🏅 내 이로치로 체크') +
+          (shinyOwned(p.id) ? uiIco('medal') + ' 내 이로치로 체크됨' : uiIco('medal') + ' 내 이로치로 체크') +
         '</button>' +
-        '<span class="dex-mine-hint">도감 탭 «🏅 내 이로치»에서 모아볼 수 있단다 · 이 브라우저에만 저장</span>' +
+        '<span class="dex-mine-hint">도감 탭 «내 이로치»에서 모아볼 수 있단다 · 이 브라우저에만 저장</span>' +
       '</div>' +
       '<div class="dex-mini">' +
         '<div class="dex-mini-item"><span>파트너 사탕 거리</span><strong>' + (p.bd ? p.bd + ' km' : '-') + '</strong></div>' +
         '<div class="dex-mini-item"><span>진화 사탕</span><strong>' + (p.ev ? p.ev + '개' : '진화 없음') + '</strong></div>' +
-        '<div class="dex-mini-item"><span>이로치</span><strong>' + (p.sh ? '출시 ✨' : '정보 없음') + '</strong></div>' +
+        '<div class="dex-mini-item"><span>이로치</span><strong>' + (p.sh ? '출시 ' + uiIco('sparkle') : '정보 없음') + '</strong></div>' +
       '</div>' +
       evoSectionHTML(p.id) +
       '<h4 class="dex-h">노말 기술</h4>' +
@@ -2093,7 +2156,7 @@
         shinySet(pm.id, next);
         ownToggle.classList.toggle('is-on', next);
         ownToggle.setAttribute('aria-pressed', next ? 'true' : 'false');
-        ownToggle.textContent = next ? '🏅 내 이로치로 체크됨' : '🏅 내 이로치로 체크';
+        ownToggle.innerHTML = next ? uiIco('medal') + ' 내 이로치로 체크됨' : uiIco('medal') + ' 내 이로치로 체크';
         renderDex();
         track('my_shiny_toggle', { pokemon_no: pm.id, pokemon_name: pm.n, owned: next });
         if (next) toast(pm.n + ' 이로치를 체크했단다');
@@ -2107,7 +2170,7 @@
         var image = $('#dex-art-img');
         if (!p || !btn || !image) return;
         btn.setAttribute('aria-pressed', dexSheet.shiny ? 'true' : 'false');
-        btn.textContent = dexSheet.shiny ? '✨ 이로치 보는 중' : '✨ 이로치 보기';
+        btn.innerHTML = dexSheet.shiny ? uiIco('sparkle') + ' 이로치 보는 중' : uiIco('sparkle') + ' 이로치 보기';
         image.removeAttribute('data-alt-src');
         image.setAttribute('data-fallback-tried', '0');
         image.src = dexArt(p.id, dexSheet.shiny);
@@ -2272,9 +2335,9 @@
         '<p class="guide-kicker">' + g.kicker + '</p>' +
         '<p class="guide-summary">' + g.summary + '</p>' +
         '<div class="guide-meta">' +
-          '<span>🕒 약 ' + g.readMin + '분</span>' +
+          '<span>' + uiIco('clock') + ' 약 ' + g.readMin + '분</span>' +
           '<span>최종 확인 ' + g.updated + '</span>' +
-          '<button class="guide-share" type="button" data-guide-share>🔗 링크 복사</button>' +
+          '<button class="guide-share" type="button" data-guide-share>' + uiIco('link') + ' 링크 복사</button>' +
         '</div>' +
       '</header>' +
       guideTocHTML(g) +
@@ -2743,7 +2806,7 @@
     },
     {
       id: 'shiny', label: '이로치만 모아보기',
-      note: '가지고 있는 이로치를 한 번에 보여 준단다. 이로치 체크는 이 사이트 «도감 → 🏅 내 이로치»에 저장해 두렴.',
+      note: '가지고 있는 이로치를 한 번에 보여 준단다. 이로치 체크는 이 사이트 «도감 → 내 이로치»에 저장해 두렴.',
       state: { ex: sgBlankEx(), grade: '', days: '', iv: '', cp: '' , only: '색이 다른' }
     },
     {
@@ -2910,7 +2973,7 @@
   /* 일정 탭에 카드로 펼치는 4가지 */
   var ES_PRESETS = [
     {
-      id: 'bulk', emoji: '🧹', base: 'clean',
+      id: 'bulk', icon: 'box', base: 'clean',
       short: '대량포획 0~2성', whenShort: '박스 꽉 찼을 때 · 가장 넓게',
       title: '대량포획 0~2성 박사행',
       when: '박스가 꽉 찼을 때 · 가장 넓게',
@@ -2918,7 +2981,7 @@
       protect: '이로치(색이 다른)·럭키(반짝반짝)·전설·환상·울트라비스트·그림자·코스튬(특별)·즐겨찾기·태그(#)·특별한 기술(@기술) 개체는 <b>자동으로 빠진단다</b>.'
     },
     {
-      id: 'today', emoji: '⏱️', base: 'today',
+      id: 'today', icon: 'clock', base: 'today',
       short: '오늘 잡은 0~2성', whenShort: '사냥 마칠 때',
       title: '오늘 잡은 0~2성 빠른 정리',
       when: '오늘 사냥을 마칠 때',
@@ -2926,7 +2989,7 @@
       protect: '이로치·럭키·전설·환상·울트라비스트·그림자·코스튬·즐겨찾기·태그(#)·특별한 기술 개체는 <b>자동으로 빠진단다</b>. 어제 잡은 건 검색에 나오지 않으니 안전하단다.'
     },
     {
-      id: 'wimpod', emoji: '🪲', base: 'today', species: '꼬시레',
+      id: 'wimpod', sprite: 767, base: 'today', species: '꼬시레',
       short: '꼬시레 0~2성', whenShort: '12/3(목) 18~19시 사탕 2배',
       title: '꼬시레 스포트라이트 0~2성',
       when: '12/3(목) 18~19시 사탕 2배 스포트라이트 직후',
@@ -2934,7 +2997,7 @@
       protect: '이로치·럭키·그림자·코스튬·즐겨찾기·태그(#)·특별한 기술 개체는 <b>자동으로 빠진단다</b>. 18~19시에 잡은 물량을 그 자리에서 정리하렴.'
     },
     {
-      id: 'pvp', emoji: '⚔️', base: 'pvp',
+      id: 'pvp', icon: 'chart', base: 'pvp',
       short: '배틀리그 개체', whenShort: '1,500·2,500 후보',
       title: '배틀리그 개체만 골라내기',
       when: '슈퍼리그(1,500)·하이퍼리그(2,500) 후보 찾기',
@@ -3036,13 +3099,18 @@
   /* 일정 탭의 검색식 카드 — 제목·상황 한 줄만 두고 누르면 바로 복사되는 칩 */
   function esCardHTML(p) {
     var code = esCode(esSpecOf(p));
+    /* 꼬시레처럼 주인공 포켓몬이 있는 칩은 실제 스프라이트, 나머지는 게임풍 아이콘 */
+    var mark = p.sprite
+      ? '<img class="evp-chip-sprite" src="' + SPRITE(p.sprite) + '" alt="" loading="lazy" width="22" height="22" ' +
+        'onerror="__spriteFallback(this)||(this.style.visibility=\'hidden\')">'
+      : uiIco(p.icon || 'ball');
     return '<button class="evp-chip" type="button" data-es-copy="' + p.id + '" title="' + escHTML(code) + '">' +
-      '<span class="evp-chip-emoji" aria-hidden="true">' + p.emoji + '</span>' +
+      '<span class="evp-chip-emoji" aria-hidden="true">' + mark + '</span>' +
       '<span class="evp-chip-body">' +
         '<span class="evp-chip-title">' + p.short + '</span>' +
         '<span class="evp-chip-when">' + p.whenShort + '</span>' +
       '</span>' +
-      '<span class="evp-chip-copy" aria-hidden="true">복사</span>' +
+      '<span class="evp-chip-copy" aria-hidden="true">' + uiIco('copy') + '<span class="cp-t">복사</span></span>' +
     '</button>';
   }
 
@@ -3073,7 +3141,7 @@
       '<span class="ps-no">' + (i + 1) + '</span>' +
       '<div class="iv-search ps-search">' +
         '<label class="iv-search-box" for="party-q-' + i + '">' +
-          '<span class="iv-search-icon" aria-hidden="true">🔍</span>' +
+          '<span class="iv-search-icon" aria-hidden="true">' + uiIco('search') + '</span>' +
           '<input type="search" id="party-q-' + i + '" class="iv-input" autocomplete="off" spellcheck="false"' +
             ' placeholder="' + (i === 0 ? '이름 · 초성 · 도감번호 (예: 마릴, 184)' : '포켓몬 ' + (i + 1) + ' (선택)') + '"' +
             ' aria-label="파티 ' + (i + 1) + '번째 포켓몬 검색">' +

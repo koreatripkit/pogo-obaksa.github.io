@@ -45,6 +45,41 @@
 </head>
 <body>
 
+<!-- 사이트 공용 아이콘 — 이모지 대신 쓰는 게임풍 선 아이콘 (stroke: currentColor) -->
+<svg class="ui-sprite" aria-hidden="true" focusable="false" width="0" height="0">
+  <defs>
+    <symbol id="ico-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><circle cx="12" cy="12" r="3.2"/></symbol>
+    <symbol id="ico-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></symbol>
+    <symbol id="ico-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
+    <symbol id="ico-raid" viewBox="0 0 24 24"><path d="M4 20l5-5M20 20l-5-5"/><path d="M14 4l6 6-2.5 2.5L11.5 6.5Z"/><path d="M10 4 4 10l2.5 2.5L12.5 6.5Z"/><path d="M9.5 14.5l-2 2M14.5 14.5l2 2"/></symbol>
+    <symbol id="ico-book" viewBox="0 0 24 24"><path d="M12 6.5C9.5 4.8 6.8 4.6 4 5.4v13c2.8-.8 5.5-.6 8 1.1 2.5-1.7 5.2-1.9 8-2.1v-13c-2.8-.8-5.5-.6-8 1.1Z"/><path d="M12 6.5v13"/></symbol>
+    <symbol id="ico-trophy" viewBox="0 0 24 24"><path d="M8.5 4h7v4.5a3.5 3.5 0 0 1-7 0Z"/><path d="M8.5 5.5H6A2.5 2.5 0 0 0 8.5 8M15.5 5.5H18A2.5 2.5 0 0 1 15.5 8"/><path d="M12 12v4M9 20h6"/></symbol>
+    <symbol id="ico-bolt" viewBox="0 0 24 24"><path d="M13 3 5.5 13.5H11l-1 7.5 8.5-11H13Z"/></symbol>
+    <symbol id="ico-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.2 8.8l-1.9 4.5-4.5 1.9 1.9-4.5Z"/></symbol>
+    <symbol id="ico-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M15.5 15.5 20 20"/></symbol>
+    <symbol id="ico-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M6 15H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 3h9A1.5 1.5 0 0 1 15.5 4.5V6"/></symbol>
+    <symbol id="ico-sparkle" viewBox="0 0 24 24"><path d="M12 3.2l2.1 4.9 4.9 2.1-4.9 2.1L12 17.2l-2.1-4.9L5 10.2l4.9-2.1Z"/><path d="M18.4 16l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7Z"/></symbol>
+    <symbol id="ico-max" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></symbol>
+    <symbol id="ico-party" viewBox="0 0 24 24"><path d="M3.5 20.5l4-11 7 7-11 4Z"/><path d="M16 3.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8Z"/><path d="M20 12.5l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5Z"/></symbol>
+    <symbol id="ico-flag" viewBox="0 0 24 24"><path d="M6 21V4"/><path d="M6 5h8l2 3-2 3H6"/></symbol>
+    <symbol id="ico-egg" viewBox="0 0 24 24"><path d="M12 3c3.6 4.6 6 7.6 6 10.6a6 6 0 0 1-12 0C6 10.6 8.4 7.6 12 3Z"/></symbol>
+    <symbol id="ico-gift" viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11" rx="2"/><path d="M4 13h16M12 9v11"/><path d="M12 9C10.2 5 6 5.4 6 7.5S9.5 9 12 9Zm0 0c1.8-4 6-3.6 6-1.5S14.5 9 12 9Z"/></symbol>
+    <symbol id="ico-fireworks" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.6"/><path d="M12 3v4.5M12 16.5V21M3 12h4.5M16.5 12H21M6.2 6.2l3.2 3.2M14.6 14.6l3.2 3.2M17.8 6.2l-3.2 3.2M9.4 14.6l-3.2 3.2"/></symbol>
+    <symbol id="ico-warning" viewBox="0 0 24 24"><path d="M12 3.5 21 19.5H3Z"/><path d="M12 9.5v4.5M12 17v.6"/></symbol>
+    <symbol id="ico-bulb" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-3.5 10.9c.5.4.8 1 .8 1.6v.5h5.4v-.5c0-.6.3-1.2.8-1.6A6 6 0 0 0 12 3Z"/><path d="M9.3 19h5.4M10.3 21.5h3.4"/></symbol>
+    <symbol id="ico-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="ico-chart" viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M6 20v-6M12 20V6M18 20v-9"/></symbol>
+    <symbol id="ico-box" viewBox="0 0 24 24"><path d="M12 3 20.5 7.5v9L12 21 3.5 16.5v-9Z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></symbol>
+    <symbol id="ico-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.4-3.2 7.8-8 9-4.8-1.2-8-4.6-8-9V6Z"/></symbol>
+    <symbol id="ico-medal" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.6 6.5 21l5.5-3 5.5 3-2-7.4"/></symbol>
+    <symbol id="ico-stardust" viewBox="0 0 24 24"><path d="M12 4l1.7 5.3L19 11l-5.3 1.7L12 18l-1.7-5.3L5 11l5.3-1.7Z"/></symbol>
+    <symbol id="ico-candy" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M8 12 4.5 9v6ZM16 12 19.5 9v6Z"/></symbol>
+    <symbol id="ico-link" viewBox="0 0 24 24"><path d="M9.5 14.5l5-5"/><path d="M8 11l-2 2a3.5 3.5 0 0 0 5 5l2-2"/><path d="M16 13l2-2a3.5 3.5 0 0 0-5-5l-2 2"/></symbol>
+    <symbol id="ico-check" viewBox="0 0 24 24"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"/></symbol>
+    <symbol id="ico-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+  </defs>
+</svg>
+
 <a class="skip-link" href="#main">본문으로 건너뛰기</a>
 
 <header class="site-header">
@@ -60,22 +95,22 @@
 
   <nav class="tabbar" role="tablist" aria-label="주요 기능">
     <button class="tab is-active" role="tab" id="tabbtn-events" aria-selected="true" aria-controls="tab-events" data-tab="events">
-      <span class="tab-emoji">📅</span><span>일정</span>
+      <span class="tab-emoji" aria-hidden="true"><svg class="ui-ico"><use href="#ico-calendar"></use></svg></span><span>일정</span>
     </button>
     <button class="tab" role="tab" id="tabbtn-raids" aria-selected="false" aria-controls="tab-raids" data-tab="raids" tabindex="-1">
-      <span class="tab-emoji">⚔️</span><span>카운터</span>
+      <span class="tab-emoji" aria-hidden="true"><svg class="ui-ico"><use href="#ico-target"></use></svg></span><span>카운터</span>
     </button>
     <button class="tab" role="tab" id="tabbtn-pokedex" aria-selected="false" aria-controls="tab-pokedex" data-tab="pokedex" tabindex="-1">
-      <span class="tab-emoji">📘</span><span>도감</span>
+      <span class="tab-emoji" aria-hidden="true"><svg class="ui-ico"><use href="#ico-book"></use></svg></span><span>도감</span>
     </button>
     <button class="tab" role="tab" id="tabbtn-tier" aria-selected="false" aria-controls="tab-tier" data-tab="tier" tabindex="-1">
-      <span class="tab-emoji">🏆</span><span>티어</span>
+      <span class="tab-emoji" aria-hidden="true"><svg class="ui-ico"><use href="#ico-trophy"></use></svg></span><span>티어</span>
     </button>
     <button class="tab" role="tab" id="tabbtn-powerup" aria-selected="false" aria-controls="tab-powerup" data-tab="powerup" tabindex="-1">
-      <span class="tab-emoji">⚡</span><span>육성</span>
+      <span class="tab-emoji" aria-hidden="true"><svg class="ui-ico"><use href="#ico-bolt"></use></svg></span><span>육성</span>
     </button>
     <button class="tab" role="tab" id="tabbtn-guide" aria-selected="false" aria-controls="tab-guide" data-tab="guide" tabindex="-1">
-      <span class="tab-emoji">📖</span><span>가이드</span>
+      <span class="tab-emoji" aria-hidden="true"><svg class="ui-ico"><use href="#ico-compass"></use></svg></span><span>가이드</span>
     </button>
   </nav>
 </header>
@@ -120,17 +155,48 @@
       </aside>
     </div>
 
+    <!-- 히어로 바로 아래 — 방문자가 가장 많이 찾는 3갈래로 바로 들어가는 입구 -->
+    <section class="front-desk" id="front-desk" aria-labelledby="front-desk-title">
+      <div class="fd-head">
+        <h2 class="fd-heading" id="front-desk-title">지금 가장 많이 찾는 것</h2>
+        <p class="fd-sub">보스 카운터 · 도감 검색 · 배틀리그, 한 번만 누르면 바로 들어간단다.</p>
+      </div>
+      <div class="fd-grid">
+        <button class="fd-card is-raid" type="button" data-hub-goto="raids" data-hub-anchor="boss-grid" data-hub-card="fd-counter">
+          <span class="fd-art" id="fd-art-raid" aria-hidden="true"></span>
+          <span class="fd-kicker">지금 레이드</span>
+          <span class="fd-title">보스 카운터</span>
+          <span class="fd-desc" id="fd-desc-raid">약점 · 추천 딜러 TOP 6</span>
+          <span class="fd-go" aria-hidden="true"><svg class="ui-ico"><use href="#ico-arrow"></use></svg></span>
+        </button>
+        <button class="fd-card is-dex" type="button" data-hub-goto="pokedex" data-hub-anchor="dex-q" data-hub-card="fd-dex">
+          <span class="fd-art" id="fd-art-dex" aria-hidden="true"></span>
+          <span class="fd-kicker">이름 · 초성 · 번호</span>
+          <span class="fd-title">포켓몬 도감 검색</span>
+          <span class="fd-desc" id="fd-desc-dex">기술 · 종족값 · 이로치까지</span>
+          <span class="fd-go" aria-hidden="true"><svg class="ui-ico"><use href="#ico-arrow"></use></svg></span>
+        </button>
+        <button class="fd-card is-pvp" type="button" data-hub-goto="tier" data-hub-anchor="tier-list" data-hub-card="fd-pvp">
+          <span class="fd-art" id="fd-art-pvp" aria-hidden="true"></span>
+          <span class="fd-kicker">1,500 · 2,500</span>
+          <span class="fd-title">배틀리그 티어 · IV</span>
+          <span class="fd-desc" id="fd-desc-pvp">TOP 30 · 내 개체 순위</span>
+          <span class="fd-go" aria-hidden="true"><svg class="ui-ico"><use href="#ico-arrow"></use></svg></span>
+        </button>
+      </div>
+    </section>
+
     <!-- 카운트다운 바로 아래 — 오늘 바로 복사해 쓰는 박스 정리 검색식 -->
     <section class="evp" id="evp" aria-labelledby="evp-title">
       <div class="evp-top">
-        <h3 class="section-title" id="evp-title">📋 박스 정리 검색식</h3>
+        <h3 class="section-title" id="evp-title"><svg class="ui-ico sec-ico" aria-hidden="true"><use href="#ico-copy"></use></svg> 박스 정리 검색식</h3>
         <span class="evp-hint">복사 → 게임 검색창에 붙여넣기</span>
       </div>
 
       <div class="evp-chips" id="evp-grid"></div>
 
       <p class="evp-note">
-        <span class="evp-note-ico" aria-hidden="true">⚠️</span>
+        <span class="evp-note-ico" aria-hidden="true"><svg class="ui-ico"><use href="#ico-warning"></use></svg></span>
         <span>이로치·전설·그림자·코스튬은 자동으로 빠져. <b>보내기 전 한 번만 확인</b>하렴.</span>
       </p>
 
@@ -150,11 +216,11 @@
 
     <div class="chip-row" role="group" aria-label="일정 필터">
       <button class="chip is-active" data-filter="all" type="button">전체</button>
-      <button class="chip" data-filter="raid" type="button">⚔️ 레이드</button>
-      <button class="chip" data-filter="spotlight" type="button">✨ 스포트라이트</button>
-      <button class="chip" data-filter="max" type="button">💥 맥스배틀</button>
-      <button class="chip" data-filter="community" type="button">🎉 커뮤니티</button>
-      <button class="chip" data-filter="event" type="button">🎈 이벤트·시즌</button>
+      <button class="chip" data-filter="raid" type="button"><svg class="ui-ico chip-ico" aria-hidden="true"><use href="#ico-target"></use></svg> 레이드</button>
+      <button class="chip" data-filter="spotlight" type="button"><svg class="ui-ico chip-ico" aria-hidden="true"><use href="#ico-sparkle"></use></svg> 스포트라이트</button>
+      <button class="chip" data-filter="max" type="button"><svg class="ui-ico chip-ico" aria-hidden="true"><use href="#ico-max"></use></svg> 맥스배틀</button>
+      <button class="chip" data-filter="community" type="button"><svg class="ui-ico chip-ico" aria-hidden="true"><use href="#ico-party"></use></svg> 커뮤니티</button>
+      <button class="chip" data-filter="event" type="button"><svg class="ui-ico chip-ico" aria-hidden="true"><use href="#ico-flag"></use></svg> 이벤트·시즌</button>
     </div>
 
     <!-- 제휴 배너 자리 1 — app.js 의 ENABLE_AFFILIATE_BANNERS 가 true 일 때만 채워진다 -->
@@ -171,31 +237,31 @@
       <div class="event-list is-past" id="past-list"></div>
     </details>
 
-    <!-- 일정 탭 하단 — 첫 화면에서 바로 다른 탭·공략으로 넘어가는 카드 -->
+    <!-- 일정 탭 하단 — 첫 화면의 3갈래 밖에 있는 도구·공략 -->
     <section class="hub-quick" id="hub-quick" aria-labelledby="hub-quick-title">
-      <h3 class="section-title" id="hub-quick-title">포켓몬고 허브 바로 활용하기</h3>
-      <p class="hub-quick-lead">일정만 보고 나가기 아쉬우니, 오늘 바로 쓸 도구를 모아 두었단다.</p>
+      <h3 class="section-title" id="hub-quick-title">그 밖에 바로 쓰는 도구</h3>
+      <p class="hub-quick-lead">검색식·육성·파티 진단·공략까지, 오늘 쓸 것만 골라 담았단다.</p>
       <div class="hub-quick-grid">
-        <button class="hub-quick-card" type="button" data-hub-goto="raids" data-hub-card="counter">
-          <span class="hq-emoji" aria-hidden="true">⚔️</span>
-          <span class="hq-title">레이드 카운터</span>
-          <span class="hq-desc">지금 보스의 약점과 졸업 기술까지 담은 추천 카운터 TOP 6</span>
-          <span class="hq-go">보러 가기 <span aria-hidden="true">→</span></span>
-        </button>
         <button class="hub-quick-card" type="button" data-hub-goto="pokedex" data-hub-anchor="sg-panel" data-hub-card="search">
-          <span class="hq-emoji" aria-hidden="true">🔤</span>
+          <span class="hq-emoji" aria-hidden="true"><svg class="ui-ico"><use href="#ico-search"></use></svg></span>
           <span class="hq-title">한글 검색식</span>
           <span class="hq-desc">박스 정리용 검색어를 한국어 그대로 만들어 복사하렴</span>
           <span class="hq-go">만들어 보기 <span aria-hidden="true">→</span></span>
         </button>
         <button class="hub-quick-card" type="button" data-hub-goto="powerup" data-hub-anchor="iv-panel" data-hub-card="iv">
-          <span class="hq-emoji" aria-hidden="true">🏅</span>
+          <span class="hq-emoji" aria-hidden="true"><svg class="ui-ico"><use href="#ico-chart"></use></svg></span>
           <span class="hq-title">배틀리그 IV 계산기</span>
           <span class="hq-desc">내 개체값이 4,096개 조합에서 몇 위인지 바로 계산</span>
           <span class="hq-go">계산해 보기 <span aria-hidden="true">→</span></span>
         </button>
+        <button class="hub-quick-card" type="button" data-hub-goto="tier" data-hub-anchor="party-panel" data-hub-card="party">
+          <span class="hq-emoji" aria-hidden="true"><svg class="ui-ico"><use href="#ico-shield"></use></svg></span>
+          <span class="hq-title">파티 3마리 약점 진단</span>
+          <span class="hq-desc">내 파티가 어떤 타입에 약한지 한글로 정리</span>
+          <span class="hq-go">진단해 보기 <span aria-hidden="true">→</span></span>
+        </button>
         <button class="hub-quick-card" type="button" data-hub-goto="guide" data-hub-card="guide">
-          <span class="hq-emoji" aria-hidden="true">📖</span>
+          <span class="hq-emoji" aria-hidden="true"><svg class="ui-ico"><use href="#ico-compass"></use></svg></span>
           <span class="hq-title">핵심 공략 12편</span>
           <span class="hq-desc">재화·그림자·메가진화·PvP·맥스배틀까지 한 편씩 정리</span>
           <span class="hq-go">읽으러 가기 <span aria-hidden="true">→</span></span>
@@ -221,7 +287,7 @@
 
     <article class="panel boss-panel" id="boss-panel">
       <header class="boss-head">
-        <div class="boss-thumb" id="boss-thumb">👾</div>
+        <div class="boss-thumb" id="boss-thumb"><svg class="ui-ico" aria-hidden="true"><use href="#ico-ball"></use></svg></div>
         <div>
           <h3 id="boss-name">보스를 골라 보렴</h3>
           <p class="boss-meta" id="boss-meta"></p>
@@ -302,7 +368,7 @@
     <div class="promo-slot" id="promo-raids-bottom" data-promo-slot="raids-bottom"></div>
 
     <article class="panel">
-      <h3 class="panel-title">🧮 타입 상성 계산기</h3>
+      <h3 class="panel-title"><svg class="ui-ico sec-ico" aria-hidden="true"><use href="#ico-chart"></use></svg> 타입 상성 계산기</h3>
       <p class="panel-desc">방어 타입을 1~2개 고르면 18개 타입의 배율을 한 번에 계산해 준단다.<br>복합 타입은 두 배율을 곱해서 2.56배(이중 약점)까지 나온단다.</p>
       <div class="calc-form">
         <label class="field">
@@ -322,7 +388,7 @@
   <section class="tab-panel" id="tab-pokedex" role="tabpanel" aria-labelledby="tabbtn-pokedex" hidden>
 
     <article class="panel sg-panel" id="sg-panel">
-      <h3 class="panel-title">🔤 게임 검색창에 바로 붙여넣는 한글 검색식</h3>
+      <h3 class="panel-title"><svg class="ui-ico sec-ico" aria-hidden="true"><use href="#ico-search"></use></svg> 게임 검색창에 바로 붙여넣는 한글 검색식</h3>
       <p class="panel-desc">
         포켓몬고 박스 검색창에 넣는 코드를 <strong>한글 그대로</strong> 만들어 준단다.
         해외 사이트는 영어로만 알려 주는 탓에 매번 바꿔 쳐야 했단다.<br>프리셋을 누르거나 조건을 골라 복사한 뒤 게임에 붙여넣으면 된단다.
@@ -395,14 +461,14 @@
 
     <div class="dex-search">
       <div class="dex-search-field">
-        <span class="dex-search-icon" aria-hidden="true">🔍</span>
+        <span class="dex-search-icon" aria-hidden="true"><svg class="ui-ico"><use href="#ico-search"></use></svg></span>
         <input type="search" id="dex-q" class="dex-input" autocomplete="off" spellcheck="false"
                placeholder="이름 · 초성 · 도감번호 (리자몽, ㄹㅈㅁ, 149)" aria-label="포켓몬 검색">
         <button class="dex-clear" id="dex-clear" type="button" aria-label="검색어 지우기" hidden>✕</button>
       </div>
       <div class="dex-tools">
-        <button class="chip dex-shiny-chip" id="dex-shiny-only" type="button" aria-pressed="false">✨ 이로치만</button>
-        <button class="chip dex-own-chip" id="dex-own-only" type="button" aria-pressed="false">🏅 내 이로치 <b id="dex-own-count">0</b></button>
+        <button class="chip dex-shiny-chip" id="dex-shiny-only" type="button" aria-pressed="false"><svg class="ui-ico chip-ico" aria-hidden="true"><use href="#ico-sparkle"></use></svg> 이로치만</button>
+        <button class="chip dex-own-chip" id="dex-own-only" type="button" aria-pressed="false"><svg class="ui-ico chip-ico" aria-hidden="true"><use href="#ico-medal"></use></svg> 내 이로치 <b id="dex-own-count">0</b></button>
         <span class="dex-count" id="dex-count"></span>
       </div>
     </div>
@@ -424,7 +490,7 @@
   <section class="tab-panel" id="tab-powerup" role="tabpanel" aria-labelledby="tabbtn-powerup" hidden>
 
     <article class="panel">
-      <h3 class="panel-title">⚡ 육성 계산기 (별의모래 · 사탕 · XL사탕)</h3>
+      <h3 class="panel-title"><svg class="ui-ico sec-ico" aria-hidden="true"><use href="#ico-bolt"></use></svg> 육성 계산기 (별의모래 · 사탕 · XL사탕)</h3>
       <p class="panel-desc">현재 레벨에서 목표 레벨까지 강화할 때 드는 비용을 실제 게임 공식 테이블로 계산해 준단다.</p>
 
       <div class="calc-form">
@@ -454,17 +520,17 @@
 
       <div class="cost-cards" id="cost-cards">
         <div class="cost-card">
-          <span class="cost-icon">✨</span>
+          <span class="cost-icon" aria-hidden="true"><svg class="ui-ico"><use href="#ico-stardust"></use></svg></span>
           <span class="cost-label">별의모래</span>
           <strong class="cost-value" id="cost-dust">0</strong>
         </div>
         <div class="cost-card">
-          <span class="cost-icon">🍬</span>
+          <span class="cost-icon" aria-hidden="true"><svg class="ui-ico"><use href="#ico-candy"></use></svg></span>
           <span class="cost-label">사탕</span>
           <strong class="cost-value" id="cost-candy">0</strong>
         </div>
         <div class="cost-card is-xl">
-          <span class="cost-icon">🍬✨</span>
+          <span class="cost-icon" aria-hidden="true"><svg class="ui-ico"><use href="#ico-candy"></use></svg><svg class="ui-ico"><use href="#ico-sparkle"></use></svg></span>
           <span class="cost-label">XL사탕</span>
           <strong class="cost-value" id="cost-xl">0</strong>
         </div>
@@ -485,7 +551,7 @@
     </article>
 
     <article class="panel" id="iv-panel">
-      <h3 class="panel-title">🏅 배틀리그 IV 순위 계산기</h3>
+      <h3 class="panel-title"><svg class="ui-ico sec-ico" aria-hidden="true"><use href="#ico-chart"></use></svg> 배틀리그 IV 순위 계산기</h3>
       <p class="panel-desc">
         공격·방어·체력 개체값을 넣으면 <strong>4,096가지(0/0/0~15/15/15) 조합</strong> 중 스탯 프로덕트 순위를 계산해 준단다.
         배틀리그는 CP 상한에 맞춰 레벨을 올리니까, 같은 CP라도 방어·체력이 높은 개체가 더 강하단다.
@@ -493,7 +559,7 @@
 
       <div class="iv-search">
         <label class="iv-search-box" for="iv-q">
-          <span class="iv-search-icon" aria-hidden="true">🔍</span>
+          <span class="iv-search-icon" aria-hidden="true"><svg class="ui-ico"><use href="#ico-search"></use></svg></span>
           <input type="search" id="iv-q" class="iv-input" autocomplete="off" spellcheck="false"
                  placeholder="포켓몬 이름 · 초성 · 도감번호 (예: 마릴, ㅁㄹ, 184)" aria-label="배틀리그 IV 순위를 계산할 포켓몬 검색">
         </label>
@@ -538,7 +604,7 @@
       </p>
     </article>
     <article class="panel" id="rev-panel">
-      <h3 class="panel-title">🍬 내 사탕·별의모래로 몇 레벨까지 오를 수 있겠니?</h3>
+      <h3 class="panel-title"><svg class="ui-ico sec-ico" aria-hidden="true"><use href="#ico-candy"></use></svg> 내 사탕·별의모래로 몇 레벨까지 오를 수 있겠니?</h3>
       <p class="panel-desc">지금 가진 별의모래·사탕·XL사탕을 전부 넣으면 어디까지 올라가는지, 40레벨·50레벨까지 얼마나 모자란지 한 번에 계산해 준단다.</p>
 
       <div class="calc-form">
@@ -558,15 +624,15 @@
 
       <div class="rev-inputs">
         <label class="rev-field">
-          <span>✨ 보유 별의모래</span>
+          <span><svg class="ui-ico" aria-hidden="true"><use href="#ico-stardust"></use></svg> 보유 별의모래</span>
           <input type="number" id="rev-dust" min="0" step="1000" inputmode="numeric" value="150000" aria-label="보유 별의모래">
         </label>
         <label class="rev-field">
-          <span>🍬 보유 사탕</span>
+          <span><svg class="ui-ico" aria-hidden="true"><use href="#ico-candy"></use></svg> 보유 사탕</span>
           <input type="number" id="rev-candy" min="0" step="10" inputmode="numeric" value="200" aria-label="보유 사탕">
         </label>
         <label class="rev-field">
-          <span>🍬✨ 보유 XL사탕</span>
+          <span><svg class="ui-ico" aria-hidden="true"><use href="#ico-candy"></use></svg><svg class="ui-ico" aria-hidden="true"><use href="#ico-sparkle"></use></svg> 보유 XL사탕</span>
           <input type="number" id="rev-xl" min="0" step="10" inputmode="numeric" value="0" aria-label="보유 XL사탕">
         </label>
       </div>
@@ -574,7 +640,7 @@
 
       <div class="iv-search rev-search">
         <label class="iv-search-box" for="rev-q">
-          <span class="iv-search-icon" aria-hidden="true">🔍</span>
+          <span class="iv-search-icon" aria-hidden="true"><svg class="ui-ico"><use href="#ico-search"></use></svg></span>
           <input type="search" id="rev-q" class="iv-input" autocomplete="off" spellcheck="false"
                  placeholder="포켓몬 이름 (선택 · 예상 최종 CP)" aria-label="예상 CP를 계산할 포켓몬 검색">
         </label>
@@ -603,7 +669,7 @@
   <section class="tab-panel" id="tab-tier" role="tabpanel" aria-labelledby="tabbtn-tier" hidden>
 
     <article class="panel party-panel" id="party-panel">
-      <h3 class="panel-title">🛡️ 내 배틀 파티 3마리 약점 진단</h3>
+      <h3 class="panel-title"><svg class="ui-ico sec-ico" aria-hidden="true"><use href="#ico-shield"></use></svg> 내 배틀 파티 3마리 약점 진단</h3>
       <p class="panel-desc">
         PvPoke 팀 빌더와 같은 분석을 <strong>한글로</strong> 해 준단다. 리그를 고르고 3마리를 넣으면
         어떤 타입에 약한지, 어떤 타입을 못 찌르는지, 상위 메타에서 누구를 조심해야 하는지 정리한단다.
@@ -626,7 +692,7 @@
     </article>
 
     <article class="panel tier-panel">
-      <h3 class="panel-title">🏆 배틀리그 인기 TOP 30</h3>
+      <h3 class="panel-title"><svg class="ui-ico sec-ico" aria-hidden="true"><use href="#ico-trophy"></use></svg> 배틀리그 인기 TOP 30</h3>
       <p class="panel-desc">
         PvPoke 공개 랭킹(overall) 기준 상위 30마리란다. 추천 기술은 그 포켓몬의 표준 기술배치이고,
         역할은 PvPoke의 카테고리 랭킹(리드·세이프 스왑·클로저·차저·어태커)에서 가장 높은 순위를 그대로 옮겼단다.
@@ -657,8 +723,8 @@
         <h2>포켓몬고 공략, 한 편씩 골라 읽기</h2>
         <p class="guide-lead">처음 시작했거나 오랜만에 복귀했다면 여기서부터 보렴.<br>재화·그림자·메가진화·교환부터 타입별 티어 TOP 10·PvP·맥스배틀·GO패스까지, 헷갈리기 쉬운 시스템을 표와 체크리스트로 정리해 두었단다.</p>
         <div class="guide-chips">
-          <span class="guide-chip">📚 12편</span>
-          <span class="guide-chip">🕒 편당 10~14분</span>
+          <span class="guide-chip"><svg class="ui-ico chip-ico" aria-hidden="true"><use href="#ico-book"></use></svg> 12편</span>
+          <span class="guide-chip"><svg class="ui-ico chip-ico" aria-hidden="true"><use href="#ico-clock"></use></svg> 편당 10~14분</span>
           <span class="guide-chip is-soft">2026.11 기준</span>
         </div>
       </header>
