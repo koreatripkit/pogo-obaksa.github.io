@@ -533,7 +533,12 @@
     now.sort(function (a, b) { return (parse(a.end) || 0) - (parse(b.end) || 0); });
     soon.sort(function (a, b) { return (parse(a.start) || 0) - (parse(b.start) || 0); });
 
-    var picks = now.concat(soon).slice(0, 3);
+    var picks = [], seenDex = {};
+    now.concat(soon).forEach(function (b) {
+      if (picks.length >= 3 || seenDex[b.dex]) return;
+      seenDex[b.dex] = 1;
+      picks.push(b);
+    });
     art.innerHTML = picks.length ? fdSprites(picks.map(function (b) { return b.dex; })) : uiIco('ball');
     var raidDesc = $('#fd-desc-raid');
     if (raidDesc) {

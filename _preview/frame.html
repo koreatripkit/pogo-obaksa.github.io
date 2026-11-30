@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>화면 확인용 틀 (검증 후 삭제)</title>
+<style>
+  html,body{margin:0;background:#0B1220;}
+  iframe{border:0;display:block;background:#fff;}
+</style>
+</head>
+<body>
+<script>
+/* 검증용 임시 틀 — index.html 을 지정한 폭·높이로 iframe 안에 띄우고 창 오류를 모은다.
+   ?w=390&h=844&src=../index.html&y=0&shot=1 처럼 쓴다. 배포 검증이 끝나면 지운다. */
+(function () {
+  var q = new URLSearchParams(location.search);
+  var w = parseInt(q.get('w') || '390', 10);
+  var h = parseInt(q.get('h') || '844', 10);
+  var src = q.get('src') || '../index.html';
+  var y = parseInt(q.get('y') || '0', 10);
+  var abs = new URL(src, location.href).href;
+  var base = abs.replace(/[^/]*$/, '');
+
+  window.__errs = [];
+  var f = document.createElement('iframe');
+  f.id = 'pv';
+  f.width = w;
+  f.height = h;
+  f.style.width = w + 'px';
+  f.style.height = h + 'px';
+  document.body.appendChild(f);
+
+  var cw = f.contentWindow;
+  cw.addEventListener('error', function (e) {
+    var t = e && e.target;
+    window.__errs.push('error: ' + ((e && e.message) || '') + ' @ ' + ((e && e.filename) || '') +
+      (t && t.tagName ? ' <' + t.tagName.toLowerCase() + ' src=' + (t.src || t.href || '') + '>' : ''));
+  }, true);
+  cw.addEventListener('unhandledrejection', function (e) {
+    window.__errs.push('rejection: ' + ((e.reason && e.reason.message) || e.reason));
+  });
+  var ce = cw.console.error;
+  cw.console.error = function () {
+    window.__errs.push('console.error: ' + Array.prototype.join.call(arguments, ' '));
+    if (ce) ce.apply(cw.console, arguments);
+  };
+
+  fetch(src).then(function (r) { return r.text(); }).then(function (txt) {
+    var doc = f.contentDocument;
+    doc.open();
+    doc.write(txt.replace(/<head>/i, '<head><base href="' + base + '">'));
+    doc.close();
+    setTimeout(function () {
+      try { cw.scrollTo(0, y); } catch (e) { window.__errs.push('scroll: ' + e.message); }
+      window.__ready = true;
+    }, 2500);
+  }).catch(function (e) {
+    window.__errs.push('fetch: ' + e.message);
+  });
+})();
+</script>
+</body>
+</html>
