@@ -2979,7 +2979,7 @@
   var ES_PRESETS = [
     {
       id: 'bulk', icon: 'box', base: 'clean',
-      short: '대량포획 0~2성', whenShort: '박스 꽉 찼을 때 · 가장 넓게',
+      short: '대량포획 0~2성', whenShort: '박스가 꽉 찼을 때',
       title: '대량포획 0~2성 박사행',
       when: '박스가 꽉 찼을 때 · 가장 넓게',
       picks: '개체값 <b>0~2성</b>만 남겨 박사에게 보낼 후보를 모은단다.',
@@ -2995,7 +2995,7 @@
     },
     {
       id: 'wimpod', sprite: 767, base: 'today', species: '꼬시레',
-      short: '꼬시레 0~2성', whenShort: '12/3(목) 18~19시 사탕 2배',
+      short: '꼬시레 0~2성', whenShort: '12/3 18~19시',
       title: '꼬시레 스포트라이트 0~2성',
       when: '12/3(목) 18~19시 사탕 2배 스포트라이트 직후',
       picks: '오늘 잡은 <b>꼬시레</b> 중 <b>0~2성</b>만 남긴단다.',
