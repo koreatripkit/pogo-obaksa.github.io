@@ -3,6 +3,7 @@
    가이드 탭 1차 에버그린 공략 4편.
    - 문장은 웹앱 독자용으로 새로 쓴 것(블로그 원고 복붙 없음)
    - 수치는 2026-11 게임 내 표기 기준, 표·체크리스트·요약 위주
+   - related: 글 끝 '함께 읽을 공략' 카드에 넣을 slug 2~3개(guide/*.html 정적 페이지도 같은 목록을 씀)
    ========================================================= */
 (function () {
   'use strict';
@@ -51,6 +52,7 @@
       kicker: '초보·복귀 트레이너가 모래를 태우기 전에 읽는 글',
       summary: '모래는 모든 강화의 공통 화폐란다.\n어디에 먼저 쓰고 어디서 멈춰야 하는지만 알아도 한 달치 모래가 남는단다.',
       tags: ['초보', '복귀', '재화'],
+      related: ['stardust-candy-farming', 'mega-beginner', 'shadow-purify'],
       readMin: 8,
       updated: '2026-11-26',
       tools: [
@@ -186,6 +188,7 @@
       kicker: '정화 vs 유지 판단 기준 총정리',
       summary: '그림자는 공격이 20% 세고, 정화하면 IV가 오르고 육성비가 싸진단다.\n둘 다 장점이 있어서 "무조건 정화"도 "무조건 유지"도 답이 아니란다.',
       tags: ['그림자', '정화', '초보'],
+      related: ['stardust-priority', 'type-tier-top10', 'raid-catch-party'],
       readMin: 9,
       updated: '2026-11-26',
       tools: [
@@ -294,6 +297,7 @@
       kicker: '에너지 모으는 법부터 메가 레벨, 추천 종까지',
       summary: '메가진화는 모래를 거의 안 쓰고 레이드 전체 딜을 올리는 시스템이란다.\n처음 시작할 때 무엇부터 올려야 하는지 정리했단다.',
       tags: ['메가진화', '레이드', '입문'],
+      related: ['type-tier-top10', 'raid-catch-party', 'stardust-priority'],
       readMin: 9,
       updated: '2026-11-26',
       tools: [
@@ -399,6 +403,7 @@
       kicker: '교환 전에 손해 보지 않는 기준',
       summary: 'IV는 0~15 세 숫자란다.\n교환하면 IV가 다시 뽑히고, 친구 레벨에 따라 최소값이 달라진단다.\n반짝반짝은 색만 다르고 성능은 같단다.',
       tags: ['교환', 'IV', '이로치'],
+      related: ['stardust-priority', 'returning-trainer-week1', 'gbl-pvp-beginner'],
       readMin: 8,
       updated: '2026-11-26',
       tools: [
@@ -509,6 +514,7 @@
       kicker: '18타입 최상위 픽부터 주력 5타입 TOP 10까지',
       summary: '레이드에서 이 타입은 누구를 키우면 되나를 한 장에 모았단다.\n메가와 그림자까지 넣은 순위, 메가가 없을 때 쓸 현실 픽, 6마리 파티 짜는 기준까지 같이 보자꾸나.',
       tags: ['레이드', '티어', 'TOP10'],
+      related: ['mega-beginner', 'raid-catch-party', 'shadow-purify'],
       readMin: 14,
       updated: '2026-11-26',
       tools: [
@@ -686,6 +692,7 @@
       kicker: 'CP 상한, 0/15/15가 유리한 이유, 3대 리그 핵심 픽',
       summary: 'PvP는 레이드와 반대로 CP 상한이 있단다.\n1,500에 맞춰 멈추는 감각, 공격이 낮은 개체가 유리해지는 이유, 리그별 핵심 픽과 첫 파티를 정리했단다.',
       tags: ['PvP', '배틀리그', '입문'],
+      related: ['shiny-trade-iv', 'type-tier-top10', 'stardust-priority'],
       readMin: 12,
       updated: '2026-11-26',
       tools: [
@@ -804,6 +811,7 @@
       kicker: '맥스파티클 수집부터 맥스무브 육성, 3인 역할까지',
       summary: '맥스배틀은 일반 레이드와 셈법이 다르단다.\n맥스파티클을 모으는 법, 맥스무브 세 종류의 역할, 4인 파티에서 누가 무엇을 맡는지 정리했단다.',
       tags: ['맥스배틀', '다이맥스', '입문'],
+      related: ['type-tier-top10', 'raid-catch-party', 'go-pass-guide'],
       readMin: 11,
       updated: '2026-11-26',
       tools: [
@@ -921,6 +929,7 @@
       kicker: '랭크 100까지 포인트 벌기와 만료일 관리',
       summary: 'GO패스는 한 달짜리 보상 트랙이란다.\n무료로도 포켓코인과 전설 조우가 나오고, 델럭스는 7.99달러에 보상이 두 배로 늘어난단다.\n어디까지 챙기면 이득인지 계산했단다.',
       tags: ['GO패스', '보상', '효율'],
+      related: ['stardust-candy-farming', 'pokecoin-priority', 'max-battle-guide'],
       readMin: 10,
       updated: '2026-11-26',
       tools: [
@@ -1035,6 +1044,7 @@
       kicker: '오래된 포켓몬의 가치부터 박스 정리까지',
       summary: '몇 년 쉬다 돌아오면 박스가 꽉 차 있고 시스템은 낯설단다.\n1주차에 무엇을 남기고 무엇을 버릴지, 어떤 순서로 손대면 좋은지 정리했단다.',
       tags: ['복귀', '박스 정리', '럭키'],
+      related: ['stardust-priority', 'shiny-trade-iv', 'go-pass-guide'],
       readMin: 11,
       updated: '2026-11-26',
       tools: [
@@ -1142,6 +1152,7 @@
       kicker: '별조각 타이밍부터 사탕 2배 루트까지',
       summary: '별의모래는 한 번 쓰면 끝이고, 사탕은 종마다 따로 모인단다.\n매일 자동으로 쌓이는 것과 이벤트에 몰아서 모는 것을 나눠서 정리했단다.',
       tags: ['별의모래', '사탕', '파밍'],
+      related: ['stardust-priority', 'go-pass-guide', 'max-battle-guide'],
       readMin: 11,
       updated: '2026-11-26',
       tools: [
@@ -1259,6 +1270,7 @@
       kicker: '프리미어볼을 더 받고, 한 개라도 더 잡는 방법',
       summary: '레이드는 이겨도 못 잡으면 반쪽이란다.\n프리미어볼을 더 받는 조건, 파티 플레이 활용법, 엑설런트 서클을 안정적으로 맞추는 순서를 정리했단다.',
       tags: ['레이드', '포획', '파티'],
+      related: ['type-tier-top10', 'mega-beginner', 'gbl-pvp-beginner'],
       readMin: 11,
       updated: '2026-11-26',
       tools: [
@@ -1362,6 +1374,7 @@
       kicker: '하루 50코인으로 무엇부터 사야 하나',
       summary: '포켓코인은 하루 50개씩 모인단다.\n가방·박스 확장은 영구고 패스는 한 번 쓰면 끝이란다.\n무엇부터 사고 무엇을 미룰지 순서를 정리했단다.',
       tags: ['포켓코인', '무과금', '상점'],
+      related: ['go-pass-guide', 'stardust-candy-farming', 'returning-trainer-week1'],
       readMin: 10,
       updated: '2026-11-26',
       tools: [
