@@ -12,6 +12,12 @@
               (메가메타그로스 10076 · 메가야도란 10071 · 메가픽시 10278)를 씁니다.
    boss: 카운터 탭(data/raids.js)의 보스 id. 넣으면 일정 카드에 '⚔️ 추천 카운터 보기' 단추가 붙어
          그 보스로 바로 넘어갑니다. 카운터 탭에 없는 보스면 단추를 달지 않습니다.
+   searchPreset: 이 일정에 맞춘 '박스 정리 검색식' 복사 단추를 카드에 다는 값(선택).
+         - 문자열이면 app.js 의 ES_PRESETS 카드 id('bulk' · 'today' · 'wimpod' · 'pvp')
+         - 객체면 { base: 'clean'|'today'|'low'|'pvp', species: '꼬시레', label: '꼬시레 0~2성' }
+           base 'low' 는 그 이벤트 주인공 한 종만 0~2성으로 골라내고, 전설·환상·울트라비스트는
+           빼지 않습니다(전설 레이드에서 정작 잡은 개체가 걸러지면 안 되기 때문).
+         - 이미 끝난 일정에는 단추를 달지 않습니다.
    thumb: 주인공 포켓몬이 없는 시즌·메인 이벤트·GO패스 카드용 공식 배너 썸네일.
           assets/events/{id}.jpg (160×160, 배너를 중앙 크롭) — 로드 실패 시 emoji 폴백.
           ⓘ 썸네일 원본(공식 배너, leekduck.com 경유 배포본)을 새로 받을 때:
@@ -42,6 +48,7 @@
       tip: o.tip || '',
       priority: o.priority || 0,
       boss: o.boss || '',
+      searchPreset: o.searchPreset || null,
       source: o.source || 'https://leekduck.com/events/'
     };
   };
@@ -62,6 +69,7 @@
 
     E('deoxys-5star', '테오키스 4폼 5성 레이드', '2026-11-25T06:00:00+09:00', '2026-12-01T22:00:00+09:00', 'raid', {
       badge: '5성 레이드', emoji: '👾', pokemonId: 386, priority: 30, boss: 'deoxys-normal',
+      searchPreset: { base: 'low', species: '테오키스', label: '테오키스 0~2성' },
       desc: '노말·어택·디펜스·스피드 4폼이 5성 레이드에 동시에 나온단다.\n어택폼은 물몸이고, 디펜스폼은 방어가 아주 높구나.',
       tip: '에스퍼 단일 타입이라 악·고스트·벌레로 두들겨 패면 된단다.\n2인 클리어도 되는 물량이란다.',
       source: 'https://leekduck.com/events/deoxys-normal-defense-attack-speed-formes-in-5-star-raid-battles-november-2026/'
@@ -136,6 +144,7 @@
     }),
     E('regidrago', '레지드래고 5성 레이드', '2026-12-02T06:00:00+09:00', '2026-12-08T22:00:00+09:00', 'raid', {
       badge: '5성 레이드', emoji: '🐉', pokemonId: 895, priority: 55, boss: 'regidrago',
+      searchPreset: { base: 'low', species: '레지드래고', label: '레지드래고 0~2성' },
       desc: '드래곤 단일 타입 5성 레이드란다.\n얼음·드래곤·페어리가 약점이란다.',
       tip: '체력이 높아서 3인 이상을 권한단다.\n얼음 딜러는 최소 2마리 데려가렴.',
       source: 'https://leekduck.com/events/regidrago-in-5-star-raid-battles-december-2026/'
@@ -160,12 +169,14 @@
     }),
     E('wimpod-spotlight', '꼬시레 스포트라이트 아워', '2026-12-03T18:00:00+09:00', '2026-12-03T19:00:00+09:00', 'spotlight', {
       badge: '스포트라이트', emoji: '🪲', pokemonId: 767, priority: 45,
+      searchPreset: { base: 'today', species: '꼬시레', label: '꼬시레 0~2성' },
       desc: '18:00~19:00 꼬시레 대량 발생에 사탕 2배까지란다.',
       tip: '꼬시레는 도망을 잘 가니까 파인베리를 꼭 먹이렴.',
       source: 'https://leekduck.com/events/pokemonspotlighthour2026-12-03/'
     }),
     E('max-battle-day', '거다이맥스 인텔리레온 맥스배틀 데이', '2026-12-05T14:00:00+09:00', '2026-12-05T17:00:00+09:00', 'max', {
       badge: '맥스배틀 데이', emoji: '💥', thumb: 'assets/events/max-battle-day.jpg', priority: 60, boss: 'gmax-inteleon',
+      searchPreset: { base: 'low', species: '인텔리레온', label: '인텔리레온 0~2성' },
       desc: '14:00~17:00 모든 파워스팟이 거다이맥스 배틀로 바뀐단다.\n6성 거다이맥스 인텔리레온(물 단일)이 이로치로 처음 나온다니 놓치지 보렴.',
       tip: '물 단일이라 풀·전기 맥스무브가 1.6배로 꽂힌단다.\n풀 타입은 물 공격도 반감하니까 다이맥스 풀 딜러 3마리로 가고, 이날 맥스파티클 한도는 1,600까지 열린단다.',
       source: 'https://leekduck.com/events/gigantamax-inteleon-max-battle-day-2026/'
@@ -178,6 +189,7 @@
     }),
     E('dec-community-day', '12월 커뮤니티 데이 2026', '2026-12-12T14:00:00+09:00', '2026-12-13T17:00:00+09:00', 'community', {
       badge: '커뮤니티 데이', emoji: '🎉', thumb: 'assets/events/dec-community-day.jpg', priority: 75,
+      searchPreset: { base: 'today', label: '커뮤니티 데이 0~2성' },
       desc: '12/12·13 이틀 모두 14:00~17:00 재등장이란다.\n토요일은 흥나숭·염버니·어리짱·팽도리 등, 일요일은 울머기·자망칼·조로아·드니차 등이 몰려온단다.',
       tip: '대도각참·드닐레이브·인텔리레온 전용 기술은 12/12 09:00~13 21:00 진화 창에만 배운단다.\n잡기 XP·별의모래 2배에 특별 교환 2회(별의모래 50% 할인)도 이 기간이니 챙기렴.',
       source: 'https://leekduck.com/events/december-communityday2026/'
