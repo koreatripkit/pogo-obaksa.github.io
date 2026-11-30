@@ -402,6 +402,11 @@
         actions += '<button class="event-cta" type="button" data-open-boss="' + ev.boss +
           '" data-event-id="' + ev.id + '">⚔️ 추천 카운터 보기</button>';
       }
+      /* 이벤트에 맞춘 박스 정리 검색식이 있으면 카드 안에서 바로 복사한다 */
+      if (resolveEventPreset(ev)) {
+        actions += '<button class="event-cta is-copy" type="button" data-copy-preset="' + ev.id +
+          '" data-event-id="' + ev.id + '" title="이 이벤트에 맞춘 검색식을 복사한단다">📋 정리 검색식 복사</button>';
+      }
     }
 
     return '' +
@@ -532,6 +537,14 @@
       var cta = e.target.closest('[data-open-boss]');
       if (cta) {
         openBossFromEvent(cta.getAttribute('data-open-boss'), cta.getAttribute('data-event-id'));
+        return;
+      }
+      var cpBtn = e.target.closest('[data-copy-preset]');
+      if (cpBtn) {
+        var cid = cpBtn.getAttribute('data-copy-preset');
+        var cev = EVENTS.filter(function (x) { return x.id === cid; })[0];
+        var cres = cev ? resolveEventPreset(cev) : null;
+        if (cres) esCopy(cres.code, { btn: cpBtn, presetId: cres.id, source: 'event_card', eventId: cid });
         return;
       }
       var btn = e.target.closest('[data-event-done]');
@@ -2878,10 +2891,14 @@
     if (cp) cp.value = sgState.cp;
   }
 
-  /* 클립보드 복사 — https가 아니거나 권한이 막혀도 되도록 예비 방법을 둔다 */
-  function copyPlainText(text, okMsg) {
+  /* 클립보드 복사 — https가 아니거나 권한이 막혀도 되도록 예비 방법을 둔다
+     onDone 은 복사가 실제로 끝난 뒤 단추 모양을 바꾸는 데 쓴다(실패하면 부르지 않는다). */
+  function copyPlainText(text, okMsg, onDone) {
     if (!text) { toast('만들 검색식이 없구나'); return; }
-    var done = function () { toast(okMsg || '복사했단다'); };
+    var done = function () {
+      toast(okMsg || '복사했단다');
+      if (typeof onDone === 'function') { try { onDone(); } catch (e) { /* 화면 표시 실패는 무시 */ } }
+    };
     var legacy = function () {
       var ta = document.createElement('textarea');
       ta.value = text;
@@ -2950,6 +2967,178 @@
     });
 
     renderSg();
+  }
+
+  /* ─────────────── 일정 맞춤형 '박스 정리 검색식' (일정 탭) ───────────────
+     지금 시즌·이번 주 이벤트에 맞춰 바로 복사해 쓰는 검색식을 일정 탭 맨 위에 둔다.
+     문법은 위 한글 검색식 생성기(SG_EX)와 똑같은 한국어 낱말만 쓴다 —
+     0*~4* 개체값 · 일수0(오늘 잡은 것) · &(그리고) · ,(또는) · !(바로 뒤 한 낱말 빼기)
+     · 색이 다른 · 반짝반짝 · 전설의 포켓몬 · 환상 · 울트라비스트 · 그림자 · 특별 · 즐겨찾기 · #(태그) · @기술
+     '!'(빼기)는 바로 뒤 한 낱말에만 걸리므로 뺄 것은 하나씩 &! 로 잇는다. */
+  var ES_PAGE_CLEAN = ['shiny', 'lucky', 'legendary', 'mythical', 'ultra', 'shadow', 'costume', 'favorite', 'legacy', 'tagged'];
+  /* 이벤트 주인공 한 종만 골라낼 때 — 전설·환상·울트라비스트로 빼면 정작 그 이벤트 포켓몬까지 걸러진다 */
+  var ES_PAGE_SPOT = ['shiny', 'lucky', 'shadow', 'costume', 'favorite', 'tagged'];
+
+  var ES_BASE = {
+    clean: { species: '', grade: '0*,1*,2*', days: '', iv: '', ex: ES_PAGE_CLEAN },
+    today: { species: '', grade: '0*,1*,2*', days: '일수0', iv: '', ex: ES_PAGE_CLEAN },
+    low: { species: '', grade: '0*,1*,2*', days: '', iv: '', ex: ES_PAGE_SPOT },
+    pvp: { species: '', grade: '', days: '', iv: '0-1공격&3-4방어&3-4HP', ex: [] }
+  };
+
+  /* 일정 탭에 카드로 펼치는 4가지 */
+  var ES_PRESETS = [
+    {
+      id: 'bulk', emoji: '🧹', base: 'clean',
+      title: '대량포획 0~2성 박사행',
+      when: '박스가 꽉 찼을 때 · 가장 넓게',
+      picks: '개체값 <b>0~2성</b>만 남겨 박사에게 보낼 후보를 모은단다.',
+      protect: '이로치(색이 다른)·럭키(반짝반짝)·전설·환상·울트라비스트·그림자·코스튬(특별)·즐겨찾기·태그(#)·특별한 기술(@기술) 개체는 <b>자동으로 빠진단다</b>.'
+    },
+    {
+      id: 'today', emoji: '⏱️', base: 'today',
+      title: '오늘 잡은 0~2성 빠른 정리',
+      when: '오늘 사냥을 마칠 때',
+      picks: '오늘(24시간 안에) 잡은 것 중 <b>0~2성</b>만 남긴단다.',
+      protect: '이로치·럭키·전설·환상·울트라비스트·그림자·코스튬·즐겨찾기·태그(#)·특별한 기술 개체는 <b>자동으로 빠진단다</b>. 어제 잡은 건 검색에 나오지 않으니 안전하단다.'
+    },
+    {
+      id: 'wimpod', emoji: '🪲', base: 'today', species: '꼬시레',
+      title: '꼬시레 스포트라이트 0~2성',
+      when: '12/3(목) 18~19시 사탕 2배 스포트라이트 직후',
+      picks: '오늘 잡은 <b>꼬시레</b> 중 <b>0~2성</b>만 남긴단다.',
+      protect: '이로치·럭키·그림자·코스튬·즐겨찾기·태그(#)·특별한 기술 개체는 <b>자동으로 빠진단다</b>. 18~19시에 잡은 물량을 그 자리에서 정리하렴.'
+    },
+    {
+      id: 'pvp', emoji: '⚔️', base: 'pvp',
+      title: '배틀리그 개체만 골라내기',
+      when: '슈퍼리그(1,500)·하이퍼리그(2,500) 후보 찾기',
+      picks: '공격 <b>0~1</b>·방어 <b>3~4</b>·HP <b>3~4</b>인 배틀리그형 개체값만 골라낸단다.',
+      protect: '여기서는 <b>아무것도 빼지 않는다</b>. 보낼 것을 고르는 검색식이 아니라, 강화할 후보를 눈으로 고르는 검색식이란다.'
+    }
+  ];
+
+  /* SG_EX 의 한국어 낱말 표를 그대로 빌려 쓴다(표기를 한 곳에서만 관리) */
+  function esExToken(key) {
+    for (var i = 0; i < SG_EX.length; i++) if (SG_EX[i][0] === key) return SG_EX[i][2];
+    return '';
+  }
+
+  function esSpecOf(p) {
+    var b = ES_BASE[p.base] || ES_BASE.clean;
+    return {
+      species: p.species || b.species || '',
+      grade: p.grade != null ? p.grade : b.grade,
+      days: p.days != null ? p.days : b.days,
+      iv: p.iv != null ? p.iv : b.iv,
+      ex: p.ex || b.ex || []
+    };
+  }
+
+  function esCode(spec) {
+    var parts = [];
+    if (spec.species) parts.push(spec.species);
+    if (spec.grade) parts.push(spec.grade);
+    if (spec.days) parts.push(spec.days);
+    if (spec.iv) parts.push(spec.iv);
+    (spec.ex || []).forEach(function (k) {
+      var t = esExToken(k);
+      if (t) parts.push(t);
+    });
+    return parts.join('&');
+  }
+
+  function escHTML(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function esPresetById(id) {
+    for (var i = 0; i < ES_PRESETS.length; i++) if (ES_PRESETS[i].id === id) return ES_PRESETS[i];
+    return null;
+  }
+
+  /* 일정 카드의 searchPreset — 문자열이면 위 카드 프리셋 id, 객체면 { base, species, label } */
+  function resolveEventPreset(ev) {
+    if (!ev || !ev.searchPreset) return null;
+    var raw = ev.searchPreset;
+    if (typeof raw === 'string') {
+      var p = esPresetById(raw);
+      if (!p) return null;
+      return { id: p.id, code: esCode(esSpecOf(p)), label: p.title };
+    }
+    if (typeof raw !== 'object') return null;
+    var base = ES_BASE[raw.base];
+    if (!base) return null;
+    var spec = {
+      species: raw.species || '',
+      grade: raw.grade != null ? raw.grade : base.grade,
+      days: raw.days != null ? raw.days : base.days,
+      iv: raw.iv != null ? raw.iv : base.iv,
+      ex: raw.ex || base.ex
+    };
+    return {
+      id: raw.id || ('ev-' + (raw.base || 'clean') + (raw.species ? '-' + raw.species : '')),
+      code: esCode(spec),
+      label: raw.label || '정리 검색식'
+    };
+  }
+
+  function esCopy(code, opts) {
+    if (!code) { toast('복사할 검색식이 없구나'); return; }
+    var o = opts || {};
+    var btn = o.btn;
+    var before = btn ? btn.innerHTML : '';
+    copyPlainText(code, '복사됨! 게임 검색창에 붙여넣어 보렴', function () {
+      if (!btn) return;
+      btn.classList.add('is-copied');
+      btn.innerHTML = '✓ 복사됨!';
+      setTimeout(function () {
+        btn.classList.remove('is-copied');
+        btn.innerHTML = before;
+      }, 1600);
+    });
+    track('copy_search_preset', {
+      preset_id: o.presetId || '',
+      source: o.source || 'events_panel',
+      event_id: o.eventId || ''
+    });
+  }
+
+  function esCardHTML(p) {
+    var code = esCode(esSpecOf(p));
+    return '<article class="evp-card" data-preset-id="' + p.id + '">' +
+      '<div class="evp-head">' +
+        '<span class="evp-emoji" aria-hidden="true">' + p.emoji + '</span>' +
+        '<div>' +
+          '<h4 class="evp-title">' + p.title + '</h4>' +
+          '<p class="evp-when">' + p.when + '</p>' +
+        '</div>' +
+      '</div>' +
+      '<code class="evp-code" data-preset-code="' + p.id + '">' + escHTML(code) + '</code>' +
+      '<p class="evp-why"><span class="evp-why-k">고르는 것</span><span>' + p.picks + '</span></p>' +
+      '<p class="evp-why is-safe"><span class="evp-why-k">빠지는 것</span><span>' + p.protect + '</span></p>' +
+      '<button class="evp-copy" type="button" data-es-copy="' + p.id + '">📋 복사</button>' +
+    '</article>';
+  }
+
+  function renderEventPresets() {
+    var grid = $('#evp-grid');
+    if (!grid) return;
+    grid.innerHTML = ES_PRESETS.map(esCardHTML).join('');
+  }
+
+  function initEventPresets() {
+    renderEventPresets();
+    var grid = $('#evp-grid');
+    if (!grid) return;
+    grid.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-es-copy]');
+      if (!btn) return;
+      var p = esPresetById(btn.getAttribute('data-es-copy'));
+      if (!p) return;
+      esCopy(esCode(esSpecOf(p)), { btn: btn, presetId: p.id, source: 'events_panel' });
+    });
   }
 
   /* ─────────────── 내 배틀 파티 3마리 약점 진단 ─────────────── */
@@ -3383,6 +3572,7 @@
     initParty();
     initDex();
     initSearchGen();
+    initEventPresets();
     initModals();
     initShare();
     renderPromoBanners();
@@ -3483,6 +3673,16 @@
     dexQueryScore: dexQueryScore,
     dexState: dexState,
     searchGen: { build: sgBuild, state: sgState, presets: SG_PRESETS },
+    eventPresets: {
+      list: ES_PRESETS,
+      code: function (id) { var p = esPresetById(id); return p ? esCode(esSpecOf(p)) : ''; },
+      all: function () {
+        var m = {};
+        ES_PRESETS.forEach(function (p) { m[p.id] = esCode(esSpecOf(p)); });
+        return m;
+      },
+      resolve: resolveEventPreset
+    },
     party: { state: partyState, pick: partyPick, clear: partyClear, analyze: partyAnalyze, result: renderPartyResult },
     raidCount: { state: rcState, compute: rcCompute, render: renderRaidCount },
     rev: { state: revState, reach: revReach, need: revNeed, update: updateRev, pick: revPick },
