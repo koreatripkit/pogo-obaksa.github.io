@@ -41,7 +41,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23f5f7ff' stroke='%230b1020' stroke-width='8'/%3E%3Cpath d='M6 50h88' stroke='%230b1020' stroke-width='8'/%3E%3Ccircle cx='50' cy='50' r='14' fill='%230b1020'/%3E%3Ccircle cx='50' cy='50' r='6' fill='%23f5f7ff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-<link rel="stylesheet" href="styles.css?v=20261130r2">
+<link rel="stylesheet" href="styles.css?v=20261130r3">
 </head>
 <body>
 
@@ -56,10 +56,6 @@
         <span>포켓몬고 허브 · 한국 시간 기준</span>
       </span>
     </a>
-    <div class="header-meta">
-      <span class="clock-chip" id="kst-clock" title="한국 표준시">--:--:-- KST</span>
-      <button class="icon-btn" id="share-btn" type="button" title="링크 복사" aria-label="링크 복사">🔗</button>
-    </div>
   </div>
 
   <nav class="tabbar" role="tablist" aria-label="주요 기능">
@@ -110,15 +106,6 @@
   <!-- ══════════════════ 탭 1 : 일정 ══════════════════ -->
   <section class="tab-panel is-active" id="tab-events" role="tabpanel" aria-labelledby="tabbtn-events">
 
-    <a class="fr-banner" href="friends.html">
-      <span class="fr-banner-icon" aria-hidden="true">🤝</span>
-      <span class="fr-banner-text">
-        <strong>실시간 트레이너 코드 친구추가</strong>
-        <span>레이드 같이 할 사람, 매일 선물 교환할 친구가 필요하면 눌러 보렴</span>
-      </span>
-      <span class="fr-banner-go" aria-hidden="true">바로 가기 →</span>
-    </a>
-
     <div class="hero" id="hero-card" aria-live="polite">
       <div class="hero-main">
         <div class="hero-label" id="hero-label">지금 가장 가까운 일정</div>
@@ -135,49 +122,30 @@
 
     <!-- 카운트다운 바로 아래 — 오늘 바로 복사해 쓰는 박스 정리 검색식 -->
     <section class="evp" id="evp" aria-labelledby="evp-title">
-      <h3 class="section-title" id="evp-title">📋 오늘 바로 쓰는 박스 정리 검색식</h3>
-      <p class="evp-lead">
-        지금 시즌·이번 주 이벤트에 맞춰 고른 검색식이란다.
-        <strong>복사해서 게임 검색창에 붙여넣기만</strong> 하면 박스가 한 번에 정리된단다.
+      <div class="evp-top">
+        <h3 class="section-title" id="evp-title">📋 박스 정리 검색식</h3>
+        <span class="evp-hint">복사 → 게임 검색창에 붙여넣기</span>
+      </div>
+
+      <div class="evp-chips" id="evp-grid"></div>
+
+      <p class="evp-note">
+        <span class="evp-note-ico" aria-hidden="true">⚠️</span>
+        <span>이로치·전설·그림자·코스튬은 자동으로 빠져. <b>보내기 전 한 번만 확인</b>하렴.</span>
       </p>
 
-      <ol class="evp-steps">
-        <li class="evp-step"><span class="evp-no" aria-hidden="true">1</span>
-          <span>쓰고 싶은 검색식의 <b>📋 복사</b> 버튼을 누른단다.</span></li>
-        <li class="evp-step"><span class="evp-no" aria-hidden="true">2</span>
-          <span>포켓몬고 <b>포켓몬 박스</b>의 돋보기 검색창을 눌러 그대로 붙여넣는단다.</span></li>
-        <li class="evp-step"><span class="evp-no" aria-hidden="true">3</span>
-          <span>검색된 포켓몬을 한 마리 <b>꾹 눌러 전체 선택</b>한 뒤,
-            <b>보내기 전에 중요한 포켓몬이 없는지 한 번만 확인</b>하렴.</span></li>
-      </ol>
-      <p class="evp-warn">
-        <span class="evp-warn-ico" aria-hidden="true">⚠️</span>
-        <span>박사에게 보내기는 <b>되돌릴 수 없단다</b>. 검색식은 목록만 골라 줄 뿐 자동으로 보내지 않으니,
-          보내기 전에 남은 목록을 한 번 눈으로 확인하렴.</span>
-      </p>
+      <button class="evp-more" type="button" data-hub-goto="pokedex" data-hub-anchor="sg-panel" data-hub-card="search-preset">조건 직접 조합하기 →</button>
 
-      <p class="evp-swipe">4가지 중에 고르렴 · 옆으로 넘기면 더 나온단다 →</p>
-      <div class="evp-grid" id="evp-grid"></div>
-
-      <details class="detail-wrap evp-help" id="evp-help">
-        <summary>검색식 기호 읽는 법 (처음 보는 사람용)</summary>
-        <ul class="evp-legend">
-          <li><code>0*</code>~<code>4*</code> — 조사(개체값) 별 등급이란다. <code>0*,1*,2*</code>는 2성 이하, <code>4*</code>는 100%란다.</li>
-          <li><code>일수0</code> — 오늘(24시간 안에) 잡은 포켓몬이란다. <code>일수0-7</code>은 최근 7일이란다.</li>
-          <li><code>&amp;</code> — 그리고(둘 다 만족). <code>,</code> — 또는(둘 중 하나만 만족해도 됨).</li>
-          <li><code>!</code> — 바로 뒤 <b>한 낱말만</b> 빼기란다. <code>!색이 다른</code>이라고 쓰면 이로치를 빼고 보여 준단다.</li>
-          <li><code>색이 다른</code>=이로치, <code>반짝반짝</code>=럭키, <code>그림자</code>=그림자 포켓몬,
-            <code>전설의 포켓몬</code>·<code>환상</code>·<code>울트라비스트</code>=각 분류란다.</li>
-          <li><code>#</code>=태그, <code>@기술</code>=특별한 기술, <code>특별</code>=코스튬·이벤트 포켓몬이란다.</li>
-          <li><code>0-1공격&amp;3-4방어&amp;3-4HP</code> — 공격은 낮고 방어·HP는 높은 배틀리그형 개체값이란다.</li>
-        </ul>
+      <details class="evp-help" id="evp-help">
+        <summary>기호 읽는 법</summary>
+        <p class="evp-legend">
+          <code>0*~4*</code> 조사 등급 · <code>일수0</code> 오늘 잡은 것 · <code>&amp;</code> 그리고 · <code>,</code> 또는 ·
+          <code>!색이 다른</code> 이로치 빼기 · <code>0-1공격&amp;3-4방어&amp;3-4HP</code> 배틀리그형 개체값이란다.
+        </p>
         <p class="fineprint">
-          검색식은 포켓몬고 게임 안 검색창에서만 쓰인단다. 이 사이트는 무엇을 보낼지 정해 주지 않고,
-          복사한 글자는 이용자 기기 안에서만 쓰인단다.
+          검색식은 포켓몬고 게임 안 검색창에서만 쓰인단다. 복사한 글자는 이용자 기기 안에서만 쓰인단다.
         </p>
       </details>
-
-      <button class="evp-more" type="button" data-hub-goto="pokedex" data-hub-anchor="sg-panel" data-hub-card="search-preset">🔤 조건 직접 조합하기 →</button>
     </section>
 
     <div class="chip-row" role="group" aria-label="일정 필터">
@@ -193,7 +161,6 @@
     <div class="promo-slot" id="promo-events-top" data-promo-slot="events-top"></div>
 
     <h3 class="section-title" id="ongoing-title">진행 중 <span class="count-pill" id="ongoing-count">0</span></h3>
-    <div class="event-progress" id="event-progress" hidden></div>
     <div class="event-list" id="ongoing-list"></div>
 
     <h3 class="section-title">곧 시작 <span class="count-pill" id="upcoming-count">0</span></h3>
@@ -813,7 +780,7 @@
 </div>
 
 <script src="data/types.js"></script>
-<script src="data/events.js?v=20261130r2"></script>
+<script src="data/events.js?v=20261130r3"></script>
 <script src="data/raids.js?v=20261130r1"></script>
 <script src="data/pokedex.js"></script>
 <script src="data/cpm.js"></script>
@@ -822,6 +789,6 @@
 <script src="data/sprites.js"></script>
 <script src="data/guides.js?v=20261130r1"></script>
 <script src="data/evolutions.js?v=20261128r1"></script>
-<script src="app.js?v=20261130r2"></script>
+<script src="app.js?v=20261130r3"></script>
 </body>
 </html>

@@ -93,10 +93,9 @@
   }
 
   /* ─────────────── 내 체크리스트 (브라우저에만 저장) ───────────────
-     서버가 없는 정적 사이트라 이로치 보유·이벤트 완료 체크는 localStorage 에만 남긴다.
+     서버가 없는 정적 사이트라 '내 이로치 체크'는 localStorage 에만 남긴다.
      시크릿 모드처럼 저장이 막힌 브라우저에서도 화면이 멈추지 않게 전부 감싸 둔다. */
   var LS_KEY_SHINY = 'pgoHub.myShiny.v1';
-  var LS_KEY_EVENT = 'pgoHub.eventDone.v1';
 
   function lsGet(key, fallback) {
     try {
@@ -142,15 +141,6 @@
     if (on) myShiny[id] = 1; else delete myShiny[id];
     shinySave();
   }
-
-  var eventDone = {};
-  (function () {
-    var obj = lsGet(LS_KEY_EVENT, {});
-    if (obj && typeof obj === 'object' && Object.prototype.toString.call(obj) !== '[object Array]') eventDone = obj;
-  })();
-
-  function eventDoneSave() { lsSet(LS_KEY_EVENT, eventDone); }
-  function eventIsDone(id) { return !!eventDone[id]; }
 
   /* ─────────────── GA4 이벤트 ───────────────
      gtag.js가 없거나(오프라인·광고차단) 로드에 실패해도 절대 에러가 나지 않게 감싼다. */
@@ -218,12 +208,6 @@
     if (e !== null && now >= e) return 'past';
     if (s !== null && now < s) return 'upcoming';
     return 'ongoing';
-  }
-
-  /* ─────────────── 상단 시계 ─────────────── */
-  function tickClock() {
-    var el = $('#kst-clock');
-    if (el) el.textContent = kstClock(Date.now()) + ' KST';
   }
 
   /* ─────────────── 탭 ─────────────── */
@@ -391,13 +375,10 @@
     var timerAttr = st === 'upcoming' ? 'data-count-start="' + ev.start + '"' : 'data-count-end="' + ev.end + '"';
     var ddayText = st === 'upcoming' && s ? dday(s) : (st === 'ongoing' ? '진행 중' : '종료');
 
-    /* 카드 단추 — 완료 체크와 '카운터 바로가기'를 한 줄에 둔다.
+    /* 카드 단추 — '카운터 바로가기'와 '정리 검색식 복사'만.
        카운터 탭에 있는 보스(ev.boss)만 카운터 단추를 달고, 지난 일정에는 달지 않는다. */
     var actions = '';
     if (st !== 'past') {
-      actions += '<button class="event-done' + (eventIsDone(ev.id) ? ' is-done' : '') + '" type="button" data-event-done="' + ev.id +
-        '" aria-pressed="' + (eventIsDone(ev.id) ? 'true' : 'false') + '">' +
-        '<span class="ed-box" aria-hidden="true">' + (eventIsDone(ev.id) ? '✓' : '') + '</span> 완료 체크</button>';
       if (ev.boss && bossExists(ev.boss)) {
         actions += '<button class="event-cta" type="button" data-open-boss="' + ev.boss +
           '" data-event-id="' + ev.id + '">⚔️ 추천 카운터 보기</button>';
@@ -492,7 +473,6 @@
 
     updateHero(now);
     updateTimers(now);
-    updateEventProgress(now);
   }
 
   /* ─────────────── 첫 화면 '바로 활용하기' 카드 ───────────────
@@ -515,22 +495,8 @@
     });
   }
 
-  /* ─────────────── 이벤트 완료 체크 (브라우저 저장) ─────────────── */
-  function updateEventProgress(now) {
-    var el = $('#event-progress');
-    if (!el) return;
-    now = now || Date.now();
-    var ongoing = EVENTS.filter(function (ev) { return eventState(ev, now) === 'ongoing'; });
-    if (!ongoing.length) { el.hidden = true; el.innerHTML = ''; return; }
-    var done = ongoing.filter(function (ev) { return eventIsDone(ev.id); }).length;
-    el.hidden = false;
-    el.innerHTML = '<span class="ep-icon" aria-hidden="true">✅</span>' +
-      '<span class="ep-text">진행 중 <b>' + ongoing.length + '</b>개 중 <b>' + done + '</b>개 완료</span>' +
-      '<span class="ep-hint">이 브라우저에만 저장</span>' +
-      (done ? '<button class="ep-reset" id="event-done-reset" type="button">기록 지우기</button>' : '');
-  }
-
-  function initEventChecks() {
+  /* ─────────────── 일정 카드 단추 (카운터 바로가기 · 검색식 복사) ─────────────── */
+  function initEventCards() {
     var root = $('#tab-events');
     if (!root) return;
     root.addEventListener('click', function (e) {
@@ -545,31 +511,6 @@
         var cev = EVENTS.filter(function (x) { return x.id === cid; })[0];
         var cres = cev ? resolveEventPreset(cev) : null;
         if (cres) esCopy(cres.code, { btn: cpBtn, presetId: cres.id, source: 'event_card', eventId: cid });
-        return;
-      }
-      var btn = e.target.closest('[data-event-done]');
-      if (btn) {
-        var id = btn.getAttribute('data-event-done');
-        var on = !eventIsDone(id);
-        if (on) eventDone[id] = Date.now(); else delete eventDone[id];
-        eventDoneSave();
-        btn.classList.toggle('is-done', on);
-        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-        var box = btn.querySelector('.ed-box');
-        if (box) box.textContent = on ? '✓' : '';
-        updateEventProgress();
-        track('event_done', { event_id: id, done: on });
-        return;
-      }
-      if (e.target.closest('#event-done-reset')) {
-        var now = Date.now();
-        var cleared = 0;
-        EVENTS.forEach(function (ev) {
-          if (eventState(ev, now) === 'ongoing' && eventDone[ev.id]) { delete eventDone[ev.id]; cleared++; }
-        });
-        eventDoneSave();
-        renderEvents();
-        toast(cleared ? '이번 주 완료 기록을 지웠단다' : '지울 기록이 없구나');
       }
     });
   }
@@ -2537,7 +2478,7 @@
         '<ul><li>서비스 이용 통계 분석과 화면 개선</li><li>맞춤형 광고 게재 및 광고 성과 측정</li></ul>' +
         '<h3>3. 브라우저에만 저장되는 정보</h3>' +
         '<ul>' +
-        '<li>「내 이로치 체크」와 「이벤트 완료 체크」는 이용자 브라우저의 <strong>localStorage</strong>에만 저장되고 서버로 전송되지 않는다.</li>' +
+        '<li>「내 이로치 체크」 기록은 이용자 브라우저의 <strong>localStorage</strong>에만 저장되고 서버로 전송되지 않는다.</li>' +
         '<li>이 기록은 그 브라우저에만 남기 때문에 다른 기기에서는 보이지 않고, 브라우저 데이터를 지우면 함께 삭제된다.</li>' +
         '<li>「복사」 버튼으로 복사한 검색식은 이용자 클립보드에만 들어가고 사이트가 따로 보관하지 않는다.</li>' +
         '</ul>' +
@@ -2641,26 +2582,6 @@
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && !$('#modal-backdrop').hidden) closeModal();
-    });
-  }
-
-  /* ─────────────── 공유 ─────────────── */
-  function initShare() {
-    var btn = $('#share-btn');
-    if (!btn) return;
-    btn.addEventListener('click', function () {
-      var url = location.href;
-      track('share', { method: navigator.share ? 'native' : (navigator.clipboard ? 'clipboard' : 'none') });
-      if (navigator.share) {
-        navigator.share({ title: '오박사의 포켓몬 백과사전', url: url }).catch(function () {});
-        return;
-      }
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(url).then(function () { toast('링크를 복사했단다'); })
-          .catch(function () { toast('주소창의 링크를 복사해 보렴'); });
-      } else {
-        toast('주소창의 링크를 복사해 보렴');
-      }
     });
   }
 
@@ -2990,6 +2911,7 @@
   var ES_PRESETS = [
     {
       id: 'bulk', emoji: '🧹', base: 'clean',
+      short: '대량포획 0~2성', whenShort: '박스 꽉 찼을 때 · 가장 넓게',
       title: '대량포획 0~2성 박사행',
       when: '박스가 꽉 찼을 때 · 가장 넓게',
       picks: '개체값 <b>0~2성</b>만 남겨 박사에게 보낼 후보를 모은단다.',
@@ -2997,6 +2919,7 @@
     },
     {
       id: 'today', emoji: '⏱️', base: 'today',
+      short: '오늘 잡은 0~2성', whenShort: '사냥 마칠 때',
       title: '오늘 잡은 0~2성 빠른 정리',
       when: '오늘 사냥을 마칠 때',
       picks: '오늘(24시간 안에) 잡은 것 중 <b>0~2성</b>만 남긴단다.',
@@ -3004,6 +2927,7 @@
     },
     {
       id: 'wimpod', emoji: '🪲', base: 'today', species: '꼬시레',
+      short: '꼬시레 0~2성', whenShort: '12/3(목) 18~19시 사탕 2배',
       title: '꼬시레 스포트라이트 0~2성',
       when: '12/3(목) 18~19시 사탕 2배 스포트라이트 직후',
       picks: '오늘 잡은 <b>꼬시레</b> 중 <b>0~2성</b>만 남긴단다.',
@@ -3011,6 +2935,7 @@
     },
     {
       id: 'pvp', emoji: '⚔️', base: 'pvp',
+      short: '배틀리그 개체', whenShort: '1,500·2,500 후보',
       title: '배틀리그 개체만 골라내기',
       when: '슈퍼리그(1,500)·하이퍼리그(2,500) 후보 찾기',
       picks: '공격 <b>0~1</b>·방어 <b>3~4</b>·HP <b>3~4</b>인 배틀리그형 개체값만 골라낸단다.',
@@ -3088,14 +3013,17 @@
     if (!code) { toast('복사할 검색식이 없구나'); return; }
     var o = opts || {};
     var btn = o.btn;
-    var before = btn ? btn.innerHTML : '';
     copyPlainText(code, '복사됨! 게임 검색창에 붙여넣어 보렴', function () {
       if (!btn) return;
       btn.classList.add('is-copied');
-      btn.innerHTML = '✓ 복사됨!';
+      /* 칩형 단추는 안쪽 '복사' 표시만 바꾸고, 일반 단추는 글자 전체를 바꾼다 */
+      var mark = btn.querySelector('.evp-chip-copy');
+      var target = mark || btn;
+      var before = target.innerHTML;
+      target.innerHTML = mark ? '✓' : '✓ 복사됨!';
       setTimeout(function () {
         btn.classList.remove('is-copied');
-        btn.innerHTML = before;
+        target.innerHTML = before;
       }, 1600);
     });
     track('copy_search_preset', {
@@ -3105,21 +3033,17 @@
     });
   }
 
+  /* 일정 탭의 검색식 카드 — 제목·상황 한 줄만 두고 누르면 바로 복사되는 칩 */
   function esCardHTML(p) {
     var code = esCode(esSpecOf(p));
-    return '<article class="evp-card" data-preset-id="' + p.id + '">' +
-      '<div class="evp-head">' +
-        '<span class="evp-emoji" aria-hidden="true">' + p.emoji + '</span>' +
-        '<div>' +
-          '<h4 class="evp-title">' + p.title + '</h4>' +
-          '<p class="evp-when">' + p.when + '</p>' +
-        '</div>' +
-      '</div>' +
-      '<code class="evp-code" data-preset-code="' + p.id + '">' + escHTML(code) + '</code>' +
-      '<p class="evp-why"><span class="evp-why-k">고르는 것</span><span>' + p.picks + '</span></p>' +
-      '<p class="evp-why is-safe"><span class="evp-why-k">빠지는 것</span><span>' + p.protect + '</span></p>' +
-      '<button class="evp-copy" type="button" data-es-copy="' + p.id + '">📋 복사</button>' +
-    '</article>';
+    return '<button class="evp-chip" type="button" data-es-copy="' + p.id + '" title="' + escHTML(code) + '">' +
+      '<span class="evp-chip-emoji" aria-hidden="true">' + p.emoji + '</span>' +
+      '<span class="evp-chip-body">' +
+        '<span class="evp-chip-title">' + p.short + '</span>' +
+        '<span class="evp-chip-when">' + p.whenShort + '</span>' +
+      '</span>' +
+      '<span class="evp-chip-copy" aria-hidden="true">복사</span>' +
+    '</button>';
   }
 
   function renderEventPresets() {
@@ -3556,12 +3480,11 @@
 
   /* ─────────────── 시작 ─────────────── */
   function boot() {
-    tickClock();
     initTabs();
     initBrand();
     initFilterChips();
     initHubQuick();
-    initEventChecks();
+    initEventCards();
     initBossGrid();
     initRaidCount();
     initTypeCalc();
@@ -3574,7 +3497,6 @@
     initSearchGen();
     initEventPresets();
     initModals();
-    initShare();
     renderPromoBanners();
     initGuides();
 
@@ -3602,7 +3524,6 @@
     renderEvents();
 
     setInterval(function () {
-      tickClock();
       updateTimers();
       updateHero(Date.now());
     }, 1000);
@@ -3687,7 +3608,6 @@
     raidCount: { state: rcState, compute: rcCompute, render: renderRaidCount },
     rev: { state: revState, reach: revReach, need: revNeed, update: updateRev, pick: revPick },
     myShiny: { owned: shinyOwned, set: shinySet, count: shinyCount },
-    eventDone: { is: eventIsDone },
     dexIdOfName: dexIdOfName
   };
 })();
