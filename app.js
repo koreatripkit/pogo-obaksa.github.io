@@ -229,6 +229,59 @@
   /* ─────────────── 탭 ─────────────── */
   var TABS = ['events', 'raids', 'pokedex', 'tier', 'powerup', 'guide'];
 
+  /* ─────────────── GA4 가상 페이지뷰 ───────────────
+     이 사이트는 해시로 탭을 바꾸기 때문에 GA4 는 첫 로드에서 page_view 를 한 번만 센다.
+     그래서 탭·공략 글 전환 때 바뀐 주소를 page_view 로 한 번 더 보낸다.
+     같은 주소는 다시 보내지 않아 한 번의 클릭이 두 번 잡히지 않는다. */
+  var TAB_LABEL = {
+    events: '일정', raids: '레이드 카운터', pokedex: '한글 도감',
+    tier: '배틀리그 티어', powerup: '육성 계산기', guide: '공략 12편'
+  };
+  /* 첫 로드 때는 GA4 의 config 가 이미 page_view 를 한 번 보냈으니,
+     주소창에 이미 들어 있는 경로를 '이미 보낸 것'으로 시작해 이중 집계를 막는다. */
+  var lastPagePath = (function () {
+    var h = (location.hash || '').replace(/^#/, '');
+    if (h.indexOf('guide/') === 0) return '#guide/' + h.slice(6).split('/')[0];
+    if (TABS.indexOf(h) >= 0) return '#' + h;
+    try {
+      var q = new URLSearchParams(location.search).get('guide');
+      if (q) return '#guide/' + q;
+    } catch (e) { /* URL API 가 막히면 해시만 본다 */ }
+    return '#events';
+  })();
+
+  function pageTitleOf(tab, slug) {
+    if (tab === 'guide') {
+      var g = slug ? guideBySlug(slug) : null;
+      return (g ? 'GUIDE ' + guidePad(g.no) + ' · ' + g.title : '공략 12편') + ' | 오박사의 포켓몬 백과사전';
+    }
+    return (TAB_LABEL[tab] || tab) + ' | 오박사의 포켓몬 백과사전';
+  }
+
+  function virtualPageView(path, title) {
+    if (!path || path === lastPagePath) return;
+    lastPagePath = path;
+    try {
+      if (typeof window.gtag !== 'function') return;
+      var base = location.origin + location.pathname + (location.search || '');
+      window.gtag('event', 'page_view', {
+        page_path: '/' + path,
+        page_title: title,
+        page_location: base + path
+      });
+    } catch (e) { /* 통계 실패는 화면과 상관없다 */ }
+  }
+
+  /* 주소창의 해시를 그대로 가상 페이지뷰로 (뒤로가기·앞으로가기 때) */
+  function sendCurrentPageView() {
+    var hash = location.hash || '#events';
+    var m = /^#guide\/([^/]+)/.exec(hash);
+    if (m) { virtualPageView('#guide/' + m[1], pageTitleOf('guide', m[1])); return; }
+    var tab = hash.replace(/^#/, '');
+    if (TABS.indexOf(tab) < 0) tab = 'events';
+    virtualPageView('#' + tab, pageTitleOf(tab, null));
+  }
+
   function switchTab(name, opts) {
     if (TABS.indexOf(name) < 0) name = 'events';
     TABS.forEach(function (t) {
@@ -251,6 +304,7 @@
       if (name === 'guide' && guideState.slug) hash = '#guide/' + guideState.slug;
       if (history.replaceState) history.replaceState(null, '', hash);
       track('tab_switch', { tab_name: name });
+      virtualPageView(hash, pageTitleOf(name, name === 'guide' ? guideState.slug : null));
     }
     if (name === 'events') renderEvents();
     if (name === 'pokedex') renderDex();
@@ -262,13 +316,18 @@
     if (!bar) return;
     bar.addEventListener('click', function (e) {
       var btn = e.target.closest('.tab');
-      if (btn) switchTab(btn.getAttribute('data-tab'));
+      if (!btn) return;
+      var prev = document.querySelector('.tab.is-active');
+      switchTab(btn.getAttribute('data-tab'));
+      /* 다른 탭으로 넘어갈 때는 그 탭 맨 위부터 보여 준다(긴 일정 탭 끝에서 넘어가도 첫 화면이 보이게) */
+      if (prev !== btn) window.scrollTo(0, 0);
     });
     bar.addEventListener('keydown', function (e) {
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
       var idx = TABS.indexOf(document.querySelector('.tab.is-active').getAttribute('data-tab'));
       var next = TABS[(idx + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
       switchTab(next);
+      window.scrollTo(0, 0);
       document.getElementById('tabbtn-' + next).focus();
     });
   }
@@ -332,6 +391,19 @@
     var timerAttr = st === 'upcoming' ? 'data-count-start="' + ev.start + '"' : 'data-count-end="' + ev.end + '"';
     var ddayText = st === 'upcoming' && s ? dday(s) : (st === 'ongoing' ? '진행 중' : '종료');
 
+    /* 카드 단추 — 완료 체크와 '카운터 바로가기'를 한 줄에 둔다.
+       카운터 탭에 있는 보스(ev.boss)만 카운터 단추를 달고, 지난 일정에는 달지 않는다. */
+    var actions = '';
+    if (st !== 'past') {
+      actions += '<button class="event-done' + (eventIsDone(ev.id) ? ' is-done' : '') + '" type="button" data-event-done="' + ev.id +
+        '" aria-pressed="' + (eventIsDone(ev.id) ? 'true' : 'false') + '">' +
+        '<span class="ed-box" aria-hidden="true">' + (eventIsDone(ev.id) ? '✓' : '') + '</span> 완료 체크</button>';
+      if (ev.boss && bossExists(ev.boss)) {
+        actions += '<button class="event-cta" type="button" data-open-boss="' + ev.boss +
+          '" data-event-id="' + ev.id + '">⚔️ 추천 카운터 보기</button>';
+      }
+    }
+
     return '' +
       '<article class="' + cardClass + '" data-event-id="' + ev.id + '">' +
         eventIconHTML(ev) +
@@ -348,14 +420,32 @@
               (st === 'past' ? '종료' : '--:--:--') +
             '</span>' +
           '</div>' +
-          (st !== 'past'
-            ? '<button class="event-done' + (eventIsDone(ev.id) ? ' is-done' : '') + '" type="button" data-event-done="' + ev.id +
-              '" aria-pressed="' + (eventIsDone(ev.id) ? 'true' : 'false') + '">' +
-              '<span class="ed-box" aria-hidden="true">' + (eventIsDone(ev.id) ? '✓' : '') + '</span> 완료 체크</button>'
-            : '') +
+          (actions ? '<div class="event-actions">' + actions + '</div>' : '') +
           (ev.tip ? '<p class="event-tip">💡 ' + ev.tip + '</p>' : '') +
         '</div>' +
       '</article>';
+  }
+
+  function bossExists(id) {
+    for (var i = 0; i < BOSSES.length; i++) if (BOSSES[i].id === id) return true;
+    return false;
+  }
+
+  /* 일정 카드의 '⚔️ 추천 카운터 보기' — 카운터 탭으로 넘어가 그 보스를 바로 고른다 */
+  function openBossFromEvent(bossId, eventId) {
+    if (!bossExists(bossId)) return;
+    track('event_to_counter', { event_id: eventId || '', boss_id: bossId });
+    switchTab('raids');
+    var chip = document.querySelector('.boss-chip[data-boss="' + bossId + '"]');
+    if (chip) {
+      var det = chip.closest ? chip.closest('details') : null;
+      if (det) det.open = true;
+    }
+    selectBoss(bossId);
+    var panel = $('#boss-panel');
+    if (panel && panel.scrollIntoView) {
+      try { panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { window.scrollTo(0, 0); }
+    } else { window.scrollTo(0, 0); }
   }
 
   function renderEvents() {
@@ -400,6 +490,26 @@
     updateEventProgress(now);
   }
 
+  /* ─────────────── 첫 화면 '바로 활용하기' 카드 ───────────────
+     일정만 보고 나가지 않도록 레이드 카운터·한글 검색식·IV 계산기·공략으로 바로 보낸다. */
+  function initHubQuick() {
+    var root = $('#tab-events');
+    if (!root) return;
+    root.addEventListener('click', function (e) {
+      var card = e.target.closest('[data-hub-goto]');
+      if (!card) return;
+      var tab = card.getAttribute('data-hub-goto');
+      if (TABS.indexOf(tab) < 0) return;
+      track('hub_quick_click', { target_tab: tab, card: card.getAttribute('data-hub-card') || '' });
+      switchTab(tab);
+      var anchor = card.getAttribute('data-hub-anchor');
+      var el = anchor ? document.getElementById(anchor) : null;
+      if (el && el.scrollIntoView) {
+        try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) { window.scrollTo(0, 0); }
+      } else { window.scrollTo(0, 0); }
+    });
+  }
+
   /* ─────────────── 이벤트 완료 체크 (브라우저 저장) ─────────────── */
   function updateEventProgress(now) {
     var el = $('#event-progress');
@@ -419,6 +529,11 @@
     var root = $('#tab-events');
     if (!root) return;
     root.addEventListener('click', function (e) {
+      var cta = e.target.closest('[data-open-boss]');
+      if (cta) {
+        openBossFromEvent(cta.getAttribute('data-open-boss'), cta.getAttribute('data-event-id'));
+        return;
+      }
       var btn = e.target.closest('[data-event-done]');
       if (btn) {
         var id = btn.getAttribute('data-event-done');
@@ -693,18 +808,62 @@
       PGO.typeKo(id) + '</span>';
   }
 
+  /* 보스 등장 기간(start·end, KST)으로 '지금 / 곧 시작 / 지난'을 계산한다.
+     날짜가 없는 참고 항목은 status 그대로 — 'ref'.
+     이렇게 해 두면 레이드가 끝난 뒤에 데이터를 바로 고치지 않아도 카운터 선택 목록에서
+     지난 보스가 '지난 레이드' 묶음으로 내려간다. */
+  function bossPhase(b) {
+    if (!b) return 'ref';
+    var now = Date.now();
+    var s = parse(b.start), e = parse(b.end);
+    if (e !== null && now >= e) return 'past';
+    if (s !== null && now < s) return 'soon';
+    if (s !== null && e !== null) return 'now';
+    return b.status || 'ref';
+  }
+
+  function bossChipHTML(b) {
+    var phase = bossPhase(b);
+    var past = phase === 'past' || phase === 'ref';
+    return '<button class="boss-chip' + (past ? ' is-ref' : '') + '" type="button" data-boss="' + b.id + '" data-phase="' + phase + '">' +
+      '<img src="' + SPRITE(b.dex) + '" alt="" loading="lazy" onerror="__spriteFallback(this)||(this.style.display=\'none\',this.nextElementSibling.style.display=\'grid\')">' +
+      '<span class="bc-fallback" style="display:none">' + (b.types[0] === 'psychic' ? '🔮' : b.types[0] === 'ice' ? '❄️' : '⚔️') + '</span>' +
+      '<span class="bc-text"><span class="bc-name">' + b.kr + '</span><span class="bc-tier">' + b.tier + '</span>' +
+        (RAID_TOP[b.id] && RAID_TOP[b.id][0] ? '<span class="bc-top1">1위 ' + RAID_TOP[b.id][0].n + '</span>' : '') +
+      '</span>' +
+    '</button>';
+  }
+
   function renderBossGrid() {
     var wrap = $('#boss-grid');
     if (!wrap) return;
-    wrap.innerHTML = BOSSES.map(function (b) {
-      return '<button class="boss-chip' + (b.status === 'ref' ? ' is-ref' : '') + '" type="button" data-boss="' + b.id + '">' +
-        '<img src="' + SPRITE(b.dex) + '" alt="" loading="lazy" onerror="__spriteFallback(this)||(this.style.display=\'none\',this.nextElementSibling.style.display=\'grid\')">' +
-        '<span class="bc-fallback" style="display:none">' + (b.types[0] === 'psychic' ? '🔮' : b.types[0] === 'ice' ? '❄️' : '⚔️') + '</span>' +
-        '<span class="bc-text"><span class="bc-name">' + b.kr + '</span><span class="bc-tier">' + b.tier + '</span>' +
-          (RAID_TOP[b.id] && RAID_TOP[b.id][0] ? '<span class="bc-top1">1위 ' + RAID_TOP[b.id][0].n + '</span>' : '') +
-        '</span>' +
-      '</button>';
-    }).join('');
+    var groups = { now: [], soon: [], past: [], ref: [] };
+    BOSSES.forEach(function (b) {
+      var p = bossPhase(b);
+      (groups[p] || groups.ref).push(b);
+    });
+    groups.now.sort(function (a, b) { return (parse(a.end) || 0) - (parse(b.end) || 0); });
+    groups.soon.sort(function (a, b) { return (parse(a.start) || 0) - (parse(b.start) || 0); });
+    groups.past.sort(function (a, b) { return (parse(b.end) || 0) - (parse(a.end) || 0); });
+
+    var active = groups.now.concat(groups.soon);
+    wrap.innerHTML = active.length
+      ? (groups.now.length ? '<p class="boss-group-label is-now">지금 레이드 <span>' + groups.now.length + '</span></p>' + groups.now.map(bossChipHTML).join('') : '') +
+        (groups.soon.length ? '<p class="boss-group-label is-soon">곧 시작 <span>' + groups.soon.length + '</span></p>' + groups.soon.map(bossChipHTML).join('') : '')
+      : '<p class="fineprint" style="grid-column:1/-1">지금 열린 레이드 보스가 없단다.<br>아래 지난 레이드에서 카운터를 확인하렴.</p>';
+
+    var pastWrap = $('#boss-past'), pastGrid = $('#boss-past-grid');
+    if (!pastWrap || !pastGrid) return;
+    var rest = groups.past.concat(groups.ref);
+    if (rest.length) {
+      pastWrap.hidden = false;
+      var cnt = $('#boss-past-count');
+      if (cnt) cnt.textContent = '(' + rest.length + ')';
+      pastGrid.innerHTML = rest.map(bossChipHTML).join('');
+    } else {
+      pastWrap.hidden = true;
+      pastGrid.innerHTML = '';
+    }
   }
 
   function selectBoss(id, opts) {
@@ -761,17 +920,20 @@
   }
 
   function initBossGrid() {
-    var wrap = $('#boss-grid');
-    if (!wrap) return;
-    wrap.addEventListener('click', function (e) {
+    var root = $('#tab-raids');
+    if (!root) return;
+    /* 지금·예정 목록과 '지난 레이드' 접힘 안의 보스 모두 같은 방식으로 고른다 */
+    root.addEventListener('click', function (e) {
       var chip = e.target.closest('.boss-chip');
       if (!chip) return;
       selectBoss(chip.getAttribute('data-boss'));
     });
     renderBossGrid();
 
-    // 첫 화면: 현재 진행 중인 보스 우선
-    var first = BOSSES.filter(function (b) { return b.status === 'now'; })[0] || BOSSES[0];
+    // 첫 화면: 지금 진행 중인 보스 우선, 없으면 곧 시작하는 보스
+    var active = BOSSES.filter(function (b) { return bossPhase(b) === 'now'; });
+    if (!active.length) active = BOSSES.filter(function (b) { return bossPhase(b) === 'soon'; });
+    var first = active[0] || BOSSES[0];
     if (first) selectBoss(first.id, { silent: true });
   }
 
@@ -2075,6 +2237,29 @@
       '</div></section>';
   }
 
+  /* 함께 읽을 공략 — data/guides.js 의 related 목록을 카드로(글마다 2~3개) */
+  function guideRelatedHTML(g) {
+    if (!g.related || !g.related.length) return '';
+    var cards = g.related.map(function (slug) {
+      var r = guideBySlug(slug);
+      if (!r || r.slug === g.slug) return '';
+      return '<a class="gr-card" href="guide/' + r.slug + '.html" data-guide-slug="' + r.slug + '">' +
+        '<span class="gr-top"><span class="gr-no">' + guidePad(r.no) + '</span>' +
+          '<span class="gr-emoji" aria-hidden="true">' + r.emoji + '</span>' +
+          '<span class="gr-title">' + r.title + '</span></span>' +
+        '<span class="gr-desc">' + r.kicker + '</span>' +
+        '<span class="gr-go">읽으러 가기 <span aria-hidden="true">→</span></span>' +
+      '</a>';
+    }).join('');
+    if (!cards) return '';
+    return '<section class="guide-related" aria-labelledby="guide-related-' + g.slug + '">' +
+      '<h2 id="guide-related-' + g.slug + '">함께 읽을 공략</h2>' +
+      '<p class="gr-lead">이 글과 이어지는 공략이란다. 같이 읽으면 빈틈이 적어진단다.</p>' +
+      '<div class="gr-grid">' + cards + '</div>' +
+      '<a class="guide-hub-back" href="/#events">← 포켓몬고 허브로 돌아가기</a>' +
+    '</section>';
+  }
+
   function guidePagerHTML(g) {
     var idx = GUIDES.indexOf(g);
     if (idx < 0 || GUIDES.length < 2) return '';
@@ -2146,6 +2331,7 @@
         '기준일 ' + g.updated + ' · 수치는 게임 내 표기와 진행 중인 이벤트에 따라 달라질 수 있단다. ' +
         '업데이트로 내용이 바뀌면 게임 화면이 우선이란다.' +
       '</p>' +
+      guideRelatedHTML(g) +
       guidePagerHTML(g);
   }
 
@@ -2177,6 +2363,7 @@
     artEl.innerHTML = '';
     idxEl.hidden = false;
     document.title = BASE_TITLE;
+    virtualPageView('#guide', pageTitleOf('guide', null));
     if (!opts || opts.nav !== 'none') {
       if (history.replaceState) history.replaceState(null, '', '#guide');
     }
@@ -2201,6 +2388,7 @@
     else if (nav === 'replace' && history.replaceState) history.replaceState(null, '', '#guide/' + g.slug);
 
     track('guide_view', { guide_slug: g.slug, guide_title: g.title, guide_no: g.no });
+    virtualPageView('#guide/' + g.slug, pageTitleOf('guide', g.slug));
 
     window.scrollTo(0, 0);
     var title = artEl.querySelector('.guide-title');
@@ -2313,11 +2501,11 @@
       dexHist.pushed = false;
       $('#dex-backdrop').hidden = true;
       document.body.style.overflow = '';
-      routeFromLocation();
+      if (routeFromLocation()) sendCurrentPageView();
       return;
     }
     if (!open && st && st.dexModal) { openDex(st.dexModal, { restore: true }); return; }
-    routeFromLocation();
+    if (routeFromLocation()) sendCurrentPageView();
   }
 
   /* ─────────────── 모달 ─────────────── */
@@ -3183,6 +3371,7 @@
     initTabs();
     initBrand();
     initFilterChips();
+    initHubQuick();
     initEventChecks();
     initBossGrid();
     initRaidCount();
@@ -3200,7 +3389,9 @@
     initGuides();
 
     window.addEventListener('popstate', onPopState);
-    window.addEventListener('hashchange', routeFromLocation);
+    window.addEventListener('hashchange', function () {
+      if (routeFromLocation()) sendCurrentPageView();
+    });
 
     /* ?guide=<slug> 로 들어와도 해시 주소로 바꿔서 공유·뒤로가기가 되게 한다 */
     var qGuide = null;

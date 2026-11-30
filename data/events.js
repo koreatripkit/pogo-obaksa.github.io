@@ -10,6 +10,8 @@
    pokemonId: 이벤트 주인공 포켓몬 도감번호. 있으면 카드 아이콘이 공식 일러스트로 바뀌고,
               로드에 실패하면 emoji 로 자동 폴백합니다. 메가 포켓몬은 PokeAPI 폼 번호
               (메가메타그로스 10076 · 메가야도란 10071 · 메가픽시 10278)를 씁니다.
+   boss: 카운터 탭(data/raids.js)의 보스 id. 넣으면 일정 카드에 '⚔️ 추천 카운터 보기' 단추가 붙어
+         그 보스로 바로 넘어갑니다. 카운터 탭에 없는 보스면 단추를 달지 않습니다.
    thumb: 주인공 포켓몬이 없는 시즌·메인 이벤트·GO패스 카드용 공식 배너 썸네일.
           assets/events/{id}.jpg (160×160, 배너를 중앙 크롭) — 로드 실패 시 emoji 폴백.
           ⓘ 썸네일 원본(공식 배너, leekduck.com 경유 배포본)을 새로 받을 때:
@@ -39,6 +41,7 @@
       desc: o.desc || '',
       tip: o.tip || '',
       priority: o.priority || 0,
+      boss: o.boss || '',
       source: o.source || 'https://leekduck.com/events/'
     };
   };
@@ -58,7 +61,7 @@
     }),
 
     E('deoxys-5star', '테오키스 4폼 5성 레이드', '2026-11-25T06:00:00+09:00', '2026-12-01T22:00:00+09:00', 'raid', {
-      badge: '5성 레이드', emoji: '👾', pokemonId: 386, priority: 30,
+      badge: '5성 레이드', emoji: '👾', pokemonId: 386, priority: 30, boss: 'deoxys-normal',
       desc: '노말·어택·디펜스·스피드 4폼이 5성 레이드에 동시에 나온단다.\n어택폼은 물몸이고, 디펜스폼은 방어가 아주 높구나.',
       tip: '에스퍼 단일 타입이라 악·고스트·벌레로 두들겨 패면 된단다.\n2인 클리어도 되는 물량이란다.',
       source: 'https://leekduck.com/events/deoxys-normal-defense-attack-speed-formes-in-5-star-raid-battles-november-2026/'
@@ -70,7 +73,7 @@
       source: 'https://leekduck.com/events/raidhour20261125/'
     }),
     E('mega-metagross', '메가메타그로스 메가 레이드', '2026-11-25T06:00:00+09:00', '2026-12-01T22:00:00+09:00', 'raid', {
-      badge: '메가 레이드', emoji: '🦾', pokemonId: 10076, priority: 25,
+      badge: '메가 레이드', emoji: '🦾', pokemonId: 10076, priority: 25, boss: 'mega-metagross',
       desc: '강철·에스퍼 복합이란다. 불꽃·땅·고스트·악이 약점이구나.',
       tip: '메가 에너지를 모아 두면 강철 타입 딜러로 오래 써먹을 수 있단다.',
       source: 'https://leekduck.com/events/mega-metagross-in-mega-raids-november-2026/'
@@ -82,7 +85,7 @@
       source: 'https://leekduck.com/events/twilight-wishes-2026/'
     }),
     E('shadow-tornadus', '그림자 토네로스 (화신 폼) 그림자 레이드', '2026-11-16T06:00:00+09:00', '2026-12-01T22:00:00+09:00', 'raid', {
-      badge: '그림자 5성', emoji: '🌪️', pokemonId: 641, priority: 20,
+      badge: '그림자 5성', emoji: '🌪️', pokemonId: 641, priority: 20, boss: 'shadow-tornadus',
       desc: '주말마다 5성 그림자 레이드로 나온단다.\n비행 단일 타입이구나.',
       tip: '그림자 포켓몬은 정화하면 능력치가 오르지만, 공격용으로는 그림자 그대로 쓰는 편이 세단다.',
       source: 'https://leekduck.com/events/shadow-tornadus-incarnate-forme-in-shadow-raids-november-16-2026/'
@@ -96,13 +99,13 @@
       source: 'https://leekduck.com/events/pokemonspotlighthour2026-11-26/'
     }),
     E('clefable-raid-day', '메가픽시 슈퍼 메가 레이드 데이', '2026-11-28T14:00:00+09:00', '2026-11-28T17:00:00+09:00', 'raid', {
-      badge: '슈퍼 메가 레이드 데이', emoji: '🌷', pokemonId: 10278, priority: 90,
+      badge: '슈퍼 메가 레이드 데이', emoji: '🌷', pokemonId: 10278, priority: 90, boss: 'mega-clefable',
       desc: '메가픽시(페어리·비행)가 포켓몬 GO에 처음 등장한단다.\n14:00~17:00 3시간 한정이구나.',
       tip: '체육관 돌리기로 레이드 패스 최대 6장, 티켓을 사면 14장까지란다.\n독·강철·전기·얼음·바위가 약점이란다.',
       source: 'https://leekduck.com/events/clefable-super-mega-raid-day-2026/'
     }),
     E('max-monday-cryogonal', '다이맥스 프리지오 맥스 먼데이', '2026-11-30T06:00:00+09:00', '2026-11-30T21:00:00+09:00', 'max', {
-      badge: '맥스 먼데이', emoji: '❄️', pokemonId: 615, priority: 50,
+      badge: '맥스 먼데이', emoji: '❄️', pokemonId: 615, priority: 50, boss: 'cryogonal',
       desc: '월요일 06:00~21:00 맥스배틀이 열린단다.\n이날 메인은 프리지오(얼음)란다.',
       tip: '18~19시에 파워스팟이 가장 많이 열린단다.\n불꽃·격투·바위·강철 다이맥스를 준비해 보렴.',
       source: 'https://leekduck.com/events/max-mondays-2026-11-30/'
@@ -132,25 +135,25 @@
       source: 'https://leekduck.com/events/go-pass-december-2026/'
     }),
     E('regidrago', '레지드래고 5성 레이드', '2026-12-02T06:00:00+09:00', '2026-12-08T22:00:00+09:00', 'raid', {
-      badge: '5성 레이드', emoji: '🐉', pokemonId: 895, priority: 55,
+      badge: '5성 레이드', emoji: '🐉', pokemonId: 895, priority: 55, boss: 'regidrago',
       desc: '드래곤 단일 타입 5성 레이드란다.\n얼음·드래곤·페어리가 약점이란다.',
       tip: '체력이 높아서 3인 이상을 권한단다.\n얼음 딜러는 최소 2마리 데려가렴.',
       source: 'https://leekduck.com/events/regidrago-in-5-star-raid-battles-december-2026/'
     }),
     E('regidrago-raid-hour', '레지드래고 레이드 아워', '2026-12-02T18:00:00+09:00', '2026-12-02T19:00:00+09:00', 'raid', {
-      badge: '레이드 아워', emoji: '⏰', pokemonId: 895, priority: 70,
+      badge: '레이드 아워', emoji: '⏰', pokemonId: 895, priority: 70, boss: 'regidrago',
       desc: '12월 2일 18:00~19:00, 모든 체육관이 레지드래고로 바뀐단다.',
       tip: '레이드 아워는 1시간뿐이란다.\n17:40에 체육관 3~4개를 미리 찍어 두렴.',
       source: 'https://leekduck.com/events/raidhour20261202/'
     }),
     E('mega-slowbro', '메가야도란 메가 레이드', '2026-12-02T06:00:00+09:00', '2026-12-08T22:00:00+09:00', 'raid', {
-      badge: '메가 레이드', emoji: '🛡️', pokemonId: 10071, priority: 35,
+      badge: '메가 레이드', emoji: '🛡️', pokemonId: 10071, priority: 35, boss: 'mega-slowbro',
       desc: '물·에스퍼 복합이란다. 전기·풀·벌레·고스트·악이 약점이란다.',
       tip: '전기 딜러 한 마리면 2인도 가능한 수준이란다.',
       source: 'https://leekduck.com/events/mega-slowbro-in-mega-raids-december-2026/'
     }),
     E('shadow-dialga', '그림자 디아루가 그림자 레이드', '2026-12-02T06:00:00+09:00', '2027-01-05T22:00:00+09:00', 'raid', {
-      badge: '그림자 5성', emoji: '⏳', pokemonId: 483, priority: 40,
+      badge: '그림자 5성', emoji: '⏳', pokemonId: 483, priority: 40, boss: 'shadow-dialga',
       desc: '강철·드래곤 그림자 전설이란다.\n한 달 동안 주말 위주로 나온단다.',
       tip: '격투가 2.56배로 가장 잘 꽂히고 땅도 1.6배란다.\n그림자라 받는 피해가 아프니까 방어 위주로 가렴.',
       source: 'https://leekduck.com/events/shadow-dialga-in-shadow-raids-december-2026/'
@@ -162,7 +165,7 @@
       source: 'https://leekduck.com/events/pokemonspotlighthour2026-12-03/'
     }),
     E('max-battle-day', '거다이맥스 인텔리레온 맥스배틀 데이', '2026-12-05T14:00:00+09:00', '2026-12-05T17:00:00+09:00', 'max', {
-      badge: '맥스배틀 데이', emoji: '💥', thumb: 'assets/events/max-battle-day.jpg', priority: 60,
+      badge: '맥스배틀 데이', emoji: '💥', thumb: 'assets/events/max-battle-day.jpg', priority: 60, boss: 'gmax-inteleon',
       desc: '14:00~17:00 모든 파워스팟이 거다이맥스 배틀로 바뀐단다.\n6성 거다이맥스 인텔리레온(물 단일)이 이로치로 처음 나온다니 놓치지 보렴.',
       tip: '물 단일이라 풀·전기 맥스무브가 1.6배로 꽂힌단다.\n풀 타입은 물 공격도 반감하니까 다이맥스 풀 딜러 3마리로 가고, 이날 맥스파티클 한도는 1,600까지 열린단다.',
       source: 'https://leekduck.com/events/gigantamax-inteleon-max-battle-day-2026/'

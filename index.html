@@ -41,7 +41,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23f5f7ff' stroke='%230b1020' stroke-width='8'/%3E%3Cpath d='M6 50h88' stroke='%230b1020' stroke-width='8'/%3E%3Ccircle cx='50' cy='50' r='14' fill='%230b1020'/%3E%3Ccircle cx='50' cy='50' r='6' fill='%23f5f7ff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-<link rel="stylesheet" href="styles.css?v=20261128r5">
+<link rel="stylesheet" href="styles.css?v=20261130r1">
 </head>
 <body>
 
@@ -157,6 +157,38 @@
       <div class="event-list is-past" id="past-list"></div>
     </details>
 
+    <!-- 일정 탭 하단 — 첫 화면에서 바로 다른 탭·공략으로 넘어가는 카드 -->
+    <section class="hub-quick" id="hub-quick" aria-labelledby="hub-quick-title">
+      <h3 class="section-title" id="hub-quick-title">포켓몬고 허브 바로 활용하기</h3>
+      <p class="hub-quick-lead">일정만 보고 나가기 아쉬우니, 오늘 바로 쓸 도구를 모아 두었단다.</p>
+      <div class="hub-quick-grid">
+        <button class="hub-quick-card" type="button" data-hub-goto="raids" data-hub-card="counter">
+          <span class="hq-emoji" aria-hidden="true">⚔️</span>
+          <span class="hq-title">레이드 카운터</span>
+          <span class="hq-desc">지금 보스의 약점과 졸업 기술까지 담은 추천 카운터 TOP 6</span>
+          <span class="hq-go">보러 가기 <span aria-hidden="true">→</span></span>
+        </button>
+        <button class="hub-quick-card" type="button" data-hub-goto="pokedex" data-hub-anchor="sg-panel" data-hub-card="search">
+          <span class="hq-emoji" aria-hidden="true">🔤</span>
+          <span class="hq-title">한글 검색식</span>
+          <span class="hq-desc">박스 정리용 검색어를 한국어 그대로 만들어 복사하렴</span>
+          <span class="hq-go">만들어 보기 <span aria-hidden="true">→</span></span>
+        </button>
+        <button class="hub-quick-card" type="button" data-hub-goto="powerup" data-hub-anchor="iv-panel" data-hub-card="iv">
+          <span class="hq-emoji" aria-hidden="true">🏅</span>
+          <span class="hq-title">배틀리그 IV 계산기</span>
+          <span class="hq-desc">내 개체값이 4,096개 조합에서 몇 위인지 바로 계산</span>
+          <span class="hq-go">계산해 보기 <span aria-hidden="true">→</span></span>
+        </button>
+        <button class="hub-quick-card" type="button" data-hub-goto="guide" data-hub-card="guide">
+          <span class="hq-emoji" aria-hidden="true">📖</span>
+          <span class="hq-title">핵심 공략 12편</span>
+          <span class="hq-desc">재화·그림자·메가진화·PvP·맥스배틀까지 한 편씩 정리</span>
+          <span class="hq-go">읽으러 가기 <span aria-hidden="true">→</span></span>
+        </button>
+      </div>
+    </section>
+
     <p class="fineprint" id="events-fineprint"></p>
   </section>
 
@@ -164,7 +196,14 @@
   <section class="tab-panel" id="tab-raids" role="tabpanel" aria-labelledby="tabbtn-raids" hidden>
 
     <h3 class="section-title">레이드 보스 선택</h3>
-    <div class="boss-grid" id="boss-grid" role="group" aria-label="레이드 보스"></div>
+    <p class="boss-grid-lead" id="boss-grid-lead">지금 열려 있거나 곧 시작하는 보스란다. 고르면 약점·날씨 부스트·추천 카운터 TOP 6이 나온단다.</p>
+    <div class="boss-grid" id="boss-grid" role="group" aria-label="지금·예정 레이드 보스"></div>
+
+    <details class="boss-past" id="boss-past" hidden>
+      <summary>지난 레이드 · 참고 보스 <span id="boss-past-count"></span></summary>
+      <p class="boss-past-note">이미 끝난 레이드와 아직 일정이 확정되지 않은 보스란다. 카운터는 그대로 볼 수 있으니까 다음 재등장 때 쓰렴.</p>
+      <div class="boss-grid is-past" id="boss-past-grid" role="group" aria-label="지난 레이드 보스"></div>
+    </details>
 
     <article class="panel boss-panel" id="boss-panel">
       <header class="boss-head">
@@ -727,15 +766,15 @@
 </div>
 
 <script src="data/types.js"></script>
-<script src="data/events.js?v=20261128r2"></script>
-<script src="data/raids.js"></script>
+<script src="data/events.js?v=20261130r1"></script>
+<script src="data/raids.js?v=20261130r1"></script>
 <script src="data/pokedex.js"></script>
 <script src="data/cpm.js"></script>
 <script src="data/raid-counters.js"></script>
 <script src="data/pvp-tier.js"></script>
 <script src="data/sprites.js"></script>
-<script src="data/guides.js?v=20261128r1"></script>
+<script src="data/guides.js?v=20261130r1"></script>
 <script src="data/evolutions.js?v=20261128r1"></script>
-<script src="app.js?v=20261128r3"></script>
+<script src="app.js?v=20261130r1"></script>
 </body>
 </html>
