@@ -53,9 +53,16 @@
     doc.write(txt.replace(/<head>/i, '<head><base href="' + base + '">'));
     doc.close();
     setTimeout(function () {
-      try { cw.scrollTo(0, y); } catch (e) { window.__errs.push('scroll: ' + e.message); }
-      window.__ready = true;
-    }, 2500);
+      var tab = q.get('tab');
+      if (tab) {
+        var btn = doc.getElementById('tabbtn-' + tab);
+        if (btn) btn.click();
+      }
+      setTimeout(function () {
+        try { cw.scrollTo(0, y); } catch (e) { window.__errs.push('scroll: ' + e.message); }
+        window.__ready = true;
+      }, 900);
+    }, 2200);
   }).catch(function (e) {
     window.__errs.push('fetch: ' + e.message);
   });
