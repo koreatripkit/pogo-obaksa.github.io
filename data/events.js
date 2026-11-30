@@ -1,12 +1,14 @@
 /* =========================================================
    오박사의 포켓몬 백과사전 — 일정 데이터 (한국 시간 KST 기준)
-   기준 확인일: 2026-11-30 (leekduck.com/events/ 및 각 이벤트 상세 페이지 대조)
+   기준 확인일: 2026-12-01 (leekduck.com/events/ 및 각 이벤트 상세 페이지 대조)
    - 모든 시각은 한국 표준시(+09:00) 고정값입니다. 기기 시간대와 무관하게 동작합니다.
    - desc·tip 은 사이트 말투와 같이 태초마을 오박사 말투(~단다·~란다·~구나·~하렴·~보렴·~자꾸나)로 쓴다.
      일반 반말(~야·~어·~나와·~사라져·~올라가·~열려)과 존댓말·'~다네'는 쓰지 않는다.
    - 모바일에서 문장이 뭉치지 않도록 문장 사이에 \n 을 넣는다(CSS white-space: pre-line).
    - 이벤트가 추가/변경되면 이 파일만 고치면 됩니다.
-   category: raid | spotlight | max | community | event
+   category: raid | spotlight | max | community | event | gbl
+     gbl 은 GO 배틀리그 로테이션 카드입니다. 배틀리그 주간 교체는 태평양 시간(PT) 13:00 고정이라
+     한국 시간으로는 다음 날 06:00 입니다(PT+17시간) — 시즌 개막·레이드 교체와 같은 시각입니다.
    pokemonId: 이벤트 주인공 포켓몬 도감번호. 있으면 카드 아이콘이 공식 일러스트로 바뀌고,
               로드에 실패하면 emoji 로 자동 폴백합니다. 메가 포켓몬은 PokeAPI 폼 번호
               (메가메타그로스 10076 · 메가야도란 10071 · 메가픽시 10278)를 씁니다.
@@ -363,14 +365,52 @@
       desc: '12/31 18:00~19:00 플러시와 마이농이 함께 쏟아지고, 사탕이 2배로 들어온단다.\n한 해 마지막 스포트라이트 시간이구나.',
       tip: '플러스마이너스와 전기 기술을 노린다면 이때 사탕을 모아 두렴.\n마이농은 이로치 색이 눈에 띄니 한 마리 남겨 보렴.',
       source: 'https://leekduck.com/events/pokemonspotlighthour2026-12-31/'
+    }),
+
+    // ── GO 배틀리그 로테이션 (2026-12-01 leekduck 대조 · PT 13:00 = KST 다음 날 06:00) ────
+    E('gbl-twilight-final', '배틀리그: 마스터리그 + 메가 캐치컵 (Twilight Trails 마지막 주)', '2026-11-25T06:00:00+09:00', '2026-12-02T06:00:00+09:00', 'gbl', {
+      badge: '배틀리그', icon: 'trophy', priority: 20,
+      desc: '11/25 06:00부터 12/2 06:00까지 마스터리그와 메가 캐치컵이 함께 열린단다.\n메가 캐치컵은 1,500 이하이면서 Twilight Trails 시즌에 잡은 포켓몬만 나갈 수 있구나.',
+      tip: '이번 주는 승리 보상 별의모래가 4배란다(세트 완료 보상은 제외).\n12/2 06:00에 시즌이 끝나니 랭크 보상은 그 전에 받으렴.',
+      source: 'https://leekduck.com/events/gbl-twilight-trails_master-league_mega-catch-cup-great-league-edition/'
+    }),
+    E('gbl-dec-w1', '배틀리그 개막: 슈퍼·하이퍼·마스터 메가 에디션', '2026-12-02T06:00:00+09:00', '2026-12-09T06:00:00+09:00', 'gbl', {
+      badge: '배틀리그', icon: 'trophy', priority: 40, searchPreset: 'pvp',
+      desc: '12/2 06:00에 새 시즌이 열리고 12/9 06:00까지 세 리그가 함께 진행된단다.\n슈퍼 1,500 · 하이퍼 2,500 · 마스터 무제한에 모두 메가진화가 허용이구나.',
+      tip: '개막 주는 랭크가 초기화되고 승리 별의모래가 4배란다.\n목요일 GO 배틀 데이는 세트 한도가 5→10으로 늘어난단다.',
+      source: 'https://leekduck.com/events/gbl-daydream-destinations_great-league-mega-edition_ultra-league-mega-edition_master-league-mega-edition-split-1/'
+    }),
+    E('gbl-dec-w2', '배틀리그: 슈퍼리그 메가 에디션 + 마운틴컵', '2026-12-09T06:00:00+09:00', '2026-12-16T06:00:00+09:00', 'gbl', {
+      badge: '배틀리그', icon: 'trophy', priority: 30, searchPreset: 'pvp',
+      desc: '12/9 06:00 ~ 12/16 06:00, 슈퍼리그 메가 에디션과 마운틴컵이 열린단다.\n마운틴컵은 1,500 이하에 바위·땅·얼음·강철만 나갈 수 있구나.',
+      tip: '마운틴컵은 메가진화가 안 되니 메가 없이 파티를 짜렴.\n이번 주는 승리 별의모래 배수가 없으니 랭크 올리기를 목표로 하렴.',
+      source: 'https://leekduck.com/events/gbl-daydream-destinations_great-league-mega-edition_mountain-cup-great-league-edition/'
+    }),
+    E('gbl-dec-w3', '배틀리그: 하이퍼리그 메가 에디션 + 홀리데이컵', '2026-12-16T06:00:00+09:00', '2026-12-23T06:00:00+09:00', 'gbl', {
+      badge: '배틀리그', icon: 'trophy', priority: 30, searchPreset: 'pvp',
+      desc: '12/16 06:00 ~ 12/23 06:00, 하이퍼리그 메가 에디션과 홀리데이컵이 열린단다.\n홀리데이컵은 1,500 이하에 노말·풀·전기·비행·얼음·고스트만 나갈 수 있구나.',
+      tip: '홀리데이컵은 나갈 수 있는 타입이 여섯 개뿐이라 상성 짜기가 핵심이란다.\n하이퍼리그는 2,500 상한에 메가까지 허용이구나.',
+      source: 'https://leekduck.com/events/gbl-daydream-destinations_ultra-league-mega-edition_holiday-cup-great-league-edition/'
+    }),
+    E('gbl-dec-w4', '배틀리그: 마스터리그 메가 에디션 + 홀리데이컵', '2026-12-23T06:00:00+09:00', '2026-12-30T06:00:00+09:00', 'gbl', {
+      badge: '배틀리그', icon: 'trophy', priority: 35, searchPreset: 'pvp',
+      desc: '12/23 06:00 ~ 12/30 06:00, 마스터리그 메가 에디션과 홀리데이컵이 열린단다.\n이번 주는 승리 보상 별의모래가 4배란다(세트 완료 보상은 제외).',
+      tip: '마스터리그는 CP 제한이 없어서 50레벨 개체가 그대로 나간단다.\n연휴에 시간이 비면 이 주에 몰아 돌리렴.',
+      source: 'https://leekduck.com/events/gbl-daydream-destinations_master-league-mega-edition_holiday-cup-great-league-edition/'
+    }),
+    E('gbl-dec-w5', '배틀리그: 슈퍼·하이퍼·마스터 메가 에디션 (연말)', '2026-12-30T06:00:00+09:00', '2027-01-06T06:00:00+09:00', 'gbl', {
+      badge: '배틀리그', icon: 'trophy', priority: 30, searchPreset: 'pvp',
+      desc: '12/30 06:00부터 새해 1/6 06:00까지 세 리그가 다시 함께 열린단다.\n슈퍼 1,500 · 하이퍼 2,500 · 마스터 무제한에 모두 메가진화가 허용이구나.',
+      tip: '이 주도 승리 별의모래가 4배라 새해 연휴에 모으기 좋단다.\n시즌은 3월까지 이어지니 랭크는 천천히 올려도 된단다.',
+      source: 'https://leekduck.com/events/gbl-daydream-destinations_great-league-mega-edition_ultra-league-mega-edition_master-league-mega-edition-split-2/'
     })
   ];
 
   global.HUB_EVENTS = EVENTS;
 
   global.HUB_META = {
-    verifiedAt: '2026-11-30',
-    verifiedFrom: 'leekduck.com/events/ (한국 시간 기준으로 변환)',
+    verifiedAt: '2026-12-01',
+    verifiedFrom: 'leekduck.com/events/ · GO 배틀리그 시즌 공지 (한국 시간 기준으로 변환)',
     disclaimer: '일정은 해외 공지 기반을 한국 시간으로 정리한 값이란다. 게임 내 공지와 다르면 게임이 우선이니, 게임 안 공지를 믿으렴.'
   };
 })(window);
