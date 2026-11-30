@@ -39,7 +39,10 @@
     try {
       var cw = f.contentWindow;
       cw.addEventListener('error', function (e) {
-        window.__errs.push('error: ' + ((e && e.message) || ''));
+        var t = e && e.target;
+        window.__errs.push('error: ' + ((e && e.message) || '(no message)') +
+          ' | file=' + ((e && e.filename) || '') +
+          (t && t.tagName ? ' | <' + t.tagName.toLowerCase() + ' ' + (t.src || t.href || '') + '>' : ''));
       }, true);
       window.__ready = true;
     } catch (e) { window.__errs.push('cross-origin: ' + e.message); }
