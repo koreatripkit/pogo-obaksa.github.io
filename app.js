@@ -1294,7 +1294,7 @@
     fromSel.addEventListener('change', updatePowerUp);
     toSel.addEventListener('change', updatePowerUp);
 
-    var segs = $$('.seg');
+    var segs = $$('.seg[data-kind]');
     segs.forEach(function (btn) {
       btn.addEventListener('click', function () {
         segs.forEach(function (b) { b.classList.remove('is-active'); });
@@ -1355,6 +1355,397 @@
     }).join('');
     $('#powerup-breakdown').innerHTML =
       '<table><thead><tr><th>구간</th><th>모래</th><th>사탕</th><th>XL</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  }
+
+  /* ─────────────── 그림자 정화 판독기 (data/purify.js) ───────────────
+     그림자는 공격 1.2배·방어 0.833배, 정화하면 IV +2(각 15 상한)·레벨 25·육성비 0.9배.
+     raid-counters.js(보스별 TOP 6) · pvp-tier.js(리그 TOP 30) · data/purify.js(메가 보유 종·대표 그림자 딜러)를
+     겹쳐서 '그림자 유지 / 정화 / 보류'를 판정한다. */
+  var PURIFY_DATA = window.HUB_PURIFY || { quick: [], mega: [], shadowKeep: [] };
+  var TRADE_DATA = window.HUB_TRADE || { dust: {}, friendKo: {} };
+  var PURIFY_COST = {
+    1: { dust: 1000, candy: 1 },
+    3: { dust: 3000, candy: 3 },
+    5: { dust: 5000, candy: 5 },
+    20: { dust: 20000, candy: 20 }
+  };
+
+  var purState = { mon: null, a: 13, d: 14, s: 13, active: -1, list: [] };
+
+  function purIvs() {
+    return {
+      a: Math.min(15, purState.a + 2),
+      d: Math.min(15, purState.d + 2),
+      s: Math.min(15, purState.s + 2)
+    };
+  }
+
+  function purPctText(a, d, s) {
+    var v = Math.round((a + d + s) / 45 * 1000) / 10;
+    return (v % 1 === 0 ? String(v) : v.toFixed(1)) + '%';
+  }
+
+  function purCost(mon) {
+    var bd = mon && mon.bd ? mon.bd : 3;
+    var c = PURIFY_COST[bd] || PURIFY_COST[3];
+    return { dust: c.dust, candy: c.candy, bd: bd, exact: !!PURIFY_COST[bd] };
+  }
+
+  function purBossKo(id) {
+    var b = BOSSES.filter(function (x) { return x.id === id; })[0];
+    return b ? b.kr : id;
+  }
+
+  /* raid-counters.js 에 '그림자 X' 가 TOP 6 로 들어간 보스들 */
+  function purRaidEvidence(mon) {
+    var target = '그림자 ' + mon.n, out = [];
+    Object.keys(RAID_TOP).forEach(function (boss) {
+      var hit = null;
+      RAID_TOP[boss].forEach(function (e) {
+        if (e.tag === '그림자' && e.n === target && (!hit || e.score > hit.score)) hit = e;
+      });
+      if (hit) out.push({ boss: boss, score: hit.score, dps: hit.dps, rank: RAID_TOP[boss].indexOf(hit) + 1 });
+    });
+    return out;
+  }
+
+  function purPvpEvidence(mon) {
+    var target = '그림자 ' + mon.n, out = [];
+    ['1500', '2500'].forEach(function (cap) {
+      (PVP_TIER[cap] || []).forEach(function (r) {
+        if (r.n === target || r.n.indexOf(target + ' ') === 0 || r.n.indexOf(target + '(') === 0) {
+          out.push({ cap: Number(cap), rank: r.r, score: r.score, name: r.n });
+        }
+      });
+    });
+    return out;
+  }
+
+  function purVerdict(mon) {
+    var p = purIvs();
+    var perfect = p.a === 15 && p.d === 15 && p.s === 15;
+    var ev = purRaidEvidence(mon);
+    var bestEv = ev.reduce(function (m, x) { return Math.max(m, x.score || 0); }, 0);
+    var listed = PURIFY_DATA.shadowKeep.indexOf(mon.n) >= 0;
+    var mega = PURIFY_DATA.mega.indexOf(mon.n) >= 0;
+    var pvp = purPvpEvidence(mon);
+    var keep = listed || ev.length >= 2 || (ev.length === 1 && bestEv >= 85);
+    var lines = [];
+
+    var pvpLine = '';
+    if (pvp.length) {
+      pvpLine = 'PvP에서도 ' + pvp.map(function (x) {
+        return (x.cap === 1500 ? '슈퍼리그 ' : '하이퍼리그 ') + num(x.rank) + '위';
+      }).join(' · ') + ' 그림자 개체란다.';
+    }
+
+    if (keep) {
+      lines.push('<b>그림자 공격 +20% 보너스가 커서 정화 비추천!</b>');
+      if (ev.length) {
+        var names = [];
+        ev.forEach(function (x) {
+          var n = purBossKo(x.boss).replace(/\s*\([^)]*\)\s*/g, '').trim();
+          if (names.indexOf(n) < 0) names.push(n);
+        });
+        names = names.slice(0, 3).join(' · ');
+        lines.push('레이드 카운터 TOP 6에 <b>' + ev.length + '개 보스</b>에서 이름을 올렸단다(' + names +
+          ', 최고 종합 ' + bestEv + ').');
+      } else {
+        lines.push('레이드에서 그림자로 굴리는 대표 딜러란다. 정화하면 공격 1.2배가 사라진단다.');
+      }
+      if (perfect) lines.push('지금 정화하면 15/15/15 백이 되지만, 레이드 딜은 그림자가 위란다.');
+      else lines.push('지금 정화하면 ' + p.a + '/' + p.d + '/' + p.s + ' · ' + purPctText(p.a, p.d, p.s) + '로 100%도 아니라, 그냥 그림자를 남기는 쪽이 좋단다.');
+      if (pvpLine) lines.push(pvpLine + ' Return이 필요한 게 아니면 유지하렴.');
+      if (mega) lines.push('단, 메가진화 100%가 목적이면 정화 선택 가능하단다.');
+      return { tone: 'keep', icon: 'shield', title: '그림자 유지 추천', desc: '레이드 딜러로 계속 쓰는 게 좋단다', lines: lines, perfect: perfect };
+    }
+
+    if (perfect) {
+      lines.push('<b>정화하면 15/15/15 100%가 되니 도감·메가용으로 정화 추천이란다.</b>');
+      if (mega) lines.push('메가진화가 있는 종이라, 100% 개체를 그대로 메가진화에 쓸 수 있단다.');
+      if (pvpLine) lines.push(pvpLine + ' Return이 필요한 게 아니라면 PvP용은 그림자를 남기고, 도감·메가용으로 정화하렴.');
+      lines.push('그림자는 교환·메가진화가 안 되지만, 정화하면 둘 다 가능해진단다.');
+      return { tone: 'purify', icon: 'sparkle', title: '정화 추천', desc: '100% 백을 만들 수 있단다', lines: lines, perfect: true };
+    }
+
+    var short = (15 - p.a) + (15 - p.d) + (15 - p.s);
+    lines.push('<b>정화해도 100%가 안 되니 급하게 정화할 필요 없단다.</b>');
+    lines.push('지금 정화하면 ' + p.a + '/' + p.d + '/' + p.s + ' · ' + purPctText(p.a, p.d, p.s) + '로, 15/15/15까지 ' + short + ' 부족하단다.');
+    if (mega) lines.push('메가진화가 있는 종이니, 나중에 100% 개체를 만들면 메가용으로 쓰기 좋단다.');
+    if (pvpLine) lines.push(pvpLine + ' PvP용으로는 정화보다 그림자가 나은 매치가 많단다.');
+    lines.push('도감 정화 등록이나 Return이 필요할 때만 정화하고, 아니면 보관해 두렴.');
+    return { tone: 'hold', icon: 'bulb', title: '보류 · 서두를 필요 없음', desc: '100%가 아니면 굳이 지금 정화할 이유가 없단다', lines: lines, perfect: false };
+  }
+
+  function renderPurQuick() {
+    var box = $('#pur-quick');
+    if (!box) return;
+    box.innerHTML = (PURIFY_DATA.quick || []).map(function (id) {
+      var p = dexById(id);
+      if (!p) return '';
+      return '<button class="pur-chip" type="button" data-pur-dex="' + id + '">' +
+        monSpriteHTML(id, 'pur-chip-sprite', 28) + '<span>' + p.n + '</span></button>';
+    }).join('');
+  }
+
+  function purSuggest(raw) {
+    var sug = $('#pur-suggest');
+    if (!sug) return;
+    var q = String(raw || '').trim();
+    if (!q) { sug.hidden = true; sug.innerHTML = ''; purState.list = []; return; }
+    dexPrep();
+    purState.list = dexSearch(q, 8);
+    purState.active = 0;
+    if (!purState.list.length) {
+      sug.innerHTML = '<li class="iv-sug-empty">검색 결과가 없구나. 이름·초성·도감번호(248, 248, #248)로 다시 찾아보렴.</li>';
+      sug.hidden = false;
+      return;
+    }
+    sug.innerHTML = purState.list.map(function (p, i) {
+      return '<li><button class="iv-sug' + (i === purState.active ? ' is-active' : '') + '" type="button" data-pur-dex="' + p.id + '">' +
+        monSpriteHTML(p.id, 'iv-sug-sprite', 32) +
+        '<span class="iv-sug-no">' + dexNo(p.id) + '</span>' +
+        '<span class="iv-sug-name">' + p.n + '</span>' +
+        '<span class="iv-sug-types">' + p.t.map(function (t) { return PGO.typeKo(t); }).join('·') + '</span>' +
+      '</button></li>';
+    }).join('');
+    sug.hidden = false;
+  }
+
+  function purPick(id, opts) {
+    var p = DEX.filter(function (x) { return x.id === Number(id); })[0];
+    if (!p) return;
+    purState.mon = p;
+    purState.active = -1;
+    var q = $('#pur-q');
+    if (q) q.value = p.n;
+    var sug = $('#pur-suggest');
+    if (sug) sug.hidden = true;
+    var picked = $('#pur-picked');
+    if (picked) {
+      var c = purCost(p);
+      picked.hidden = false;
+      picked.innerHTML = '<img src="' + dexArt(p.id, false) + '" alt="" width="34" height="34" onerror="this.style.display=\'none\'">' +
+        '<span class="pur-picked-text"><b>그림자 ' + p.n + '</b><small>' + p.t.map(function (t) { return PGO.typeKo(t); }).join('·') +
+        ' · 파트너 ' + c.bd + 'km · 정화 모래 ' + num(c.dust) + '</small></span>';
+    }
+    if (!opts || !opts.silent) track('purify_pick', { pokemon: p.n, dex_id: p.id });
+    renderPurify();
+  }
+
+  function renderPurify() {
+    var box = $('#pur-result');
+    if (!box) return;
+    var mon = purState.mon;
+    var p = purIvs();
+    var perfect = p.a === 15 && p.d === 15 && p.s === 15;
+    var before = purPctText(purState.a, purState.d, purState.s);
+    var after = purPctText(p.a, p.d, p.s);
+
+    var head =
+      '<div class="pur-head">' +
+        '<div class="pur-ivs">' +
+          '<div class="pur-iv is-before"><span>정화 전</span><b>' + purState.a + ' / ' + purState.d + ' / ' + purState.s + '</b><em>' + before + '</em></div>' +
+          '<div class="pur-swap" aria-hidden="true">' + uiIco('arrow') + '</div>' +
+          '<div class="pur-iv is-after"><span>정화 후</span><b>' + p.a + ' / ' + p.d + ' / ' + p.s + '</b><em>' + after + '</em></div>' +
+        '</div>' +
+        (perfect ? '<p class="pur-perfect">🎉 정화 시 100% (백)!</p>' : '') +
+      '</div>';
+
+    if (!mon) {
+      box.innerHTML = head + '<p class="pur-empty">포켓몬을 고르면 정화 비용과 오박사 판정까지 나온단다.</p>';
+      return;
+    }
+
+    var c = purCost(mon);
+    var v = purVerdict(mon);
+    box.innerHTML = head +
+      '<div class="cost-cards pur-costs">' +
+        '<div class="cost-card">' +
+          '<span class="cost-icon" aria-hidden="true">' + uiIco('stardust') + '</span>' +
+          '<span class="cost-label">정화 별의모래</span>' +
+          '<strong class="cost-value">' + num(c.dust) + '</strong>' +
+        '</div>' +
+        '<div class="cost-card">' +
+          '<span class="cost-icon" aria-hidden="true">' + uiIco('candy') + '</span>' +
+          '<span class="cost-label">정화 사탕</span>' +
+          '<strong class="cost-value">' + num(c.candy) + '</strong>' +
+        '</div>' +
+      '</div>' +
+      '<div class="pur-verdict is-' + v.tone + '">' +
+        '<div class="pur-verdict-head">' +
+          '<span class="pur-verdict-ico" aria-hidden="true">' + uiIco(v.icon) + '</span>' +
+          '<div><p class="pur-verdict-title">오박사 판정 — ' + v.title + '</p>' +
+          '<p class="pur-verdict-desc">' + v.desc + '</p></div>' +
+        '</div>' +
+        '<ul class="pur-verdict-lines">' + v.lines.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul>' +
+      '</div>' +
+      '<div class="pur-facts">' +
+        '<span class="pur-fact"><b>Lv.25</b> 정화 시 레벨</span>' +
+        '<span class="pur-fact"><b>0.9배</b> 육성비</span>' +
+        '<span class="pur-fact"><b>Return</b> 습득</span>' +
+      '</div>';
+  }
+
+  function initPurify() {
+    var q = $('#pur-q');
+    if (!q) return;
+    var sug = $('#pur-suggest');
+    renderPurQuick();
+
+    q.addEventListener('input', function () {
+      if (!q.value.trim()) purState.mon = null;
+      else if (purState.mon && q.value.trim() !== purState.mon.n) purState.mon = null;
+      purSuggest(q.value);
+      renderPurify();
+    });
+    q.addEventListener('keydown', function (e) {
+      if (sug.hidden || !purState.list.length) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        var n = purState.list.length;
+        purState.active = (purState.active + (e.key === 'ArrowDown' ? 1 : -1) + n) % n;
+        $$('.iv-sug', sug).forEach(function (b, i) { b.classList.toggle('is-active', i === purState.active); });
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        var pick = purState.list[purState.active >= 0 ? purState.active : 0];
+        if (pick) purPick(pick.id);
+      } else if (e.key === 'Escape') {
+        sug.hidden = true;
+      }
+    });
+    sug.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-pur-dex]');
+      if (b) purPick(b.getAttribute('data-pur-dex'));
+    });
+    var quick = $('#pur-quick');
+    if (quick) quick.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-pur-dex]');
+      if (b) purPick(b.getAttribute('data-pur-dex'));
+    });
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.pur-search')) sug.hidden = true;
+    });
+
+    [['pur-atk', 'a', 'pur-atk-val'], ['pur-def', 'd', 'pur-def-val'], ['pur-sta', 's', 'pur-sta-val']].forEach(function (cfg) {
+      var el = $('#' + cfg[0]);
+      if (!el) return;
+      el.addEventListener('input', function () {
+        purState[cfg[1]] = Number(el.value);
+        $('#' + cfg[2]).textContent = el.value;
+        renderPurify();
+      });
+    });
+
+    /* 처음에는 예시(마기라스 13/14/13)로 바로 결과가 보이게 */
+    purPick(248, { silent: true });
+  }
+
+  /* ─────────────── 교환 별의모래 · 확정 반짝이 계산기 (data/purify.js) ─────────────── */
+  var tradeState = { friend: 'best', kind: 'special', dex: 'unreg', half: false };
+
+  function tradeKey() {
+    if (tradeState.kind === 'special') return tradeState.dex === 'reg' ? 'regSpecial' : 'unregSpecial';
+    return tradeState.dex === 'reg' ? 'regNormal' : 'unregNormal';
+  }
+
+  function tradeBase() {
+    var row = (TRADE_DATA.dust || {})[tradeState.friend];
+    if (!row) return 0;
+    return Number(row[tradeKey()]) || 0;
+  }
+
+  function tradeValue() {
+    var base = tradeBase();
+    if (tradeState.kind === 'special' && tradeState.half) return Math.round(base * 0.5);
+    return base;
+  }
+
+  function tradeFriendKo() {
+    return (TRADE_DATA.friendKo || {})[tradeState.friend] || tradeState.friend;
+  }
+
+  function renderTrade() {
+    var box = $('#trade-result');
+    if (!box) return;
+    var base = tradeBase(), value = tradeValue();
+    var kindKo = tradeState.kind === 'special' ? '특별교환' : '일반 교환';
+    var dexKo = tradeState.dex === 'reg' ? '도감 등록' : '도감 미등록';
+    var discounted = tradeState.kind === 'special' && tradeState.half;
+    var note;
+    if (tradeState.kind === 'special') {
+      note = '전설·이로치·도감 미등록은 특별교환이라 하루 1회(이벤트에 따라 2회)까지란다.';
+      if (tradeState.dex === 'unreg' && tradeState.friend !== 'best') {
+        note += ' 베스트 프렌드까지 올리면 ' + num((TRADE_DATA.dust.best || {}).unregSpecial) + '까지 내려간단다.';
+      }
+    } else if (tradeState.dex === 'reg') {
+      note = '일반 포켓몬끼리는 친구 단계와 상관없이 100이란다.';
+    } else {
+      note = '도감에 없는 포켓몬은 그 자체로 특별취급이라 친구 단계가 높을수록 크게 싸진단다.';
+    }
+
+    box.innerHTML =
+      '<div class="trade-out">' +
+        '<span class="trade-out-label">' + uiIco('stardust') + ' 교환 별의모래</span>' +
+        '<strong class="trade-out-value">' + num(value) + '</strong>' +
+        (discounted ? '<span class="trade-out-was">원래 ' + num(base) + '</span>' : '') +
+      '</div>' +
+      '<p class="trade-line"><b>' + tradeFriendKo() + '</b> · ' + kindKo + ' · ' + dexKo +
+        (discounted ? ' · <span class="trade-off">50% 할인 적용</span>' : '') + '</p>' +
+      '<p class="trade-note">' + note + '</p>';
+
+    renderTradeTable();
+  }
+
+  function renderTradeTable() {
+    var wrap = $('#trade-table');
+    if (!wrap) return;
+    var keys = ['good', 'great', 'ultra', 'best'];
+    var cols = [
+      ['regNormal', '일반 · 등록'], ['unregNormal', '일반 · 미등록'],
+      ['regSpecial', '특별 · 등록'], ['unregSpecial', '특별 · 미등록']
+    ];
+    var activeKey = tradeKey();
+    var head = '<tr><th>친구</th>' + cols.map(function (c) { return '<th>' + c[1] + '</th>'; }).join('') + '</tr>';
+    var body = keys.map(function (k) {
+      var row = (TRADE_DATA.dust || {})[k] || {};
+      return '<tr' + (k === tradeState.friend ? ' class="is-row"' : '') + '><td>' + ((TRADE_DATA.friendKo || {})[k] || k) + '</td>' +
+        cols.map(function (c) {
+          var on = k === tradeState.friend && c[0] === activeKey;
+          return '<td' + (on ? ' class="is-me"' : '') + '>' + num(row[c[0]]) + '</td>';
+        }).join('') + '</tr>';
+    }).join('');
+    wrap.innerHTML = '<div class="trade-table-wrap"><table><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>';
+  }
+
+  function initTrade() {
+    var box = $('#trade-result');
+    if (!box) return;
+
+    function bindGroup(sel, attr, key) {
+      var group = $(sel);
+      if (!group) return;
+      group.addEventListener('click', function (e) {
+        var b = e.target.closest('[' + attr + ']');
+        if (!b) return;
+        $$('[' + attr + ']', group).forEach(function (x) { x.classList.remove('is-active'); });
+        b.classList.add('is-active');
+        tradeState[key] = b.getAttribute(attr);
+        track('trade_calc', { friend: tradeState.friend, kind: tradeState.kind, dex: tradeState.dex });
+        renderTrade();
+      });
+    }
+    bindGroup('#trade-friend', 'data-friend', 'friend');
+    bindGroup('#trade-kind', 'data-trade-kind', 'kind');
+    bindGroup('#trade-dex', 'data-dex-state', 'dex');
+
+    var half = $('#trade-half');
+    if (half) half.addEventListener('change', function () {
+      tradeState.half = !!half.checked;
+      renderTrade();
+    });
+
+    renderTrade();
   }
 
   /* ─────────────── 사탕·별의모래 도달 레벨 역산기 ───────────────
@@ -2495,7 +2886,8 @@
           (t.boss ? ' data-boss="' + t.boss + '"' : '') +
           (t.from ? ' data-from="' + t.from + '"' : '') +
           (t.to ? ' data-to="' + t.to + '"' : '') +
-          (t.kind ? ' data-kind="' + t.kind + '"' : '') + '>' +
+          (t.kind ? ' data-kind="' + t.kind + '"' : '') +
+          (t.anchor ? ' data-anchor="' + t.anchor + '"' : '') + '>' +
           '<span class="guide-tool-label">' + t.label + '</span>' +
           '<span class="guide-tool-desc">' + t.desc + '</span>' +
           '<span class="guide-tool-go">바로 가기 <span aria-hidden="true">→</span></span>' +
@@ -2718,6 +3110,14 @@
         $$('.seg').forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-kind') === k); });
       }
       switchTab('powerup');
+    }
+    var anchor = btn.getAttribute('data-anchor');
+    if (anchor) {
+      var el = document.getElementById(anchor);
+      if (el && el.scrollIntoView) {
+        try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) { window.scrollTo(0, 0); }
+      }
+      return;
     }
     window.scrollTo(0, 0);
   }
@@ -4458,6 +4858,8 @@
     initRaidCount();
     initTypeCalc();
     initPowerUp();
+    initPurify();
+    initTrade();
     initRev();
     initIV();
     initTier();
@@ -4544,6 +4946,22 @@
     raidTop: RAID_TOP,
     pvpTier: PVP_TIER,
     ivPick: ivPick,
+    purifyPick: purPick,
+    purifyState: purState,
+    purifyVerdict: purVerdict,
+    purifyCost: function (id) {
+      var p = DEX.filter(function (x) { return x.id === Number(id); })[0];
+      return p ? purCost(p) : null;
+    },
+    purifyIvs: purIvs,
+    tradeState: tradeState,
+    tradeValue: tradeValue,
+    tradeBase: tradeBase,
+    setTrade: function (patch) {
+      Object.keys(patch || {}).forEach(function (k) { tradeState[k] = patch[k]; });
+      renderTrade();
+      return tradeState;
+    },
     ivTable: ivTable,
     ivState: ivState,
     ivRankOf: function (id, cap, a, d, s) {
