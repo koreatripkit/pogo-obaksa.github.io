@@ -1,0 +1,1271 @@
+#!/usr/bin/env python3
+"""레이드 보스 정적 페이지 생성기 — raid/<보스id>.html · raid/index.html · sitemap.xml
+
+왜 만드는가
+  허브(app.js)는 레이드 탭에서 보스를 고르면 약점·날씨·카운터를 그려 주지만,
+  검색엔진에는 "테오키스 약점" 같은 낱말로 잡힐 고유 주소가 없다.
+  그래서 보스 33종마다 /raid/<id>.html 정적 페이지를 만들어
+  약점·날씨 부스트·포획 CP·추천 카운터 TOP 6·팁을 글과 표로 담는다.
+  (도감 1,024종을 페이지로 쪼개면 애드센스 '가치 낮은 콘텐츠' 위험이 커서,
+   보스 33종처럼 내용이 실제로 다른 페이지만 만든다.)
+
+읽는 데이터 (모두 브라우저용 JS 리터럴 — tools/jsdata.py 로 해석)
+  data/raids.js         BOSSES · COUNTERS · MAX_TIPS
+  data/raid-counters.js HUB_RAID_TOP (보스별 TOP 6, 없으면 타입 상성으로 계산)
+  data/pokedex.js       HUB_POKEDEX (종족값·한글명)
+  data/types.js         TYPES · CHART · WEATHER (18타입 상성표)
+  data/cpm.js           HUB_CPM (레벨별 CPM)
+  data/sprites.js       HUB_SPRITE_MAP (카운터 이름 → 도감번호)
+  guide/*.html          공략 12편의 제목·요약(관련 공략 카드용)
+
+쓰는 파일
+  raid/<보스id>.html (33개) · raid/index.html · sitemap.xml
+
+사용법
+  python3 tools/build_raid_pages.py            # 생성
+  python3 tools/build_raid_pages.py --check    # 생성 결과만 확인 (파일은 안 씀)
+
+포획 CP 계산
+  CP = floor((A+IVa) * sqrt(D+IVd) * sqrt(S+IVs) * CPM^2 / 10)
+  · 레이드 포획은 Lv.20(날씨 부스트 Lv.25) 고정. 일반 레이드는 개체값 하한 10/10/10,
+    그림자 레이드는 6/6/6 이라 최저 CP 가 더 낮고 100% CP 는 같다.
+  · 메가·다이맥스·거다이맥스 레이드에서 잡히는 건 기본 종이라 기본 종(폼)의 종족값으로
+    계산한다. 도감(data/pokedex.js)에 없는 폼(테오키스 3폼·영물 폼·알로라 모래두지)은
+    아래 FORM_STATS 값을 쓴다 — pogoapi.net pokemon_stats(2026-12) 기준.
+  · 계산식과 종족값은 pogoapi.net 이 공개한 레이드 보스 CP 범위와 32종에서 일치하는 것을
+    확인했다(남은 3종은 공개값이 없어 같은 식으로 계산).
+"""
+
+import argparse
+import html
+import json
+import math
+import os
+import re
+import sys
+from datetime import datetime, timedelta, timezone
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from jsdata import read_literal  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SITE = 'https://pogo-obaksa.github.io'
+SITE_NAME = '오박사의 포켓몬 백과사전'
+GA_ID = 'G-HXJPTGF30R'
+ADSENSE_ID = 'pub-2879207392914466'
+STYLES_V = '20261130r3'
+KST = timezone(timedelta(hours=9))
+
+# 레이드 페이지만의 작은 보정 — 보스 칩(.boss-chip)은 허브에서 한 줄 말줄임으로 쓰지만,
+# 정적 페이지에서는 이름과 약점·CP를 두 줄까지 보여 줘야 해서 감춤을 풀어 준다.
+PAGE_STYLE = '''  <style>
+  .boss-chip .bc-name,.boss-chip .bc-tier,.boss-chip .bc-top1{white-space:normal;overflow:visible;text-overflow:clip;}
+  .boss-chip .bc-text{flex:1 1 auto;line-height:1.35;}
+  .ct-name{display:flex;align-items:flex-start;gap:6px;}
+  .ct-name img{flex:0 0 auto;margin-top:1px;}
+  .ct-body{display:flex;flex-direction:column;min-width:0;line-height:1.45;}
+  .ct-body b{font-weight:800;color:#0F172A;}
+  .gtable th,.gtable td{line-height:1.55;}
+  </style>'''
+
+# 도감(data/pokedex.js)에 없는 폼의 종족값 (pogoapi.net pokemon_stats, 2026-12 기준)
+FORM_STATS = {
+    ('Deoxys', 'Attack'): (414, 46, 137),
+    ('Deoxys', 'Defense'): (144, 330, 137),
+    ('Deoxys', 'Speed'): (230, 218, 137),
+    ('Tornadus', 'Therian'): (238, 189, 188),
+    ('Thundurus', 'Therian'): (295, 161, 188),
+    ('Landorus', 'Therian'): (289, 179, 205),
+    ('Sandshrew', 'Alola'): (125, 129, 137),
+}
+
+REGION_PREFIX = {
+    'Alolan ': 'Alola',
+    'Galarian ': 'Galarian',
+    'Hisuian ': 'Hisuian',
+    'Paldean ': 'Paldean',
+}
+
+STRIP_PREFIX = ('Mega ', 'Shadow ', 'Gigantamax ', 'Dynamax ', 'Primal ')
+
+FORM_SUFFIX = ('Normal', 'Attack', 'Defense', 'Speed', 'Therian', 'Incarnate', 'Origin', 'Altered')
+
+PHASE_TEXT = {'now': '진행 중', 'soon': '곧 시작', 'past': '종료', 'ref': '참고'}
+
+
+# ────────────────────────────── 공통 유틸 ──────────────────────────────
+
+def esc(text):
+    return html.escape(str(text), quote=True)
+
+
+def fmt_num(n):
+    return f'{n:,}'
+
+
+def has_final(word):
+    """마지막 글자에 받침이 있는지. 괄호·구두점은 건너뛴다 ('테오키스 (노말 폼)' → '폼')."""
+    w = re.sub(r'[\s)\]}"\'.,!?]+$', '', str(word))
+    if not w:
+        return False
+    ch = w[-1]
+    if '가' <= ch <= '힣':
+        return (ord(ch) - 0xAC00) % 28 != 0
+    if ch.isdigit():
+        return ch in '0136780'
+    return False
+
+
+def josa(word, with_final, without_final):
+    return with_final if has_final(word) else without_final
+
+
+def josa_eun(word):
+    return word + josa(word, '은', '는')
+
+
+def parse_iso(text):
+    if not text:
+        return None
+    try:
+        return datetime.fromisoformat(text)
+    except ValueError:
+        return None
+
+
+def phase_of(boss, now):
+    start, end = parse_iso(boss.get('start')), parse_iso(boss.get('end'))
+    if end is not None and now >= end:
+        return 'past'
+    if start is not None and now < start:
+        return 'soon'
+    if start is not None and end is not None:
+        return 'now'
+    return boss.get('status') or 'ref'
+
+
+def mult_label(m):
+    if m > 2.5:
+        return '이중 약점'
+    if m > 1.001:
+        return '약점'
+    if m > 0.99:
+        return '보통'
+    if m > 0.4:
+        return '반감'
+    return '이중 반감'
+
+
+# ────────────────────────────── 데이터 ──────────────────────────────
+
+class Data:
+    def __init__(self, root=ROOT):
+        self.root = root
+        self.bosses = read_literal(self._src('data/raids.js'), 'BOSSES')
+        self.counters = self._normalize_counters(read_literal(self._src('data/raids.js'), 'COUNTERS'))
+        self.max_tips = read_literal(self._src('data/raids.js'), 'MAX_TIPS')
+        self.raid_top = read_literal(self._src('data/raid-counters.js'), 'HUB_RAID_TOP')
+        self.dex = read_literal(self._src('data/pokedex.js'), 'HUB_POKEDEX')
+        self.types = read_literal(self._src('data/types.js'), 'TYPES')
+        self.chart = read_literal(self._src('data/types.js'), 'CHART')
+        self.weather = read_literal(self._src('data/types.js'), 'WEATHER')
+        self.cpm = read_literal(self._src('data/cpm.js'), 'HUB_CPM')
+        self.sprite_map = read_literal(self._src('data/sprites.js'), 'HUB_SPRITE_MAP')
+
+        self.by_type = {t['id']: t for t in self.types}
+        self.dex_by_en = {}
+        for e in self.dex:
+            self.dex_by_en.setdefault(e['e'], e)
+        self.guides = self._load_guides()
+
+    def _src(self, rel):
+        with open(os.path.join(self.root, rel), encoding='utf-8') as f:
+            return f.read()
+
+    @staticmethod
+    def _normalize_counters(raw):
+        """raids.js 의 C(kr,en,tier, fkr,fen,ftype, ckr,cen,ctype) 호출을 객체로 편다."""
+        out = {}
+        for atk_type, entries in raw.items():
+            rows = []
+            for e in entries:
+                a = e['args']
+                rows.append({
+                    'kr': a[0], 'en': a[1], 'tier': a[2],
+                    'fast': {'kr': a[3], 'en': a[4], 'type': a[5]},
+                    'charged': {'kr': a[6], 'en': a[7], 'type': a[8]},
+                })
+            out[atk_type] = rows
+        return out
+
+    def _load_guides(self):
+        """guide/*.html 에서 공략 메타(번호·이모지·제목·요약)를 읽는다.
+
+        각 페이지 맨 아래 '공략 12편 전체 목록'(related-guides)에서 이 글의 항목을 찾으면
+        번호·이모지·제목이 그대로 나온다. 요약은 meta description 을 쓴다.
+        """
+        out = {}
+        base = os.path.join(self.root, 'guide')
+        for name in sorted(os.listdir(base)):
+            if not name.endswith('.html'):
+                continue
+            slug = name[:-5]
+            src = open(os.path.join(base, name), encoding='utf-8').read()
+            item = re.search(
+                r'<li><a href="' + re.escape(slug) + r'\.html"[^>]*>'
+                r'<span class="rel-no">(\d+)</span>'
+                r'<span class="rel-title">(.*?)</span>'
+                r'<span class="rel-emoji"[^>]*>([^<]+)</span>', src)
+            title = re.search(r'<title>(.*?)\s*\|\s*' + re.escape(SITE_NAME) + r'</title>', src)
+            desc = re.search(r'<meta name="description" content="(.*?)">', src)
+            if not title:
+                continue
+            out[slug] = {
+                'slug': slug,
+                'no': int(item.group(1)) if item else 99,
+                'title': html.unescape(item.group(2)) if item else html.unescape(title.group(1)),
+                'desc': html.unescape(desc.group(1)) if desc else '',
+                'emoji': item.group(3) if item else '📖',
+            }
+        return out
+
+    # ── 타입 상성 (data/types.js 의 PGO.single·multi·defenseTable·weaknesses 이식) ──
+    def single(self, atk, dfn):
+        row = self.chart.get(atk)
+        if not row:
+            return 1.0
+        if dfn in row['none']:
+            return 0.391
+        if dfn in row['super']:
+            return 1.6
+        if dfn in row['weak']:
+            return 0.625
+        return 1.0
+
+    def multi(self, atk, defs):
+        m = 1.0
+        for d in defs or []:
+            m *= self.single(atk, d)
+        return round(m * 1000) / 1000
+
+    def defense_table(self, defs):
+        rows = [{'type': t['id'], 'ko': t['ko'], 'color': t['color'],
+                 'mult': self.multi(t['id'], defs)} for t in self.types]
+        rows.sort(key=lambda r: (-r['mult'], r['ko']))
+        return rows
+
+    def weaknesses(self, defs):
+        return [r for r in self.defense_table(defs) if r['mult'] > 1.001]
+
+    def resistances(self, defs):
+        return [r for r in self.defense_table(defs) if r['mult'] < 0.99]
+
+    def weather_for(self, type_ids):
+        return [w for w in self.weather if any(t in type_ids for t in w['types'])]
+
+    def type_ko(self, tid):
+        return self.by_type[tid]['ko'] if tid in self.by_type else tid
+
+    def type_color(self, tid):
+        return self.by_type[tid]['color'] if tid in self.by_type else '#6B7280'
+
+    def type_text(self, tid):
+        hexv = self.type_color(tid).replace('#', '')
+        r, g, b = int(hexv[0:2], 16), int(hexv[2:4], 16), int(hexv[4:6], 16)
+
+        def chan(c):
+            c /= 255
+            return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+
+        lum = 0.2126 * chan(r) + 0.7152 * chan(g) + 0.0722 * chan(b)
+        return '#111827' if lum > 0.204 else '#ffffff'
+
+
+# ────────────────────────────── 종족값·포획 CP ──────────────────────────────
+
+def species_of(en_name):
+    """'Mega Gengar' → ('Gengar','Normal',False) · 'Dynamax Alolan Sandshrew' → ('Sandshrew','Alola',True)"""
+    name = en_name.strip()
+    form, shadow = 'Normal', False
+    m = re.search(r'\((.*?)\)\s*$', name)
+    if m:
+        inner = m.group(1).strip()
+        if inner in FORM_SUFFIX:
+            form = inner
+        name = name[:m.start()].strip()
+    changed = True
+    while changed:
+        changed = False
+        if name.startswith('Shadow '):
+            shadow, name, changed = True, name[len('Shadow '):], True
+        for pre, reg in REGION_PREFIX.items():
+            if name.startswith(pre):
+                form, name, changed = reg, name[len(pre):], True
+                break
+        if changed:
+            continue
+        for pre in STRIP_PREFIX:
+            if name.startswith(pre):
+                name, changed = name[len(pre):], True
+                break
+    if form == 'Normal' and re.search(r'\s[XY]$', name):
+        name = name[:-2].strip()
+    return name, form, shadow
+
+
+def base_stats(data, en_name):
+    name, form, shadow = species_of(en_name)
+    if (name, form) in FORM_STATS:
+        return FORM_STATS[(name, form)], name, form, shadow
+    entry = data.dex_by_en.get(name)
+    if entry is None:
+        for cand in (name.replace('-', ' '), name.split(' ')[0]):
+            entry = data.dex_by_en.get(cand)
+            if entry:
+                break
+    if entry is None:
+        return None, name, form, shadow
+    return (entry['a'], entry['d'], entry['s']), name, form, shadow
+
+
+def cp_at(stats, iv, cpm):
+    a, d, s = stats
+    return int(math.floor((a + iv) * math.sqrt(d + iv) * math.sqrt(s + iv) * cpm * cpm / 10))
+
+
+def catch_cp(data, boss):
+    stats, name, form, shadow = base_stats(data, boss['en'])
+    if stats is None:
+        return None
+    lo_iv = 6 if shadow else 10
+    c20, c25 = float(data.cpm[20]), float(data.cpm[25])
+    return {
+        'l20_min': cp_at(stats, lo_iv, c20), 'l20_max': cp_at(stats, 15, c20),
+        'l25_min': cp_at(stats, lo_iv, c25), 'l25_max': cp_at(stats, 15, c25),
+        'shadow': shadow, 'iv_floor': lo_iv, 'species': name, 'form': form, 'stats': stats,
+    }
+
+
+# ────────────────────────────── 추천 카운터 ──────────────────────────────
+
+def tier_weight(tier):
+    return 1.0 if tier == 'S' else 0.93 if tier == 'A' else 0.86
+
+
+def all_counters(data):
+    seen, out = set(), []
+    for key in data.counters:
+        for c in data.counters[key]:
+            if c['en'] in seen:
+                continue
+            seen.add(c['en'])
+            out.append(c)
+    return out
+
+
+def compute_counters(data, boss, limit=6):
+    """app.js 의 computeCounters() 이식 — data/raid-counters.js 에 없는 보스용."""
+    defs = boss['types']
+    scored = []
+    for c in all_counters(data):
+        eff_c = data.multi(c['charged']['type'], defs)
+        eff_f = data.multi(c['fast']['type'], defs)
+        scored.append({'c': c, 'eff': max(eff_c, eff_f), 'effC': eff_c,
+                       'score': (eff_c * 1.0 + eff_f * 0.3) * tier_weight(c['tier'])})
+
+    picks, used = [], set()
+
+    weak_list = []
+    for w in data.weaknesses(defs):
+        best = max([x['score'] for x in scored if x['c']['charged']['type'] == w['type']] or [0])
+        weak_list.append((w['type'], best))
+    weak_list.sort(key=lambda t: -t[1])
+
+    for wtype, _ in weak_list:
+        if len(picks) >= limit:
+            break
+        cand = sorted([x for x in scored if x['c']['charged']['type'] == wtype and x['effC'] >= 1.5],
+                      key=lambda x: -x['score'])
+        n = 0
+        for x in cand:
+            if n >= 2 or len(picks) >= limit:
+                break
+            if x['c']['en'] in used:
+                continue
+            used.add(x['c']['en'])
+            picks.append(x)
+            n += 1
+
+    for x in sorted([x for x in scored if x['c']['en'] not in used and x['eff'] >= 1.5],
+                    key=lambda x: -x['score']):
+        if len(picks) >= limit:
+            break
+        if x['c']['en'] in used:
+            continue
+        used.add(x['c']['en'])
+        picks.append(x)
+
+    if len(picks) < limit:
+        neutral = [x for x in scored if x['c']['en'] not in used and 0.99 <= x['eff'] < 1.5]
+        neutral.sort(key=lambda x: (-(x['c']['tier'] == 'S'), -x['score']))
+        for x in neutral:
+            if len(picks) >= limit:
+                break
+            if x['c']['en'] in used:
+                continue
+            used.add(x['c']['en'])
+            picks.append(x)
+
+    picks = sorted(picks[:limit], key=lambda x: -x['score'])
+    return [{
+        'n': p['c']['kr'], 'en': p['c']['en'], 'tag': p['c']['tier'] + '급', 't': [],
+        'f': p['c']['fast']['kr'], 'fEn': p['c']['fast']['en'],
+        'c': p['c']['charged']['kr'], 'cEn': p['c']['charged']['en'],
+        'fe': 0, 'ce': 0, 'dps': None, 'eff': p['eff'], 'score': round(p['score'], 1),
+    } for p in picks]
+
+
+def boss_counters(data, boss):
+    rows = data.raid_top.get(boss['id'])
+    if rows:
+        return [dict(r) for r in rows], 'raid-counters'
+    return compute_counters(data, boss), 'computed'
+
+
+def counter_sprite(data, row):
+    for key in (row['n'], row.get('en', '')):
+        if key in data.sprite_map:
+            return data.sprite_map[key]
+    name, _, _ = species_of(row.get('en') or row['n'])
+    e = data.dex_by_en.get(name)
+    return e['id'] if e else None
+
+
+def counter_types(data, row):
+    if row.get('t'):
+        return list(row['t'])
+    for key in (row['n'], row.get('en', '')):
+        e = data.dex_by_en.get(key)
+        if e:
+            return list(e['t'])
+    name, _, _ = species_of(row.get('en') or row['n'])
+    e = data.dex_by_en.get(name)
+    return list(e['t']) if e else []
+
+
+# ────────────────────────────── HTML 조각 ──────────────────────────────
+
+def type_chip(data, tid):
+    return (f'<span class="type-chip" style="background:{data.type_color(tid)};'
+            f'color:{data.type_text(tid)}">{esc(data.type_ko(tid))}</span>')
+
+
+def sprite(dex_id, alt, cls='', size=40, lazy=True):
+    if not dex_id:
+        return ''
+    cls_attr = f' class="{cls}"' if cls else ''
+    load = ' loading="lazy"' if lazy else ''
+    return (f'<img{cls_attr} src="https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/'
+            f'{dex_id}.png" alt="{esc(alt)}" width="{size}" height="{size}"{load} '
+            f'onerror="this.style.visibility=\'hidden\'">')
+
+
+def weak_chip(data, row):
+    cls = 'weak-chip is-double' if row['mult'] > 2.5 else 'weak-chip'
+    return f'<span class="{cls}">{type_chip(data, row["type"])}<b>×{row["mult"]:g}</b></span>'
+
+
+def boss_chip(data, boss, now):
+    """허브의 보스 칩(.boss-chip)과 같은 모양의 링크 카드."""
+    weak = data.weaknesses(boss['types'])
+    names = [data.type_ko(w['type']) for w in weak[:2]]
+    weak_txt = '·'.join(names) + (' 등' if len(weak) > 2 else '') if names else '약점 없음'
+    cp = catch_cp(data, boss)
+    top = f'약점 {weak_txt}' + (f' · CP {fmt_num(cp["l20_min"])}~{fmt_num(cp["l20_max"])}' if cp else '')
+    return (
+        f'<a class="boss-chip" style="text-decoration:none" href="{boss["id"]}.html" '
+        f'title="{esc(boss["kr"])} 약점·카운터·포획 CP">'
+        f'{sprite(boss["dex"], "", "", 44)}'
+        f'<span class="bc-text"><span class="bc-name">{esc(boss["kr"])}</span>'
+        f'<span class="bc-tier">{esc(PHASE_TEXT[phase_of(boss, now)])} · {esc(boss["tier"])}</span>'
+        f'<span class="bc-top1">{esc(top)}</span></span></a>')
+
+
+def build_head(title, desc, keywords, url, crumb_items, modified):
+    ld = {
+        '@context': 'https://schema.org',
+        '@graph': [
+            {
+                '@type': 'Article',
+                'headline': title,
+                'description': desc,
+                'inLanguage': 'ko',
+                'datePublished': modified,
+                'dateModified': modified,
+                'mainEntityOfPage': {'@type': 'WebPage', '@id': url},
+                'author': {'@type': 'Organization', 'name': SITE_NAME, 'url': SITE + '/'},
+                'publisher': {'@type': 'Organization', 'name': SITE_NAME,
+                              'logo': {'@type': 'ImageObject', 'url': SITE + '/assets/og-card-v3.png'}},
+                'keywords': keywords,
+            },
+            {
+                '@type': 'BreadcrumbList',
+                'itemListElement': [
+                    {'@type': 'ListItem', 'position': i + 1, 'name': name_, 'item': href}
+                    for i, (name_, href) in enumerate(crumb_items)
+                ],
+            },
+        ],
+    }
+    ld_json = json.dumps(ld, ensure_ascii=False, indent=1)
+    return f'''<meta charset="utf-8">
+<!-- Google tag (gtag.js) — GA4 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id={GA_ID}"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){{dataLayer.push(arguments);}}
+  if (location.protocol === 'file:') window['ga-disable-{GA_ID}'] = true;
+  gtag('js', new Date());
+  gtag('config', '{GA_ID}');
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Google AdSense — 사이트 소유권 확인 · 광고 게재 (게시자 ID {ADSENSE_ID}) -->
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-{ADSENSE_ID}" crossorigin="anonymous"></script>
+<title>{esc(title)}</title>
+<meta name="description" content="{esc(desc)}">
+<meta name="keywords" content="{esc(keywords)}">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#F4F7FA">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="{SITE_NAME}">
+<meta property="og:title" content="{esc(title)}">
+<meta property="og:description" content="{esc(desc)}">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{SITE}/assets/og-card-v3.png">
+<meta property="og:image:secure_url" content="{SITE}/assets/og-card-v3.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="오박사의 포켓몬 백과사전 — 레이드 보스 약점·카운터·포획 CP">
+<meta property="article:modified_time" content="{modified}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{esc(title)}">
+<meta name="twitter:description" content="{esc(desc)}">
+<meta name="twitter:image" content="{SITE}/assets/og-card-v3.png">
+<meta name="twitter:image:alt" content="오박사의 포켓몬 백과사전 — 레이드 보스 약점·카운터">
+<link rel="canonical" href="{url}">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23f5f7ff' stroke='%230b1020' stroke-width='8'/%3E%3Cpath d='M6 50h88' stroke='%230b1020' stroke-width='8'/%3E%3Ccircle cx='50' cy='50' r='14' fill='%230b1020'/%3E%3Ccircle cx='50' cy='50' r='6' fill='%23f5f7ff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="../styles.css?v={STYLES_V}">
+{PAGE_STYLE}
+<script type="application/ld+json">
+{ld_json}
+</script>'''
+
+
+def site_header(back_href, back_label):
+    return f'''<a class="skip-link" href="#main">본문으로 건너뛰기</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="/" aria-label="{SITE_NAME} — 홈으로 이동">
+      <span class="brand-ball" aria-hidden="true"></span>
+      <span class="brand-text">
+        <strong>{SITE_NAME}</strong>
+        <span>포켓몬고 허브 · 한국 시간 기준</span>
+      </span>
+    </a>
+    <a class="home-link" href="{back_href}">{back_label}</a>
+  </div>
+</header>'''
+
+
+def site_footer():
+    return f'''<footer class="site-footer">
+  <div class="footer-brand">
+    <span class="brand-ball small" aria-hidden="true"></span>
+    <strong>{SITE_NAME}</strong>
+  </div>
+  <p class="footer-desc">포켓몬고 트레이너를 위한 한국어 도구 모음이란다. 매일 확인하고 필요한 계산만 빠르게 해 보렴.</p>
+  <nav class="footer-links" aria-label="정책 및 안내">
+    <a href="/">홈</a>
+    <a href="/#raids">레이드 카운터</a>
+    <a href="/raid/">레이드 보스 33종</a>
+    <a href="/friends.html">친구추가</a>
+    <a href="/privacy.html">개인정보처리방침</a>
+    <a href="/terms.html">이용약관</a>
+    <a href="/disclaimer.html">면책조항</a>
+  </nav>
+  <p class="footer-legal">
+    본 사이트는 팬이 만든 비공식 정보 도구다. Pokémon 및 Pokémon GO 관련 상표·콘텐츠의 권리는
+    Nintendo · Creatures Inc. · GAME FREAK inc. · Niantic, Inc.에 있고, 본 사이트는 이들과 제휴하거나 후원받지 않는다.
+  </p>
+  <p class="footer-legal">© 2026 {SITE_NAME}. 일정·배율 정보는 참고용이며 게임 안 수치가 우선한다.</p>
+</footer>'''
+
+
+def policy_links(current=None):
+    items = [('/#events', '📅 일정', 'events'), ('/#raids', '⚔️ 카운터', 'raids'),
+             ('/#pokedex', '📘 도감', 'pokedex'), ('/#tier', '🏆 티어', 'tier'),
+             ('/#powerup', '⚡ 육성', 'powerup'), ('/#guide', '📖 공략 12편', 'guide')]
+    out = []
+    for href, label, key in items:
+        cur = ' aria-current="page"' if key == current else ''
+        out.append(f'    <a href="{href}"{cur}>{label}</a>')
+    return '  <nav class="policy-links" aria-label="허브 바로가기">\n' + '\n'.join(out) + '\n  </nav>'
+
+
+def guide_card(data, slug):
+    g = data.guides.get(slug)
+    if not g:
+        return ''
+    return (f'<a class="gr-card" href="../guide/{g["slug"]}.html">'
+            f'<span class="gr-top"><span class="gr-no">{g["no"]:02d}</span>'
+            f'<span class="gr-emoji" aria-hidden="true">{g["emoji"]}</span>'
+            f'<span class="gr-title">{esc(g["title"])}</span></span>'
+            f'<span class="gr-desc">{esc(g["desc"])}</span>'
+            f'<span class="gr-go">읽으러 가기 <span aria-hidden="true">→</span></span></a>')
+
+
+def related_guides(data, slugs):
+    cards = ''.join(guide_card(data, s) for s in slugs if s in data.guides)
+    if not cards:
+        return ''
+    return (f'<section class="guide-related" aria-labelledby="guide-related-raid">'
+            f'<h2 id="guide-related-raid">함께 읽을 공략</h2>'
+            f'<p class="gr-lead">이 보스와 같이 보면 빈틈이 적은 글이란다.</p>'
+            f'<div class="gr-grid">{cards}</div>'
+            f'<a class="guide-hub-back" href="/#raids">← 레이드 카운터로 돌아가기</a></section>')
+
+
+def tool_grid(cards):
+    inner = ''.join(
+        f'<a class="guide-tool" href="{href}"><span class="guide-tool-label">{label}</span>'
+        f'<span class="guide-tool-desc">{desc}</span>'
+        f'<span class="guide-tool-go">바로 가기 <span aria-hidden="true">→</span></span></a>'
+        for href, label, desc in cards)
+    return ('<section class="guide-tools" aria-labelledby="raid-tools">'
+            '<h2 id="raid-tools">이 보스와 함께 쓰는 도구</h2>'
+            f'<div class="guide-tool-grid">{inner}</div></section>')
+
+
+# ── 보스별 문장 ──
+
+def weakness_sentence(data, boss, weak, resist):
+    if not weak:
+        return (f'{josa_eun(boss["kr"])} 약점 타입이 없어서 18타입 모두 ×1 이하로 들어간단다. '
+                f'그래도 타입 상성이 1배인 딜러 중 화력이 센 쪽을 고르면 된단다.')
+    doubles = [data.type_ko(w['type']) for w in weak if w['mult'] > 2.5]
+    singles = [data.type_ko(w['type']) for w in weak if w['mult'] <= 2.5]
+    parts = []
+    if doubles:
+        parts.append(f'{josa_eun("·".join(doubles))} 두 배(×2.56)로 꽂히는 이중 약점이란다')
+    if singles:
+        parts.append(f'{josa_eun("·".join(singles))} ×1.6으로 들어간단다')
+    types_txt = '/'.join(data.type_ko(t) for t in boss['types'])
+    head = f'{josa_eun(boss["kr"])} {types_txt} 타입이니까 ' + '. '.join(parts) + '.'
+    if resist:
+        lowest = sorted(resist, key=lambda r: r['mult'])[:3]
+        by_mult = {}
+        for r in lowest:
+            by_mult.setdefault(r['mult'], []).append(data.type_ko(r['type']))
+        segs = [f'{josa_eun("·".join(names))} ×{mult:g}로'
+                for mult, names in sorted(by_mult.items())]
+        head += f' 반대로 {" ".join(segs)} 막히니 그 타입 딜러는 파티에서 빼렴.'
+    return head
+
+
+def counter_note(data, boss, rows, source):
+    if not rows:
+        return '이 보스의 카운터 표가 아직 없단다. 허브 카운터 탭에서 직접 확인하렴.'
+    top = rows[0]
+    types = counter_types(data, top)
+    type_txt = '/'.join(data.type_ko(t) for t in types)
+    first = (f'1순위는 <strong>{esc(top["n"])}</strong>{josa(top["n"], "이란다", "란다")}. '
+             + (f'{esc(type_txt)} 타입이라 ' if type_txt else '')
+             + f'{esc(top["f"])} / {esc(top["c"])} 조합으로 보스에게 ×{top["eff"]:g} 배율로 들어간단다')
+    if top.get('dps'):
+        first += f' — 사이클 DPS 약 {top["dps"]}'
+    first += '.'
+    others = ' · '.join(esc(r['n']) for r in rows[1:4])
+    tail = ''
+    if others:
+        tail += f' 이어서 {others}도 같은 약점을 찌르니 파티에 섞어 두면 안정적이란다.'
+    if any(r.get('fe') or r.get('ce') for r in rows):
+        tail += ' ⓔ 는 엘리트(기술머신·이벤트 한정) 기술이라, 없으면 같은 타입의 일반 기술로 바꿔도 된단다.'
+    if source == 'computed':
+        tail += (' 이 표는 사이트의 타입별 딜러 목록을 보스 약점에 맞춰 계산한 참고 순위란다. '
+                 '레벨과 개체값에 따라 실제 순서는 달라질 수 있단다.')
+    return first + tail
+
+
+def cp_paragraph(data, boss, cp):
+    if not cp:
+        return ('이 보스의 종족값을 도감에서 찾지 못해 포획 CP는 싣지 않았단다. '
+                '허브 도감 탭에서 종족값과 최대 CP를 확인하렴.')
+    if cp['shadow']:
+        floor_txt = ('그림자 레이드는 개체값 하한이 6/6/6 이라 최저 CP가 일반 레이드보다 낮고, '
+                     '100%(15/15/15)는 일반 레이드와 똑같단다.')
+    else:
+        floor_txt = ('레이드에서 잡히는 포켓몬은 개체값이 10/10/10 이상이라, '
+                     '최저 CP는 10/10/10 · 최고 CP는 100%(15/15/15)란다.')
+    return (f'레이드 보상 포켓몬은 트레이너 레벨과 상관없이 <strong>Lv.20</strong>으로 잡히고, '
+            f'날씨 부스트를 받으면 <strong>Lv.25</strong>로 잡힌단다. {floor_txt} '
+            f'잡은 뒤 CP가 {fmt_num(cp["l20_max"])}에 가까울수록 개체값이 높다고 보면 된단다.')
+
+
+def related_guide_slugs(boss):
+    if boss.get('max'):
+        return ['max-battle-guide', 'raid-catch-party', 'type-tier-top10']
+    if '메가' in boss['tier']:
+        return ['mega-beginner', 'type-tier-top10', 'raid-catch-party']
+    if '그림자' in boss['tier']:
+        return ['shadow-purify', 'type-tier-top10', 'raid-catch-party']
+    return ['raid-catch-party', 'type-tier-top10', 'go-pass-guide']
+
+
+# ────────────────────────────── 보스 페이지 ──────────────────────────────
+
+def build_boss_page(data, boss, now, build_date, neighbors):
+    kr = boss['kr']
+    weak = data.weaknesses(boss['types'])
+    resist = data.resistances(boss['types'])
+    weathers = data.weather_for([r['type'] for r in weak])
+    rows, source = boss_counters(data, boss)
+    cp = catch_cp(data, boss)
+    phase = phase_of(boss, now)
+    weak_names = '·'.join(data.type_ko(w['type']) for w in weak) or '없음'
+    weak_short = '·'.join(data.type_ko(w['type']) for w in weak[:4])
+    if len(weak) > 4:
+        weak_short += ' 등'
+
+    title = f'{kr} 약점·추천 카운터 TOP 6·100% CP | {SITE_NAME}'
+    if len(title) > 72:
+        title = f'{kr} 약점·추천 카운터·포획 CP | {SITE_NAME}'
+    cp_txt = (f'포획 CP는 Lv.20 {fmt_num(cp["l20_min"])}~{fmt_num(cp["l20_max"])}, '
+              f'날씨 부스트 Lv.25 {fmt_num(cp["l25_min"])}~{fmt_num(cp["l25_max"])}란다.') if cp \
+        else '포획 CP는 도감 종족값으로 확인한단다.'
+    desc = (f'{kr} {boss["tier"]} 약점은 {weak_short}. {cp_txt} '
+            f'추천 카운터 TOP 6의 졸업 기술·DPS와 레이드 팁까지 한 장에 정리했단다.')
+    if len(desc) > 165:
+        desc = f'{kr} {boss["tier"]} 약점은 {weak_short}. {cp_txt} 추천 카운터 TOP 6도 같이 정리했단다.'
+    if len(desc) > 165:
+        desc = f'{kr} {boss["tier"]} 약점은 {weak_short}. 날씨 부스트와 포획 CP, 추천 카운터 TOP 6를 정리했단다.'
+    keywords = ', '.join([f'포켓몬고 {kr}', f'{kr} 약점', f'{kr} 카운터', f'{kr} 레이드',
+                          f'{kr} CP', boss['en'], '포켓몬고 레이드 보스'])
+    summary = (f'{kr}의 약점·날씨 부스트·포획 CP·추천 카운터 TOP 6을 한 장에 모았단다.\n'
+               f'카운터 타입과 기술만 맞춰 가면 {boss["tier"]}도 훨씬 수월하단다.')
+
+    # 약점 표
+    if weak:
+        weak_rows = ''.join(
+            f'<tr><td>{esc(data.type_ko(w["type"]))}</td><td>×{w["mult"]:g}</td>'
+            f'<td>{mult_label(w["mult"])}</td></tr>' for w in weak)
+        weak_table = ('<figure class="gtable-fig"><div class="gtable-wrap"><table class="gtable">'
+                      f'<caption>{esc(kr)} 약점 타입과 받는 데미지 배율</caption>'
+                      '<thead><tr><th scope="col">공격 타입</th><th scope="col">배율</th>'
+                      '<th scope="col">판정</th></tr></thead>'
+                      f'<tbody>{weak_rows}</tbody></table></div></figure>')
+    else:
+        weak_table = '<p>약점 타입이 따로 없어 표를 두지 않았단다.</p>'
+
+    resist_chips = ''.join(weak_chip(data, r) for r in resist) if resist \
+        else '<span class="fineprint">반감되는 타입이 없단다.</span>'
+
+    weak_ids = [w['type'] for w in weak]
+    weather_chips = ''.join(
+        f'<span class="weather-chip">{w["icon"]} {esc(w["ko"])} '
+        f'<span style="opacity:.75">'
+        f'{esc("·".join(data.type_ko(t) for t in w["types"] if t in weak_ids))} 딜 +20%</span></span>'
+        for w in weathers) if weathers else '<span class="fineprint">약점 타입을 부스트하는 날씨가 없단다.</span>'
+
+    # 카운터 표 — 모바일 390px 에서도 가로 스크롤 없이 읽히도록 5열로 줄인다
+    if rows:
+        body = []
+        for i, r in enumerate(rows, 1):
+            types = counter_types(data, r)
+            tag = r.get('tag', '')
+            tag_cls = {'메가': 'is-mega', '그림자': 'is-shadow'}.get(tag, 'is-normal')
+            # 메가·그림자·일반은 이름에 이미 드러나므로 칩을 붙이지 않는다 (S급·A급만 표시)
+            tag_html = '' if tag in ('메가', '그림자', '일반') else f' <span class="ctag {tag_cls}">{esc(tag)}</span>'
+            elite = ' <span class="ctag is-elite">ⓔ</span>' if (r.get('fe') or r.get('ce')) else ''
+            type_txt = ' · '.join(data.type_ko(t) for t in types) if types else ''
+            dps = f'{r["dps"]}' if r.get('dps') else '—'
+            body.append(
+                f'<tr><td>{i}</td>'
+                f'<td><span class="ct-name">{sprite(counter_sprite(data, r), "", "counter-sprite", 34)}'
+                f'<span class="ct-body"><span><b>{esc(r["n"])}</b>{tag_html}{elite}</span>'
+                f'<span class="gsub">{esc(type_txt)}</span></span></span></td>'
+                f'<td>{esc(r["f"])} · {esc(r["c"])}'
+                f'<span class="gsub">{esc(r["fEn"])} · {esc(r["cEn"])}</span></td>'
+                f'<td>×{r["eff"]:g}</td><td>{dps}</td></tr>')
+        counter_table = ('<figure class="gtable-fig"><div class="gtable-wrap"><table class="gtable">'
+                         f'<caption>{esc(kr)} 추천 카운터 TOP {len(rows)} — 약점 배율·졸업 기술</caption>'
+                         '<thead><tr><th scope="col">순위</th><th scope="col">포켓몬</th>'
+                         '<th scope="col">졸업 기술 (노말 · 스페셜)</th>'
+                         '<th scope="col">배율</th><th scope="col">DPS</th></tr></thead>'
+                         f'<tbody>{"".join(body)}</tbody></table></div></figure>')
+    else:
+        counter_table = '<p>카운터 표를 아직 만들지 못했단다. 허브 레이드 탭에서 확인하렴.</p>'
+
+    # 포획 CP
+    if cp:
+        cp_block = (
+            '<div class="dex-cp-row">'
+            f'<div class="cp-card is-max"><span class="cp-label">100% · Lv.20 (기본)</span>'
+            f'<strong>{fmt_num(cp["l20_max"])}</strong></div>'
+            f'<div class="cp-card"><span class="cp-label">100% · Lv.25 (날씨 부스트)</span>'
+            f'<strong>{fmt_num(cp["l25_max"])}</strong></div>'
+            '</div>'
+            '<figure class="gtable-fig"><div class="gtable-wrap"><table class="gtable">'
+            f'<caption>{esc(kr)} 포획 CP — 최저와 100%</caption>'
+            '<thead><tr><th scope="col">포획 레벨</th><th scope="col">최저 CP</th>'
+            '<th scope="col">100% CP</th></tr></thead><tbody>'
+            f'<tr><td>Lv.20 (레이드 기본)</td><td>{fmt_num(cp["l20_min"])}'
+            f'<span class="gsub">개체값 {cp["iv_floor"]}/{cp["iv_floor"]}/{cp["iv_floor"]}</span></td>'
+            f'<td>{fmt_num(cp["l20_max"])}<span class="gsub">15/15/15</span></td></tr>'
+            f'<tr><td>Lv.25 (날씨 부스트)</td><td>{fmt_num(cp["l25_min"])}</td>'
+            f'<td>{fmt_num(cp["l25_max"])}</td></tr>'
+            '</tbody></table></div></figure>')
+        stats_txt = (f'공격 {cp["stats"][0]} · 방어 {cp["stats"][1]} · 체력 {cp["stats"][2]} '
+                     f'종족값으로 계산했단다.')
+    else:
+        cp_block = '<p>포획 CP 표를 만들 종족값을 찾지 못했단다.</p>'
+        stats_txt = ''
+
+    note_html = ''
+    if boss.get('note'):
+        note_html = f'<div class="boss-note">{esc(boss["note"])}</div>'
+    if boss.get('max'):
+        tips = [data.max_tips[t] for t in boss['types'] if t in data.max_tips]
+        tip = ' '.join(tips) if tips else ('맥스무브는 다이맥스 포켓몬의 타입을 따라간단다. '
+                                           '같은 타입 다이맥스를 3마리 준비해 보렴.')
+        note_html += (f'<div class="gtip"><strong>다이맥스(맥스배틀) 안내</strong>'
+                      f'<p>{esc(tip)}<br>이 페이지의 카운터 표는 일반 레이드 기준이니 맥스배틀에서는 참고만 하렴.</p></div>')
+
+    tools = tool_grid([
+        ('/#raids', '레이드 카운터 열기', f'{esc(kr)} 약점과 카운터를 허브에서 다시 보기'),
+        ('/#pokedex', '도감에서 종족값 보기', '체력·방어로 난이도 판단'),
+        ('/guide/raid-catch-party.html', '레이드 파티·포획 요령', '프리미어볼 더 받고 잡는 순서'),
+    ])
+
+    crumb = [('홈', SITE + '/'), ('레이드 보스 33종', SITE + '/raid/'), (kr, f'{SITE}/raid/{boss["id"]}.html')]
+    head = build_head(title, desc, keywords, f'{SITE}/raid/{boss["id"]}.html', crumb, build_date)
+    neighbors_html = ''.join(boss_chip(data, n, now) for n in neighbors)
+
+    return f'''<!DOCTYPE html>
+<html lang="ko">
+<head>
+{head}
+</head>
+<body>
+{site_header('/#raids', '← 레이드 카운터')}
+
+<main id="main" class="policy-main">
+  <nav class="policy-crumb" aria-label="위치">
+    <a href="/">홈</a><span aria-hidden="true">›</span><a href="/raid/">레이드 보스</a><span aria-hidden="true">›</span><span>{esc(kr)}</span>
+  </nav>
+
+  <article class="panel prose guide-article">
+<header class="guide-head"><p class="guide-eyebrow">RAID BOSS · {esc(boss["tier"])}</p><h1 class="guide-title" tabindex="-1">{esc(kr)} 약점과 추천 카운터</h1><p class="guide-kicker">{esc(boss["en"])} · {esc(boss["avail"])}</p><p class="guide-summary">{esc(summary)}</p><div class="guide-meta"><span>🏹 {esc(boss["tier"])}</span><span>{esc(PHASE_TEXT[phase])}</span><span>최종 확인 {build_date}</span></div></header>
+
+<div class="boss-head">
+  <div class="boss-thumb">{sprite(boss["dex"], kr + " 레이드 보스", "", 70)}</div>
+  <div>
+    <p class="boss-meta">{esc(boss["en"])} · {esc(boss["tier"])}<br>{esc(boss["avail"])}</p>
+    <div class="type-row">{''.join(type_chip(data, t) for t in boss["types"])}</div>
+  </div>
+</div>
+
+<div class="gkey"><p class="gkey-title">{esc(kr)} 한눈에 보기</p><ul>
+<li><strong>약점</strong> — {esc(weak_names)}{' (이중 약점 포함)' if any(w['mult'] > 2.5 for w in weak) else ''}</li>
+<li><strong>날씨 부스트</strong> — {esc(', '.join(w['ko'] for w in weathers) if weathers else '없음')}</li>
+<li><strong>포획 CP</strong> — {f'Lv.20 {fmt_num(cp["l20_min"])}~{fmt_num(cp["l20_max"])} · Lv.25 {fmt_num(cp["l25_min"])}~{fmt_num(cp["l25_max"])}' if cp else '도감 참고'}</li>
+</ul></div>
+
+<div class="guide-body">
+
+<section class="guide-sec" id="raid-weak">
+<h2>{esc(kr)} 약점 — {esc(weak_names)}</h2>
+<p>{weakness_sentence(data, boss, weak, resist)}</p>
+{weak_table}
+<h3>반대로 막히는 타입</h3>
+<div class="weak-row">{resist_chips}</div>
+<p>파티를 짤 때는 <strong>약점을 찌르면서 보스 기술은 반감하는 타입</strong>을 고르는 게 오래 살아남는 길이란다. 같은 약점만 6마리로 채우면 보스 차지 공격 한 번에 전부 녹을 수 있단다.</p>
+</section>
+
+<section class="guide-sec" id="raid-weather">
+<h2>날씨 부스트 — {esc(', '.join(w['ko'] for w in weathers) if weathers else '해당 없음')}</h2>
+<p>날씨가 맞으면 약점 기술 위력이 1.2배로 올라가서 같은 파티로도 클리어가 빨라진단다. 반대로 보스의 타입 기술도 같이 세지니, 보스가 강한 기술을 쏟아 내는 날씨라면 탱커를 한 마리 섞자꾸나.</p>
+<div class="weather-row">{weather_chips}</div>
+</section>
+
+<section class="guide-sec" id="raid-counters">
+<h2>{esc(kr)} 추천 카운터 TOP {len(rows) if rows else 6}</h2>
+<p>{counter_note(data, boss, rows, source)}</p>
+{counter_table}
+<p>파티는 <strong>메가(또는 원시) 1마리 + 딜러 5마리</strong>가 기본형이란다. 레이드 방에 이미 메가가 있으면 내 메가는 버프가 겹치지 않으니 그림자 딜러를 넣는 편이 낫단다.</p>
+</section>
+
+<section class="guide-sec" id="raid-cp">
+<h2>포획 CP — Lv.20 · Lv.25</h2>
+<p>{cp_paragraph(data, boss, cp)}</p>
+{cp_block}
+<p class="fineprint">{stats_txt} 메가·다이맥스 레이드라도 잡히는 건 기본 종이라, 기본 종의 종족값으로 계산한단다.</p></section>
+
+<section class="guide-sec" id="raid-tips">
+<h2>레이드 팁</h2>
+{note_html}
+<p>인원이 모자라면 <strong>파티 플레이</strong>로 파티 파워를 채우는 쪽이 빠르단다. 일반 공격을 정해진 횟수만큼 넣으면 다음 차지 공격이 2배가 되니, 일반 공격이 빠른 포켓몬이 유리하단다.</p>
+<p>몇 명이면 깰지 계산하고 싶으면 허브 레이드 탭의 <strong>인원별 클리어 계산</strong>을 쓰렴. 인원·레벨·날씨·프렌드 보너스를 넣으면 예상 클리어 시간이 나온단다.</p>
+</section>
+
+</div>
+
+{tools}
+
+<p class="fineprint guide-fineprint">기준일 {build_date} · 상성·수치는 게임 표기 기준이고 이벤트·업데이트로 달라질 수 있단다. 게임 화면의 값이 우선이란다. 약점·카운터는 사이트의 타입 상성표(data/types.js)와 레이드 카운터 데이터로 계산했고, 포획 CP는 게임 CP 공식으로 계산했단다.</p>
+
+{related_guides(data, related_guide_slugs(boss))}
+  </article>
+
+{policy_links(current='raids')}
+
+  <section class="related-guides" aria-labelledby="raid-neighbors">
+    <h2 id="raid-neighbors">같은 시기 레이드 보스</h2>
+    <p class="fineprint">같은 기간에 열리는 보스란다. 파티를 한 번에 짜 둘 때 같이 보렴.</p>
+    <div class="boss-grid">{neighbors_html}</div>
+    <a class="guide-hub-back" href="/raid/">레이드 보스 33종 전체 보기 →</a>
+  </section>
+</main>
+
+{site_footer()}
+</body>
+</html>
+'''
+
+
+# ────────────────────────────── 목록 페이지 ──────────────────────────────
+
+def build_index_page(data, now, build_date):
+    groups = {'now': [], 'soon': [], 'past': [], 'ref': []}
+    for b in data.bosses:
+        groups[phase_of(b, now)].append(b)
+
+    def group_block(key, title, lead):
+        items = groups[key]
+        if not items:
+            return ''
+        return (f'<section class="related-guides" aria-labelledby="raid-group-{key}">'
+                f'<h2 id="raid-group-{key}">{title} <span class="rel-no">{len(items)}</span></h2>'
+                f'<p class="fineprint">{lead}</p>'
+                f'<div class="boss-grid">{"".join(boss_chip(data, b, now) for b in items)}</div>'
+                f'</section>')
+
+    total = len(data.bosses)
+    title = f'레이드 보스 {total}종 약점·카운터·포획 CP 총정리 | {SITE_NAME}'
+    desc = (f'포켓몬고 레이드 보스 {total}종의 약점과 추천 카운터 TOP 6, 날씨 부스트, '
+            f'Lv.20·Lv.25 포획 CP를 보스별 한 장으로 정리했단다. 지금 열린 레이드부터 곧 시작하는 '
+            f'로테이션까지 목록에서 바로 고르렴.')
+    keywords = ('포켓몬고 레이드 보스, 레이드 보스 약점, 포켓몬고 카운터, 레이드 CP, '
+                '전설 레이드 보스 목록, 메가 레이드, 그림자 레이드, 다이맥스 맥스배틀')
+    url = SITE + '/raid/'
+    crumb = [('홈', SITE + '/'), ('레이드 보스 33종', url)]
+    head = build_head(title, desc, keywords, url, crumb, build_date)
+
+    item_list = {
+        '@context': 'https://schema.org',
+        '@type': 'ItemList',
+        'name': f'포켓몬고 레이드 보스 {total}종',
+        'itemListElement': [
+            {'@type': 'ListItem', 'position': i + 1, 'name': b['kr'], 'url': f'{SITE}/raid/{b["id"]}.html'}
+            for i, b in enumerate(data.bosses)
+        ],
+    }
+
+    return f'''<!DOCTYPE html>
+<html lang="ko">
+<head>
+{head}
+<script type="application/ld+json">
+{json.dumps(item_list, ensure_ascii=False, indent=1)}
+</script>
+</head>
+<body>
+{site_header('/#raids', '← 레이드 카운터')}
+
+<main id="main" class="policy-main">
+  <nav class="policy-crumb" aria-label="위치">
+    <a href="/">홈</a><span aria-hidden="true">›</span><span>레이드 보스 {total}종</span>
+  </nav>
+
+  <article class="panel prose guide-article">
+<header class="guide-head"><p class="guide-eyebrow">RAID BOSS INDEX</p><h1 class="guide-title" tabindex="-1">레이드 보스 {total}종 — 약점·카운터·포획 CP</h1><p class="guide-kicker">지금 열린 레이드부터 다음 로테이션까지</p><p class="guide-summary">보스마다 약점 배율·날씨 부스트·포획 CP·추천 카운터 TOP 6을 한 장에 정리했단다.
+목록에서 보스를 고르면 그 보스의 카운터와 졸업 기술까지 바로 나온단다.</p><div class="guide-meta"><span>🏹 {total}종</span><span>최종 확인 {build_date}</span></div></header>
+<div class="gkey"><p class="gkey-title">읽는 순서</p><ul>
+<li><strong>진행 중</strong> — 지금 체육관에서 만날 수 있는 보스란다.</li>
+<li><strong>곧 시작</strong> — 다음 로테이션 보스란다. 미리 카운터를 육성해 두면 좋단다.</li>
+<li><strong>지난·참고</strong> — 이미 끝났거나 일정이 확정되지 않은 보스도 카운터는 그대로 쓸 수 있단다.</li>
+</ul></div>
+<p>보스별 페이지에는 <strong>약점 배율(×1.6·×2.56)</strong>, 약점을 부스트하는 날씨, Lv.20·Lv.25 포획 CP, 추천 카운터 TOP 6의 졸업 기술과 DPS가 들어 있단다. 표만 훑어도 파티를 짤 수 있게 정리했단다.</p>
+  </article>
+
+{group_block('now', '지금 레이드', '지금 체육관에서 만나는 보스란다. 끝나는 시각이 빠른 순서로 놓았단다.')}
+{group_block('soon', '곧 시작', '시작이 빠른 순서란다. 카운터를 미리 준비해 두렴.')}
+{group_block('past', '지난 레이드', '이미 끝난 보스도 다음 재등장 때 카운터를 그대로 쓸 수 있단다.')}
+{group_block('ref', '참고 (일정 미확정)', '로테이션 정보가 확정되지 않은 보스란다.')}
+
+{policy_links()}
+</main>
+
+{site_footer()}
+</body>
+</html>
+'''
+
+
+# ────────────────────────────── 사이트맵 ──────────────────────────────
+
+def sitemap_block(loc, lastmod, changefreq, priority):
+    return ('  <url>\n'
+            f'    <loc>{loc}</loc>\n'
+            f'    <lastmod>{lastmod}</lastmod>\n'
+            f'    <changefreq>{changefreq}</changefreq>\n'
+            f'    <priority>{priority}</priority>\n'
+            '  </url>\n')
+
+
+def build_sitemap(data, build_date, existing_path):
+    """기존 항목(홈·친구추가·공략·정책)은 그대로 두고 레이드 항목만 새로 만든다."""
+    kept = []
+    if os.path.exists(existing_path):
+        src = open(existing_path, encoding='utf-8').read()
+        for m in re.finditer(r'<url>(.*?)</url>', src, re.S):
+            body = m.group(1)
+
+            def field(tag, default=''):
+                hit = re.search(rf'<{tag}>(.*?)</{tag}>', body, re.S)
+                return hit.group(1).strip() if hit else default
+
+            loc = field('loc')
+            if not loc or '/raid/' in loc:
+                continue
+            kept.append(sitemap_block(loc, field('lastmod'), field('changefreq', 'monthly'),
+                                      field('priority', '0.5')))
+
+    raid_blocks = [sitemap_block(SITE + '/raid/', build_date, 'daily', '0.9')]
+    for b in data.bosses:
+        raid_blocks.append(sitemap_block(f'{SITE}/raid/{b["id"]}.html', build_date, 'weekly', '0.7'))
+
+    total = len(kept) + len(raid_blocks)
+    header = (f'<?xml version="1.0" encoding="UTF-8"?>\n'
+              f'<!-- {SITE_NAME} (포켓몬고 허브) — {SITE}/\n'
+              f'     홈 1 + 친구추가 1 + 공략 12편 + 정책 3 + 레이드 {len(data.bosses) + 1} = 총 {total}개 URL.\n'
+              f'     레이드 항목은 tools/build_raid_pages.py 가 생성한다. -->\n'
+              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
+    return header + ''.join(kept) + ''.join(raid_blocks) + '</urlset>\n'
+
+
+# ────────────────────────────── 실행 ──────────────────────────────
+
+def neighbors_of(data, boss):
+    key = (boss.get('start'), boss.get('end'))
+    same = [b for b in data.bosses if (b.get('start'), b.get('end')) == key and b['id'] != boss['id']]
+    return same[:8] if same else [b for b in data.bosses if b['id'] != boss['id']][:6]
+
+
+# ────────────────────────────── 검사 ──────────────────────────────
+
+HREF_RE = re.compile(r'href="([^"]+)"')
+
+
+def local_target(href, page_name):
+    """페이지 안의 href 가 가리키는 저장소 안 경로. 외부·앵커 링크는 None."""
+    if href.startswith(('http://', 'https://', 'mailto:', 'data:', '#', 'tel:')):
+        return None
+    path = href.split('#')[0].split('?')[0]
+    if not path:
+        return None
+    if path.startswith('/'):
+        return os.path.join(ROOT, path.lstrip('/'))
+    return os.path.normpath(os.path.join(ROOT, 'raid', path))
+
+
+def check_note_consistency(data):
+    """보스 note 의 '○○가 1.6배' 같은 숫자가 타입 상성표 계산값과 맞는지 본다.
+
+    note 는 사람이 쓴 문장이고 약점 표는 data/types.js 계산이라, 둘이 어긋나면
+    한 페이지 안에서 서로 다른 말을 하게 된다.
+    """
+    problems = []
+    names = {t['ko']: t['id'] for t in data.types}
+    particles = ('이', '가', '은', '는', '도', '을', '를', '과', '와', '만', '의')
+
+    def lookup(word):
+        for _ in range(2):
+            if word in names:
+                return names[word]
+            if word and word[-1] in particles:
+                word = word[:-1]
+            else:
+                break
+        return names.get(word)
+
+    for boss in data.bosses:
+        note = (boss.get('note') or '').replace('\n', ' ')
+        if not note:
+            continue
+        weak = {r['type']: r['mult'] for r in data.weaknesses(boss['types'])}
+        for m in re.finditer(r'([가-힣]{1,6}(?:·[가-힣]{1,6})*)\s*(\d(?:\.\d+)?)배', note):
+            stated = float(m.group(2))
+            for token in m.group(1).split('·'):
+                tid = lookup(token)
+                if not tid:
+                    continue
+                actual = weak.get(tid)
+                if actual is None or abs(actual - stated) > 0.01:
+                    problems.append(
+                        f'{boss["id"]}: note 는 {token} ×{stated:g} 라는데 상성표로는 '
+                        + ('약점 아님' if actual is None else f'×{actual:g}'))
+    return problems
+
+
+def check_pages(pages, data, sitemap, build_date):
+    """생성한 페이지·사이트맵이 배포해도 되는 상태인지 검사한다. 문제 목록을 돌려준다."""
+    problems = []
+    titles, descs, canonicals = {}, {}, {}
+
+    problems += check_note_consistency(data)
+
+    for name, html_text in pages.items():
+        where = f'raid/{"index" if name == "index" else name}.html'
+
+        title_m = re.search(r'<title>(.*?)</title>', html_text)
+        desc_m = re.search(r'<meta name="description" content="(.*?)">', html_text)
+        can_m = re.search(r'<link rel="canonical" href="(.*?)">', html_text)
+        og_url = re.search(r'<meta property="og:url" content="(.*?)">', html_text)
+        if not title_m:
+            problems.append(f'{where}: <title> 없음')
+        if not desc_m:
+            problems.append(f'{where}: description 없음')
+        if not can_m:
+            problems.append(f'{where}: canonical 없음')
+
+        title = html.unescape(title_m.group(1)) if title_m else ''
+        desc = html.unescape(desc_m.group(1)) if desc_m else ''
+        if len(title) > 72:
+            problems.append(f'{where}: title {len(title)}자 (72자 이내 권장)')
+        if not 40 <= len(desc) <= 165:
+            problems.append(f'{where}: description {len(desc)}자 (40~165자 권장)')
+        titles.setdefault(title, []).append(where)
+        descs.setdefault(desc, []).append(where)
+
+        if can_m and og_url and can_m.group(1) != og_url.group(1):
+            problems.append(f'{where}: canonical 과 og:url 이 다르다')
+        if can_m:
+            canonicals.setdefault(can_m.group(1), []).append(where)
+
+        if html_text.count('<h1') != 1:
+            problems.append(f'{where}: h1 이 {html_text.count("<h1")}개')
+        if 'None' in re.sub(r'<script.*?</script>', '', html_text, flags=re.S):
+            problems.append(f'{where}: 본문에 None 문자열')
+
+        # JSON-LD 는 반드시 해석되는 JSON 이어야 한다
+        for i, block in enumerate(re.findall(r'<script type="application/ld\+json">(.*?)</script>', html_text, re.S)):
+            try:
+                json.loads(block)
+            except json.JSONDecodeError as exc:
+                problems.append(f'{where}: JSON-LD {i + 1}번 해석 실패 ({exc})')
+
+        # 내부 링크가 실제 파일을 가리키는지
+        for href in set(HREF_RE.findall(html_text)):
+            target = local_target(html.unescape(href), name)
+            if target is None:
+                continue
+            if not (os.path.isfile(target) or os.path.isdir(target)):
+                problems.append(f'{where}: 끊긴 링크 {href}')
+
+        # 이 페이지가 사이트맵에 있는지
+        url = can_m.group(1) if can_m else ''
+        if url and f'<loc>{url}</loc>' not in sitemap:
+            problems.append(f'{where}: 사이트맵에 {url} 없음')
+
+    for title, where in titles.items():
+        if len(where) > 1:
+            problems.append(f'중복 title: {title} ({where})')
+    for desc, where in descs.items():
+        if len(where) > 1:
+            problems.append(f'중복 description ({where})')
+    for url, where in canonicals.items():
+        if len(where) > 1:
+            problems.append(f'중복 canonical {url} ({where})')
+
+    # 사이트맵: XML 로 해석되고, 모든 loc 이 저장소 파일과 연결되는지
+    import xml.etree.ElementTree as ET
+    try:
+        root = ET.fromstring(sitemap)
+    except ET.ParseError as exc:
+        problems.append(f'sitemap.xml 해석 실패: {exc}')
+    else:
+        ns = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
+        locs = [e.text for e in root.iter(f'{ns}loc')]
+        if len(locs) != len(set(locs)):
+            problems.append('sitemap.xml: 중복 URL 있음')
+        for loc in locs:
+            if not loc.startswith(SITE + '/'):
+                problems.append(f'sitemap.xml: 사이트 밖 URL {loc}')
+                continue
+            rel = loc[len(SITE) + 1:]
+            path = os.path.join(ROOT, rel) if rel else ROOT
+            if rel == '' or rel.endswith('/'):
+                path = os.path.join(path, 'index.html')
+            if not os.path.isfile(path):
+                problems.append(f'sitemap.xml: 파일이 없는 URL {loc}')
+        if len(locs) != len(data.bosses) + 1 + len([l for l in locs if '/raid/' not in l]):
+            problems.append('sitemap.xml: 레이드 URL 이 33+1개가 아니다')
+
+    return problems
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description='레이드 보스 정적 페이지 생성')
+    ap.add_argument('--check', action='store_true', help='파일을 쓰지 않고 검사만 한다')
+    ap.add_argument('--date', default='', help='기준일 (YYYY-MM-DD, 기본: 오늘 KST)')
+    args = ap.parse_args(argv)
+
+    now = datetime.now(KST)
+    build_date = args.date or now.strftime('%Y-%m-%d')
+
+    data = Data()
+    pages = {b['id']: build_boss_page(data, b, now, build_date, neighbors_of(data, b))
+             for b in data.bosses}
+    pages['index'] = build_index_page(data, now, build_date)
+    sitemap = build_sitemap(data, build_date, os.path.join(ROOT, 'sitemap.xml'))
+
+    if args.check:
+        problems = check_pages(pages, data, sitemap, build_date)
+        print(f'[check] 보스 페이지 {len(pages) - 1}개 + 목록 1개 · 사이트맵 {sitemap.count("<url>")}개 URL')
+        if problems:
+            print(f'[check] 문제 {len(problems)}건')
+            for p in problems:
+                print('  -', p)
+            return 1
+        print('[check] 문제 없음')
+        return 0
+
+    outdir = os.path.join(ROOT, 'raid')
+    os.makedirs(outdir, exist_ok=True)
+    for name, content in pages.items():
+        path = os.path.join(outdir, 'index.html' if name == 'index' else f'{name}.html')
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(content)
+    with open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8') as f:
+        f.write(sitemap)
+
+    print(f'생성 완료: raid/*.html {len(pages)}개 · sitemap.xml {sitemap.count("<url>")} URL')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
