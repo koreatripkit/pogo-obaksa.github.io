@@ -24,6 +24,15 @@
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
   var pad = function (n) { return (n < 10 ? '0' : '') + n; };
   var num = function (n) { return Number(n || 0).toLocaleString('ko-KR'); };
+
+  /* 받침에 맞춰 조사를 고른다 — '레지드래고란다' / '마기라스이란다' */
+  function josa(word, withJong, withoutJong) {
+    var s = String(word || '');
+    if (!s) return withoutJong;
+    var c = s.charCodeAt(s.length - 1);
+    if (c < 0xAC00 || c > 0xD7A3) return withJong;
+    return (c - 0xAC00) % 28 ? withJong : withoutJong;
+  }
   var DAY = 86400000;
 
   /* ─────────────── 이미지 호스트 · 폴백 ───────────────
@@ -147,6 +156,8 @@
     lsSet(LS_KEY_SHINY, ids);
     var el = $('#dex-own-count');
     if (el) el.textContent = ids.length;
+    /* 도감에서 체크를 바꿀 때마다 맨 위 달성률도 같이 움직인다 */
+    renderShinyTrack();
   }
 
   function shinySet(id, on) {
@@ -522,6 +533,8 @@
       switchTab(tab);
       var anchor = card.getAttribute('data-hub-anchor');
       var el = anchor ? document.getElementById(anchor) : null;
+      /* 접혀 있는 패널(내 레이드 덱 진단)로 들어갈 때는 펼쳐서 보여 준다 */
+      if (el && el.tagName === 'DETAILS') el.open = true;
       if (el && el.scrollIntoView) {
         try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) { window.scrollTo(0, 0); }
       } else { window.scrollTo(0, 0); }
@@ -627,6 +640,8 @@
       (parse(ev.start) ? kstMD(parse(ev.start)) + ' ' + kstHM(parse(ev.start)) + ' ~ ' : '~ ') +
       kstMD(parse(ev.end)) + ' ' + kstHM(parse(ev.end)) + ' (KST)';
 
+    renderHeroMon(ev);
+
     var timer = $('#hero-timer');
     timer.textContent = formatRemain(best.boundary - now);
     timer.classList.toggle('is-urgent', urgent);
@@ -640,6 +655,34 @@
     }
 
     renderHeroNext(now, ev.id);
+  }
+
+  /* ─────────────── 히어로 배너 주인공 포켓몬 ───────────────
+     가장 가까운 일정의 주인공 포켓몬을 배너 오른쪽에 띄운다. PokeAPI Showdown 움직이는 GIF 를
+     먼저 쓰고 안 되면 공식 일러스트(정지)로 넘어간다. 같은 포켓몬일 때는 다시 그리지 않아서
+     GIF 가 매초 처음부터 재생되지 않는다. */
+  var HERO_MON_SHOWDOWN = 'https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/other/showdown/';
+  var heroMonDex = null;
+
+  function renderHeroMon(ev) {
+    var card = $('#hero-card'), box = $('#hero-mon');
+    if (!box) return;
+    var dex = ev && ev.pokemonId ? Number(ev.pokemonId) : 0;
+    if (dex === heroMonDex) return;
+    heroMonDex = dex;
+    if (card) card.classList.toggle('has-mon', !!dex);
+    if (!dex) {
+      box.hidden = true;
+      box.innerHTML = '';
+      return;
+    }
+    box.hidden = false;
+    box.innerHTML =
+      '<span class="hero-mon-glow"></span>' +
+      '<img class="hero-mon-img" src="' + HERO_MON_SHOWDOWN + dex + '.gif" alt="" width="160" height="160" ' +
+        'data-alt-src="' + ART_BASE + dex + '.png" ' +
+        'onerror="__spriteFallback(this)||(this.style.visibility=\'hidden\')">';
+    track('hero_mon_view', { event_id: ev.id, dex_id: dex });
   }
 
   /* ─────────────── 다음 일정 ───────────────
@@ -3340,6 +3383,185 @@
     });
   }
 
+  /* ─────────────── 내 이로치 도감 달성률 (도감 탭 맨 위) ───────────────
+     이미 있는 '내 이로치 체크'(pgoHub.myShiny.v1)를 data/pokedex.js 에서 이로치가 나온 종 수로
+     나눠 수집률을 보여 준다. 세대별 게이지는 기본으로 접혀 있어 도감 첫 화면을 가리지 않고,
+     넓은 화면에서만 펼친 채로 시작한다. */
+  var SHINY_GENS = [
+    { no: 1, ko: '관동', from: 1, to: 151 },
+    { no: 2, ko: '성도', from: 152, to: 251 },
+    { no: 3, ko: '호연', from: 252, to: 386 },
+    { no: 4, ko: '신오', from: 387, to: 493 },
+    { no: 5, ko: '하나', from: 494, to: 649 },
+    { no: 6, ko: '칼로스', from: 650, to: 721 },
+    { no: 7, ko: '알로라', from: 722, to: 809 },
+    { no: 8, ko: '가라르', from: 810, to: 905 },
+    { no: 9, ko: '팔데아', from: 906, to: 1025 }
+  ];
+  var shinyReleasedSet = null;
+
+  function shinyReleased() {
+    if (shinyReleasedSet) return shinyReleasedSet;
+    shinyReleasedSet = {};
+    DEX.forEach(function (p) { if (p.sh) shinyReleasedSet[p.id] = 1; });
+    return shinyReleasedSet;
+  }
+
+  function shinyTrackStats() {
+    var rel = shinyReleased();
+    var total = 0, owned = 0, extra = 0;
+    Object.keys(rel).forEach(function (id) {
+      total++;
+      if (myShiny[id]) owned++;
+    });
+    Object.keys(myShiny).forEach(function (id) { if (!rel[id]) extra++; });
+    var gens = SHINY_GENS.map(function (g) {
+      var t = 0, o = 0;
+      Object.keys(rel).forEach(function (id) {
+        var n = Number(id);
+        if (n < g.from || n > g.to) return;
+        t++;
+        if (myShiny[id]) o++;
+      });
+      return { no: g.no, ko: g.ko, total: t, owned: o };
+    });
+    return { total: total, owned: owned, extra: extra, gens: gens };
+  }
+
+  function shinyPctText(owned, total) {
+    if (!total) return '0%';
+    var pct = owned / total * 100;
+    if (pct > 0 && pct < 0.1) return '0.1%';
+    return String(Math.round(pct * 10) / 10) + '%';
+  }
+
+  function renderShinyTrack() {
+    var box = $('#shiny-track');
+    if (!box) return;
+    var s = shinyTrackStats();
+    var pct = s.total ? s.owned / s.total * 100 : 0;
+
+    var own = $('#st-owned'), tot = $('#st-total'), pctEl = $('#st-pct');
+    if (own) own.textContent = num(s.owned);
+    if (tot) tot.textContent = num(s.total);
+    if (pctEl) pctEl.textContent = shinyPctText(s.owned, s.total);
+
+    var fill = $('#st-fill');
+    if (fill) fill.style.width = Math.max(pct, s.owned ? 1.5 : 0).toFixed(1) + '%';
+    var track = $('#st-track');
+    if (track) track.setAttribute('aria-valuenow', String(Math.round(pct)));
+
+    var hint = $('#st-hint');
+    if (hint) {
+      hint.textContent = s.owned >= s.total && s.total
+        ? '이로치가 나온 종을 모두 채웠구나!'
+        : (s.total ? '이로치가 나온 ' + num(s.total) + '종 기준이란다' : '도감 데이터를 불러오는 중이란다');
+    }
+
+    var noted = $('#st-note');
+    if (noted) {
+      noted.hidden = !s.extra;
+      noted.textContent = s.extra ? '이로치가 아직 안 나온 종에 체크한 ' + s.extra + '종은 달성률에서 뺐단다.' : '';
+    }
+
+    var sum = $('#st-gens-sum');
+    if (sum) {
+      var done = s.gens.filter(function (g) { return g.total > 0 && g.owned >= g.total; }).length;
+      sum.textContent = '완료 ' + done + ' / ' + s.gens.length + '세대';
+    }
+
+    var list = $('#st-gen-list');
+    if (list) {
+      list.innerHTML = s.gens.map(function (g) {
+        var gp = g.total ? g.owned / g.total * 100 : 0;
+        var done = g.total > 0 && g.owned >= g.total;
+        return '<div class="st-gen' + (done ? ' is-done' : '') + '">' +
+          '<span class="st-gen-name"><b>' + g.no + '세대</b> ' + g.ko + '</span>' +
+          '<span class="st-gen-bar"><span style="width:' + Math.max(gp, g.owned ? 2 : 0).toFixed(1) + '%"></span></span>' +
+          '<span class="st-gen-num"><b>' + num(g.owned) + '</b>/' + num(g.total) + '</span>' +
+        '</div>';
+      }).join('');
+    }
+  }
+
+  function shinyBackupCode() {
+    var ids = Object.keys(myShiny).map(Number).filter(function (n) { return n > 0; })
+      .sort(function (a, b) { return a - b; });
+    return 'PGO-SHINY-1:' + ids.join(',');
+  }
+
+  /* 백업 코드에서 도감번호만 뽑는다 — 앞머리 표시가 없거나 [1,4,7] 처럼 붙여도 읽는다 */
+  function shinyParseCode(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return null;
+    var cut = s.indexOf(':');
+    var body = cut >= 0 ? s.slice(cut + 1) : s;
+    var ids = body.split(/[^0-9]+/).filter(Boolean).map(Number)
+      .filter(function (n) { return n > 0 && n <= 1100; });
+    return ids.length ? ids : null;
+  }
+
+  function initShinyTrack() {
+    var box = $('#shiny-track');
+    if (!box) return;
+    renderShinyTrack();
+
+    var wrap = $('#st-gens-wrap');
+    if (wrap) {
+      try { wrap.open = window.matchMedia('(min-width: 720px)').matches; }
+      catch (e) { wrap.open = false; }
+    }
+
+    var codeRow = $('#st-code-row'), codeInput = $('#st-code-input');
+    var codeBtn = $('#st-code-go'), codeX = $('#st-code-x'), note = $('#st-note');
+
+    function hideCode() {
+      if (codeRow) codeRow.hidden = true;
+      if (note) { note.hidden = true; note.textContent = ''; }
+    }
+
+    function showCode(code, msg, editable) {
+      if (!codeRow || !codeInput) return;
+      codeRow.hidden = false;
+      codeInput.value = code || '';
+      codeInput.readOnly = !editable;
+      if (note) { note.hidden = !msg; note.textContent = msg || ''; }
+      if (editable) { try { codeInput.focus(); codeInput.select(); } catch (e) { /* 포커스 실패는 무시 */ } }
+    }
+
+    var backup = $('#st-backup');
+    if (backup) backup.addEventListener('click', function () {
+      if (!shinyCount()) {
+        toast('아직 체크한 이로치가 없구나. 도감 상세에서 하나 체크하고 다시 눌러 보렴');
+        return;
+      }
+      var code = shinyBackupCode();
+      showCode(code, '백업 코드를 만들었단다. 다른 기기에서도 이 코드로 되살릴 수 있구나.', false);
+      copyPlainText(code, '백업 코드를 복사했단다', null, '복사가 막혔구나. 코드를 길게 눌러 직접 복사하렴');
+      track('shiny_backup', { count: shinyCount() });
+    });
+
+    var restore = $('#st-restore');
+    if (restore) restore.addEventListener('click', function () {
+      showCode('', '아래 칸에 백업 코드를 붙여넣고 «복원»을 누르렴. 지금 체크와 합쳐진단다.', true);
+    });
+
+    if (codeBtn) codeBtn.addEventListener('click', function () {
+      var ids = shinyParseCode(codeInput ? codeInput.value : '');
+      if (!ids) { toast('백업 코드를 알아보지 못했구나. 코드를 그대로 붙여넣어 보렴'); return; }
+      var add = 0;
+      ids.forEach(function (id) { if (!myShiny[id]) { myShiny[id] = 1; add++; } });
+      shinySave();
+      renderDex();
+      if (add) toast(add + '종을 더했단다');
+      else toast('이미 다 들어 있는 코드란다');
+      hideCode();
+      track('shiny_restore', { added: add, total: shinyCount() });
+    });
+
+    if (codeX) codeX.addEventListener('click', hideCode);
+  }
+
   /* ─────────────── 내 배틀 파티 3마리 약점 진단 ─────────────── */
   var partyState = { league: '1500', mons: [null, null, null], lists: [[], [], []], active: [-1, -1, -1] };
 
@@ -3607,6 +3829,478 @@
     renderPartyResult();
   }
 
+  /* ─────────────── 내 레이드 덱 6마리 빈틈 진단 ───────────────
+     주력 딜러 6마리를 넣으면 (1) 18타입 중 못 찌르는 타입, (2) 지금·곧 시작하는 보스 커버리지,
+     (3) 가장 큰 빈틈을 메울 딜러를 짚어 준다. 넣은 덱은 이 브라우저에만 저장한다. */
+  var LS_KEY_DECK = 'pgoHub.myRaidDeck.v1';
+  var DECK_MAX = 6;
+  var deckState = { mons: [], lists: [], active: -1 };
+  var deckQuickCache = null;
+
+  (function deckLoad() {
+    var arr = lsGet(LS_KEY_DECK, []);
+    if (Object.prototype.toString.call(arr) !== '[object Array]') return;
+    arr.forEach(function (m) {
+      if (deckState.mons.length >= DECK_MAX) return;
+      if (!m || !m.n || !m.t || !m.t.length) return;
+      deckState.mons.push({
+        n: String(m.n),
+        t: m.t.slice(0, 2),
+        id: Number(m.id) || dexIdOfName(m.n)
+      });
+    });
+  })();
+
+  function deckSave() { lsSet(LS_KEY_DECK, deckState.mons); }
+
+  /* 자주 쓰는 레이드 딜러 — 추천 카운터 데이터에 많이 나오는 순서 */
+  function deckQuickNames() {
+    if (deckQuickCache) return deckQuickCache;
+    var cnt = {};
+    Object.keys(RAID_TOP).forEach(function (k) {
+      (RAID_TOP[k] || []).forEach(function (c) { cnt[c.n] = (cnt[c.n] || 0) + 1; });
+    });
+    deckQuickCache = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; }).slice(0, 8);
+    return deckQuickCache;
+  }
+
+  function renderDeckSlots() {
+    var wrap = $('#deck-slots');
+    if (!wrap) return;
+    var html = '';
+    for (var i = 0; i < DECK_MAX; i++) {
+      var m = deckState.mons[i];
+      html += m
+        ? '<button class="deck-slot is-on" type="button" data-deck-clear="' + i + '" aria-label="' + m.n + ' 덱에서 빼기">' +
+            monSpriteHTML(m.id || m.n, 'deck-sprite', 40) +
+            '<span class="ds-name">' + m.n + '</span>' +
+            '<span class="ds-x" aria-hidden="true">✕</span>' +
+          '</button>'
+        : '<span class="deck-slot is-empty"><span class="ds-plus" aria-hidden="true">+</span>' +
+            '<span class="ds-name">' + (i + 1) + '번</span></span>';
+    }
+    wrap.innerHTML = html;
+
+    var n = deckState.mons.length;
+    var cnt = $('#deck-n');
+    if (cnt) cnt.textContent = n;
+    var left = $('#deck-left');
+    if (left) {
+      left.textContent = n >= DECK_MAX
+        ? '· 가득 찼단다. 하나를 누르면 뺄 수 있구나'
+        : '· ' + (DECK_MAX - n) + '자리 남았단다';
+    }
+  }
+
+  function renderDeckQuick() {
+    var wrap = $('#deck-quick');
+    if (!wrap) return;
+    wrap.innerHTML = '<span class="dk-quick-label">자주 쓰는 딜러</span>' + deckQuickNames().map(function (n) {
+      var id = dexIdOfName(n);
+      return '<button class="dk-quick" type="button" data-deck-quick="' + n + '">' +
+        (id ? monSpriteHTML(id, 'dk-quick-sprite', 24) : '') + '<span>' + n + '</span></button>';
+    }).join('');
+  }
+
+  function deckSuggest(raw) {
+    var sug = $('#deck-sug');
+    if (!sug) return;
+    var q = String(raw || '').trim();
+    if (!q) { sug.hidden = true; sug.innerHTML = ''; deckState.lists = []; deckState.active = -1; return; }
+    deckState.lists = dexSearch(q, 8);
+    deckState.active = 0;
+    if (!deckState.lists.length) {
+      sug.innerHTML = '<li class="iv-sug-empty">검색 결과가 없구나. 이름·초성·도감번호로 다시 찾아보렴.</li>';
+      sug.hidden = false;
+      return;
+    }
+    sug.innerHTML = deckState.lists.map(function (p, idx) {
+      return '<li><button class="iv-sug' + (idx === 0 ? ' is-active' : '') + '" type="button" data-deck-dex="' + p.id + '">' +
+        monSpriteHTML(p.id, 'iv-sug-sprite', 32) +
+        '<span class="iv-sug-no">' + dexNo(p.id) + '</span>' +
+        '<span class="iv-sug-name">' + p.n + '</span>' +
+        '<span class="iv-sug-types">' + p.t.map(function (t) { return PGO.typeKo(t); }).join('·') + '</span>' +
+      '</button></li>';
+    }).join('');
+    sug.hidden = false;
+  }
+
+  function deckAdd(mon) {
+    if (!mon || !mon.n || !mon.t || !mon.t.length) return false;
+    if (deckState.mons.length >= DECK_MAX) { toast('6마리가 이미 가득 찼단다. 하나를 눌러 빼고 넣으렴'); return false; }
+    if (deckState.mons.some(function (m) { return m.n === mon.n; })) { toast('이미 덱에 들어 있는 포켓몬이란다'); return false; }
+    deckState.mons.push(mon);
+    deckSave();
+    renderDeckSlots();
+    renderDeckResult();
+    track('raid_deck_add', { pokemon: mon.n, dex_id: mon.id || 0, size: deckState.mons.length });
+    return true;
+  }
+
+  function deckRemove(i) {
+    if (i < 0 || i >= deckState.mons.length) return;
+    var out = deckState.mons.splice(i, 1)[0];
+    deckSave();
+    renderDeckSlots();
+    renderDeckResult();
+    track('raid_deck_remove', { pokemon: out && out.n ? out.n : '', size: deckState.mons.length });
+  }
+
+  function deckPick(id) {
+    var p = DEX.filter(function (x) { return x.id === Number(id); })[0];
+    if (!p) return;
+    if (!deckAdd({ n: p.n, t: p.t.slice(0, 2), id: p.id })) return;
+    var q = $('#deck-q');
+    if (q) q.value = '';
+    var sug = $('#deck-sug');
+    if (sug) { sug.hidden = true; sug.innerHTML = ''; }
+    deckState.lists = [];
+    deckState.active = -1;
+  }
+
+  /* 메가·그림자 표기처럼 도감에 이름이 없는 딜러는 추천 카운터 데이터의 타입을 그대로 쓴다 */
+  function deckAddByName(name) {
+    var p = DEX.filter(function (x) { return x.n === name; })[0];
+    if (p) return deckAdd({ n: p.n, t: p.t.slice(0, 2), id: p.id });
+    var found = null;
+    Object.keys(RAID_TOP).some(function (k) {
+      return (RAID_TOP[k] || []).some(function (c) { if (c.n === name) { found = c; return true; } return false; });
+    });
+    if (!found) return false;
+    return deckAdd({ n: name, t: (found.t || []).slice(0, 2), id: dexIdOfName(name) });
+  }
+
+  /* 18타입 커버리지 — 내 덱 각자의 자속 타입으로 1.6배 이상 찌를 수 있는가 */
+  function deckCoverage() {
+    var cov = {};
+    PGO.TYPES.forEach(function (t) { cov[t.id] = { id: t.id, ko: t.ko, who: [] }; });
+    deckState.mons.forEach(function (m) {
+      (m.t || []).forEach(function (at) {
+        PGO.TYPES.forEach(function (dt) {
+          if (PGO.single(at, dt.id) > 1.001 && cov[dt.id].who.indexOf(m.n) < 0) cov[dt.id].who.push(m.n);
+        });
+      });
+    });
+    return cov;
+  }
+
+  function deckBossRows() {
+    var rows = [];
+    BOSSES.forEach(function (b) {
+      if (b.max) return;                       /* 맥스배틀은 일반 레이드와 계산이 다르다 */
+      var ph = bossPhase(b);
+      if (ph !== 'now' && ph !== 'soon') return;
+      var best = 0, mon = '', at = '';
+      deckState.mons.forEach(function (m) {
+        (m.t || []).forEach(function (t) {
+          var v = PGO.multi(t, b.types);
+          if (v > best) { best = v; mon = m.n; at = t; }
+        });
+      });
+      rows.push({ boss: b, phase: ph, best: best, mon: mon, type: at });
+    });
+    rows.sort(function (a, b) { return a.best - b.best || (a.phase === 'now' ? -1 : 1); });
+    return rows;
+  }
+
+  function deckHaveNames() {
+    var have = {};
+    deckState.mons.forEach(function (m) { have[m.n] = 1; });
+    return have;
+  }
+
+  /* 보스 하나에 넣을 만한 딜러 추천 — 이미 넣은 포켓몬은 뺀다 */
+  function deckRecsForBoss(boss, limit) {
+    var out = [], have = deckHaveNames();
+    (RAID_TOP[boss.id] || []).forEach(function (c) {
+      if (out.length >= limit || have[c.n]) return;
+      var eff = Number(c.eff || 0);
+      if (eff < 1.5) return;
+      out.push({ n: c.n, id: dexIdOfName(c.n), eff: eff, moves: c.f + ' / ' + c.c });
+    });
+    if (out.length < limit) {
+      computeCounters(boss, limit + 4).forEach(function (x) {
+        if (out.length >= limit) return;
+        var nm = x.c.kr || x.c.en;
+        if (have[nm] || out.some(function (o) { return o.n === nm; })) return;
+        out.push({ n: nm, id: dexIdOfName(nm), eff: x.eff, moves: '' });
+      });
+    }
+    return out;
+  }
+
+  /* 못 찌르는 타입 하나를 메울 딜러 — 추천 카운터에 많이 나오고 배율이 센 순서 */
+  function deckRecsForType(typeId, limit) {
+    var pool = {}, have = deckHaveNames();
+    Object.keys(RAID_TOP).forEach(function (k) {
+      (RAID_TOP[k] || []).forEach(function (c) {
+        var eff = 0;
+        (c.t || []).forEach(function (at) { var v = PGO.single(at, typeId); if (v > eff) eff = v; });
+        if (eff < 1.5 || have[c.n]) return;
+        var cur = pool[c.n];
+        if (!cur || Number(c.score || 0) > cur.score) {
+          pool[c.n] = { n: c.n, id: dexIdOfName(c.n), eff: eff, score: Number(c.score || 0), moves: '' };
+        }
+      });
+    });
+    return Object.keys(pool).map(function (k) { return pool[k]; })
+      .sort(function (a, b) { return b.eff - a.eff || b.score - a.score; })
+      .slice(0, limit);
+  }
+
+  function deckRecRowHTML(r) {
+    return '<div class="dk-rec-row">' +
+      monSpriteHTML(r.id || r.n, 'dk-rec-sprite', 36) +
+      '<span class="dk-rec-body"><b>' + r.n + '</b>' +
+        (r.moves ? '<small>' + r.moves + '</small>' : '') + '</span>' +
+      '<span class="dk-rec-eff">×' + multText(r.eff) + '</span>' +
+    '</div>';
+  }
+
+  function renderDeckResult() {
+    var box = $('#deck-result');
+    if (!box) return;
+    var mons = deckState.mons;
+    if (!mons.length) {
+      box.innerHTML = '<p class="iv-empty">주력 딜러를 한 마리만 넣어도 바로 진단해 준단다.<br>6마리를 채우면 지금 열린 보스까지 맞춰 볼 수 있구나.</p>';
+      return;
+    }
+
+    var cov = deckCoverage();
+    var uncovered = PGO.TYPES.filter(function (t) { return !cov[t.id].who.length; });
+    var thin = PGO.TYPES.filter(function (t) { return cov[t.id].who.length === 1; });
+    var rows = deckBossRows();
+    var gaps = rows.filter(function (r) { return r.best < 1.5; });
+    var covered = rows.length - gaps.length;
+
+    var summary = '내 덱 ' + mons.length + '마리로 18타입 중 <b>' + (18 - uncovered.length) + '개</b>를 1.6배로 찌를 수 있단다'
+      + (uncovered.length ? ', <b>' + uncovered.length + '개</b>는 아직 비어 있구나.' : '. 18개를 다 찌른단다.')
+      + (rows.length ? '<br>지금·곧 시작하는 보스 <b>' + rows.length + '종</b> 가운데 <b>' + covered + '종</b>은 1.6배 이상으로 노릴 수 있구나.' : '');
+
+    var unHTML = uncovered.length
+      ? uncovered.map(function (t) { return typeChipHTML(t.id); }).join('')
+      : '<span class="party-none">18개 타입을 모두 1.6배로 찌를 수 있단다.</span>';
+
+    var thinHTML = thin.length
+      ? thin.map(function (t) {
+          return '<span class="dk-chip is-thin">' + typeChipHTML(t.id) + '<small>' + cov[t.id].who[0] + '</small></span>';
+        }).join('')
+      : '<span class="party-none">한 마리에만 맡긴 타입은 없단다.</span>';
+
+    var gapHTML = gaps.length
+      ? gaps.slice(0, 4).map(function (r) {
+          var need = PGO.weaknesses(r.boss.types).slice(0, 3)
+            .map(function (w) { return typeChipHTML(w.type); }).join('');
+          return '<div class="dk-boss">' +
+            '<span class="dk-boss-main">' + monSpriteHTML(r.boss.dex, 'dk-boss-sprite', 32) +
+              '<span class="dk-boss-name">' + r.boss.kr + '<small>' + (r.phase === 'now' ? '지금' : '곧 시작') + ' · ' + r.boss.tier + '</small></span>' +
+            '</span>' +
+            '<span class="dk-boss-need">' + need + '</span>' +
+            '<span class="dk-boss-eff is-gap">최고 ×' + multText(r.best) + '</span>' +
+          '</div>';
+        }).join('')
+      : '<p class="party-none">지금 열린 보스는 모두 1.6배 이상으로 찌를 수 있단다.</p>';
+
+    var recHTML = '';
+    if (gaps.length) {
+      var worst = gaps[0];
+      var weaks = PGO.weaknesses(worst.boss.types);
+      var recs = deckRecsForBoss(worst.boss, 2);
+      recHTML = '<div class="dk-rec">' +
+        '<p class="dk-rec-lead">가장 큰 빈틈은 <b>' + worst.boss.kr + '</b>' + josa(worst.boss.kr, '이란다', '란다') + '. ' +
+          (weaks.length ? '이 보스는 <b>' + weaks.slice(0, 2).map(function (w) { return w.ko; }).join('·') + '</b>이 약점인데, 내 덱에는 그 타입이 ' +
+            (worst.best > 1.001 ? '1.6배까지 못 간단다.' : '아예 없구나.') : '') +
+        '</p>' +
+        (recs.length
+          ? '<div class="dk-rec-list">' + recs.map(deckRecRowHTML).join('') + '</div>'
+          : '<p class="party-none">이 보스에 맞는 추천 딜러 자료가 아직 없단다.</p>') +
+      '</div>';
+    } else if (uncovered.length) {
+      var miss = uncovered[0];
+      var typeRecs = deckRecsForType(miss.id, 2);
+      recHTML = '<div class="dk-rec">' +
+        '<p class="dk-rec-lead">가장 큰 빈틈은 <b>' + miss.ko + '</b> 타입' + josa(miss.ko, '이란다', '란다') + '. ' +
+          miss.ko + ' 타입을 1.6배로 찌르는 딜러가 아직 없구나.</p>' +
+        (typeRecs.length
+          ? '<div class="dk-rec-list">' + typeRecs.map(deckRecRowHTML).join('') + '</div>'
+          : '') +
+      '</div>';
+    } else {
+      recHTML = '<div class="dk-rec"><p class="dk-rec-lead">지금 덱으로 18타입과 이번 주 보스를 모두 덮었단다. ' +
+        (mons.length < DECK_MAX ? '남은 ' + (DECK_MAX - mons.length) + '자리에 딜량이 센 딜러를 채워 두면 안정적이구나.' : '이대로 가도 좋겠구나.') + '</p></div>';
+    }
+
+    box.innerHTML = '<p class="party-summary">' + summary + '</p>' +
+      '<div class="party-block"><h4 class="party-h">못 찌르는 타입 (' + uncovered.length + '개)</h4><div class="party-chips">' + unHTML + '</div></div>' +
+      '<div class="party-block"><h4 class="party-h">한 마리만 맡은 타입 (' + thin.length + '개)</h4><div class="party-chips">' + thinHTML + '</div></div>' +
+      '<div class="party-block"><h4 class="party-h">이번 주 보스 빈틈 (' + gaps.length + '종)</h4><div class="dk-boss-list">' + gapHTML + '</div></div>' +
+      recHTML;
+  }
+
+  function initDeck() {
+    var panel = $('#deck-panel');
+    if (!panel) return;
+    renderDeckSlots();
+    renderDeckQuick();
+    renderDeckResult();
+
+    var go = panel.querySelector('.deck-sum-go');
+    function syncSum() { if (go) go.textContent = panel.open ? '접기' : '펼치기'; }
+    panel.addEventListener('toggle', syncSum);
+    syncSum();
+
+    var slots = $('#deck-slots');
+    if (slots) slots.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-deck-clear]');
+      if (btn) deckRemove(Number(btn.getAttribute('data-deck-clear')));
+    });
+
+    var quick = $('#deck-quick');
+    if (quick) quick.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-deck-quick]');
+      if (b) deckAddByName(b.getAttribute('data-deck-quick'));
+    });
+
+    var q = $('#deck-q'), sug = $('#deck-sug');
+    if (!q || !sug) return;
+
+    function hideSug() {
+      sug.hidden = true;
+      sug.innerHTML = '';
+      deckState.lists = [];
+      deckState.active = -1;
+    }
+
+    q.addEventListener('input', function () { deckSuggest(q.value); });
+    q.addEventListener('keydown', function (e) {
+      var list = deckState.lists || [];
+      if (e.key === 'Enter') {
+        if (!list.length) return;
+        e.preventDefault();
+        deckPick((list[deckState.active >= 0 ? deckState.active : 0] || list[0]).id);
+      } else if (e.key === 'Escape') {
+        hideSug();
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        if (!list.length) return;
+        e.preventDefault();
+        var n = list.length;
+        deckState.active = ((deckState.active + (e.key === 'ArrowDown' ? 1 : -1)) + n) % n;
+        $$('#deck-sug .iv-sug').forEach(function (b, idx) {
+          b.classList.toggle('is-active', idx === deckState.active);
+        });
+      }
+    });
+
+    sug.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-deck-dex]');
+      if (b) deckPick(Number(b.getAttribute('data-deck-dex')));
+    });
+
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.deck-search')) hideSug();
+    });
+  }
+
+  /* ─────────────── 커뮤데이 · 스포트라이트 1시간 파밍 계산기 ───────────────
+     별의조각(모래 ×1.5) · 이벤트 배수 · 파인열매(사탕 ×2) · 메가진화(같은 타입 사탕 +1~2, XL 확률 ↑)를
+     한 시간 포획량에 곱해 모래·사탕·XL사탕 기대값을 보여 준다. 수치는 게임 공개 자료 기준이다. */
+  var FARM_TARGET = {
+    wild:   { ko: '야생 일반', dust: 100, candy: 3,  xlFloor: 0 },
+    stage2: { ko: '야생 2차 진화', dust: 300, candy: 5,  xlFloor: 1 },
+    stage3: { ko: '야생 최종 진화', dust: 500, candy: 10, xlFloor: 2 }
+  };
+  var FARM_MEGA = {
+    0: { candy: 0, xl: 1 },
+    1: { candy: 1, xl: 1 },
+    2: { candy: 1, xl: 1.1 },
+    3: { candy: 2, xl: 1.25 }
+  };
+  var farmState = { dustMult: 1, candyMult: 1, star: false, mega: 0, pinap: false, catches: 100, target: 'wild', xlBase: 0.6 };
+
+  function farmCalc(st) {
+    var tg = FARM_TARGET[st.target] || FARM_TARGET.wild;
+    var mega = FARM_MEGA[st.mega] || FARM_MEGA[0];
+    var dustPer = tg.dust * st.dustMult * (st.star ? 1.5 : 1);
+    var candyPer = tg.candy * (st.pinap ? 2 : 1) * st.candyMult + mega.candy;
+    var xlPer = st.xlBase * mega.xl + tg.xlFloor;
+    var n = st.catches;
+    return {
+      dustPer: dustPer, candyPer: candyPer, xlPer: xlPer,
+      dust: Math.round(dustPer * n),
+      candy: Math.round(candyPer * n),
+      xl: Math.round(xlPer * n)
+    };
+  }
+
+  function updateFarm() {
+    var panel = $('#farm-panel');
+    if (!panel) return;
+    var r = farmCalc(farmState);
+
+    var d = $('#farm-dust'), c = $('#farm-candy'), x = $('#farm-xl');
+    if (d) { d.textContent = num(r.dust); d.classList.toggle('is-zero', !r.dust); }
+    if (c) { c.textContent = num(r.candy); c.classList.toggle('is-zero', !r.candy); }
+    if (x) { x.textContent = num(r.xl); x.classList.toggle('is-zero', !r.xl); }
+
+    var cv = $('#farm-catch-val');
+    if (cv) cv.textContent = farmState.catches;
+
+    var sum = $('#farm-summary');
+    if (sum) {
+      var per = '1마리당 별의모래 <b>' + num(Math.round(r.dustPer)) + '</b> · 사탕 <b>' +
+        (Math.round(r.candyPer * 10) / 10) + '</b> · XL <b>' + (Math.round(r.xlPer * 100) / 100) + '</b>개꼴이란다.';
+      var tip = '';
+      if (!farmState.pinap) tip = '파인열매를 쓰면 일반 사탕이 2배가 된단다.';
+      else if (!farmState.mega) tip = '같은 타입 메가진화를 켜 두면 사탕이 더 붙는단다.';
+      else if (!farmState.star) tip = '별의조각은 별의모래에만 ×1.5로 붙는단다.';
+      else tip = '별의조각은 30분이니 1시간이면 두 번 켜야 한단다.';
+      sum.innerHTML = per + '<br><span class="farm-tip">' + tip + '</span>';
+    }
+  }
+
+  function initFarm() {
+    var panel = $('#farm-panel');
+    if (!panel) return;
+    updateFarm();
+
+    var bonus = $('#farm-bonus');
+    if (bonus) bonus.addEventListener('change', function () {
+      var v = String(bonus.value).split('|');
+      farmState.dustMult = Number(v[0]) || 1;
+      farmState.candyMult = Number(v[1]) || 1;
+      updateFarm();
+      track('farm_bonus', { bonus: bonus.value });
+    });
+
+    function segGroup(sel, attr, apply) {
+      var el = $(sel);
+      if (!el) return;
+      el.addEventListener('click', function (e) {
+        var b = e.target.closest('.seg');
+        if (!b) return;
+        $$('.seg', el).forEach(function (x) { x.classList.remove('is-active'); });
+        b.classList.add('is-active');
+        apply(Number(b.getAttribute(attr)) || 0);
+        updateFarm();
+      });
+    }
+    segGroup('#farm-star', 'data-star', function (v) { farmState.star = !!v; });
+    segGroup('#farm-mega', 'data-mega', function (v) { farmState.mega = v; });
+    segGroup('#farm-pinap', 'data-pinap', function (v) { farmState.pinap = !!v; });
+
+    var range = $('#farm-catch');
+    if (range) range.addEventListener('input', function () {
+      farmState.catches = Number(range.value) || 0;
+      updateFarm();
+    });
+
+    var tg = $('#farm-target');
+    if (tg) tg.addEventListener('change', function () { farmState.target = tg.value; updateFarm(); });
+
+    var lv = $('#farm-level');
+    if (lv) lv.addEventListener('change', function () { farmState.xlBase = Number(lv.value) || 0; updateFarm(); });
+  }
+
   /* ─────────────── 레이드 인원별 클리어 계산 ───────────────
      data/raid-counters.js 의 DPS 는 40레벨·개체값 15·보스 방어 CPM 0.79 기준 사이클 DPS 라서
      트레이너 레벨은 CPM 비율로, 그림자 레이드의 방어 CPM 0.82 는 배율로 보정한다.
@@ -3768,6 +4462,9 @@
     initIV();
     initTier();
     initParty();
+    initShinyTrack();
+    initDeck();
+    initFarm();
     initDex();
     initSearchGen();
     initEventPresets();
@@ -3896,6 +4593,13 @@
       resolve: resolveEventPreset
     },
     party: { state: partyState, pick: partyPick, clear: partyClear, analyze: partyAnalyze, result: renderPartyResult },
+    shinyTrack: { stats: shinyTrackStats, render: renderShinyTrack, code: shinyBackupCode, parse: shinyParseCode, gens: SHINY_GENS },
+    deck: {
+      state: deckState, add: deckAdd, addByName: deckAddByName, remove: deckRemove, pick: deckPick,
+      coverage: deckCoverage, bosses: deckBossRows, recs: deckRecsForBoss, result: renderDeckResult,
+      save: deckSave, quick: deckQuickNames
+    },
+    farm: { state: farmState, calc: farmCalc, update: updateFarm },
     raidCount: { state: rcState, compute: rcCompute, render: renderRaidCount },
     rev: { state: revState, reach: revReach, need: revNeed, update: updateRev, pick: revPick },
     myShiny: { owned: shinyOwned, set: shinySet, count: shinyCount },

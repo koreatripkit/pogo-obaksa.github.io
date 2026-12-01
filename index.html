@@ -41,7 +41,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23f5f7ff' stroke='%230b1020' stroke-width='8'/%3E%3Cpath d='M6 50h88' stroke='%230b1020' stroke-width='8'/%3E%3Ccircle cx='50' cy='50' r='14' fill='%230b1020'/%3E%3Ccircle cx='50' cy='50' r='6' fill='%23f5f7ff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-<link rel="stylesheet" href="styles.css?v=20261201r1">
+<link rel="stylesheet" href="styles.css?v=20261201r4">
 </head>
 <body>
 
@@ -143,11 +143,15 @@
 
     <div class="hero" id="hero-card" aria-live="polite">
       <div class="hero-main">
-        <div class="hero-label" id="hero-label">지금 가장 가까운 일정</div>
-        <h2 class="hero-title" id="hero-title">일정을 불러오는 중…</h2>
-        <div class="hero-timer" id="hero-timer">--:--:--</div>
-        <div class="hero-sub" id="hero-sub"></div>
-        <div class="hero-bar"><span id="hero-progress"></span></div>
+        <div class="hero-copy">
+          <div class="hero-label" id="hero-label">지금 가장 가까운 일정</div>
+          <h2 class="hero-title" id="hero-title">일정을 불러오는 중…</h2>
+          <div class="hero-timer" id="hero-timer">--:--:--</div>
+          <div class="hero-sub" id="hero-sub"></div>
+          <div class="hero-bar"><span id="hero-progress"></span></div>
+        </div>
+        <!-- 가장 가까운 일정의 주인공 포켓몬 — app.js 의 renderHeroMon 이 채운다 -->
+        <div class="hero-mon" id="hero-mon" aria-hidden="true" hidden></div>
       </div>
       <aside class="hero-side" aria-label="다음 일정">
         <h3 class="hero-side-title">다음 3개 일정</h3>
@@ -260,6 +264,18 @@
           <span class="hq-title">파티 3마리 약점 진단</span>
           <span class="hq-desc">내 파티가 어떤 타입에 약한지 한글로 정리</span>
           <span class="hq-go">진단해 보기 <span aria-hidden="true">→</span></span>
+        </button>
+        <button class="hub-quick-card" type="button" data-hub-goto="raids" data-hub-anchor="deck-panel" data-hub-card="raid-deck">
+          <span class="hq-emoji" aria-hidden="true"><svg class="ui-ico"><use href="#ico-shield"></use></svg></span>
+          <span class="hq-title">내 레이드 덱 6마리 진단</span>
+          <span class="hq-desc">내 주력 딜러가 못 찌르는 타입과 이번 주 보스 빈틈</span>
+          <span class="hq-go">진단해 보기 <span aria-hidden="true">→</span></span>
+        </button>
+        <button class="hub-quick-card" type="button" data-hub-goto="powerup" data-hub-anchor="farm-panel" data-hub-card="farming">
+          <span class="hq-emoji" aria-hidden="true"><svg class="ui-ico"><use href="#ico-sparkle"></use></svg></span>
+          <span class="hq-title">1시간 파밍 계산기</span>
+          <span class="hq-desc">커뮤데이·스포트라이트에 모래·사탕·XL이 얼마나 쌓일까</span>
+          <span class="hq-go">계산해 보기 <span aria-hidden="true">→</span></span>
         </button>
         <button class="hub-quick-card" type="button" data-hub-goto="guide" data-hub-card="guide">
           <span class="hq-emoji" aria-hidden="true"><svg class="ui-ico"><use href="#ico-compass"></use></svg></span>
@@ -378,6 +394,42 @@
     <!-- 제휴 배너 자리 2 — app.js 의 ENABLE_AFFILIATE_BANNERS 가 true 일 때만 채워진다 -->
     <div class="promo-slot" id="promo-raids-bottom" data-promo-slot="raids-bottom"></div>
 
+    <!-- 내 레이드 덱 6마리 빈틈 진단 — 접힌 채로 두어 카운터 탭 첫 화면을 가리지 않는다 -->
+    <details class="panel deck-panel" id="deck-panel">
+      <summary class="deck-sum">
+        <span class="deck-sum-ico" aria-hidden="true"><svg class="ui-ico"><use href="#ico-shield"></use></svg></span>
+        <span class="deck-sum-text">
+          <b>내 레이드 덱 6마리 빈틈 진단</b>
+          <span>주력 딜러를 넣으면 못 찌르는 타입과 이번 주 보스 빈틈을 짚어 준단다</span>
+        </span>
+        <span class="deck-sum-go" aria-hidden="true">펼치기</span>
+      </summary>
+
+      <div class="deck-body">
+        <p class="deck-count"><b id="deck-n">0</b> / 6 마리 <span id="deck-left">· 6자리 남았단다</span></p>
+        <div class="deck-slots" id="deck-slots"></div>
+
+        <div class="iv-search deck-search">
+          <label class="iv-search-box" for="deck-q">
+            <span class="iv-search-icon" aria-hidden="true"><svg class="ui-ico"><use href="#ico-search"></use></svg></span>
+            <input type="search" id="deck-q" class="iv-input" autocomplete="off" spellcheck="false"
+                   placeholder="주력 딜러 이름 · 초성 · 도감번호 (예: 마기라스, 248)" aria-label="레이드 덱에 넣을 포켓몬 검색">
+          </label>
+          <ul class="iv-suggest" id="deck-sug" hidden></ul>
+        </div>
+
+        <div class="deck-quick" id="deck-quick" role="group" aria-label="자주 쓰는 레이드 딜러"></div>
+
+        <div class="deck-result" id="deck-result" aria-live="polite"></div>
+
+        <p class="fineprint">
+          공격 커버리지는 각 포켓몬의 <strong>자속(자기 타입) 기술</strong> 기준이라 서브 기술은 넣지 않았단다.
+          지금·곧 시작하는 보스만 계산하고, 맥스배틀은 계산 방식이 달라서 뺐단다.
+          넣은 6마리는 이 브라우저에만 저장되고 서버로 보내지 않는다.
+        </p>
+      </div>
+    </details>
+
     <article class="panel">
       <h3 class="panel-title"><svg class="ui-ico sec-ico" aria-hidden="true"><use href="#ico-chart"></use></svg> 타입 상성 계산기</h3>
       <p class="panel-desc">방어 타입을 1~2개 고르면 18개 타입의 배율을 한 번에 계산해 준단다.<br>복합 타입은 두 배율을 곱해서 2.56배(이중 약점)까지 나온단다.</p>
@@ -397,6 +449,40 @@
 
   <!-- ══════════════════ 탭 3 : 도감 ══════════════════ -->
   <section class="tab-panel" id="tab-pokedex" role="tabpanel" aria-labelledby="tabbtn-pokedex" hidden>
+
+    <!-- 도감 탭 맨 위 — 내 이로치 달성률 · 세대별 게이지 · 백업/복원 -->
+    <article class="panel shiny-track" id="shiny-track">
+      <div class="st-head">
+        <div class="st-head-text">
+          <h3 class="panel-title"><svg class="ui-ico sec-ico" aria-hidden="true"><use href="#ico-sparkle"></use></svg> 내 이로치 도감 달성률</h3>
+          <p class="st-head-sub">도감 상세에서 <b>«내 이로치로 체크»</b>한 만큼 여기에 바로 쌓인단다.</p>
+        </div>
+        <div class="st-tools">
+          <button class="st-tool" type="button" id="st-backup"><svg class="ui-ico" aria-hidden="true"><use href="#ico-copy"></use></svg> 백업</button>
+          <button class="st-tool" type="button" id="st-restore"><svg class="ui-ico" aria-hidden="true"><use href="#ico-link"></use></svg> 복원</button>
+        </div>
+      </div>
+
+      <div class="st-summary">
+        <p class="st-num"><b id="st-owned">0</b><span>/ <span id="st-total">0</span>종</span></p>
+        <div class="st-meter">
+          <div class="st-meter-top"><b id="st-pct">0%</b><span id="st-hint">이로치가 나온 종 기준이란다</span></div>
+          <div class="st-track" id="st-track" role="progressbar" aria-label="내 이로치 달성률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="st-fill"></span></div>
+        </div>
+      </div>
+
+      <div class="st-code" id="st-code-row" hidden>
+        <input class="st-code-input" id="st-code-input" type="text" spellcheck="false" autocomplete="off" placeholder="백업 코드를 붙여넣으렴" aria-label="내 이로치 백업 코드">
+        <button class="st-code-go" type="button" id="st-code-go">복원</button>
+        <button class="st-code-x" type="button" id="st-code-x" aria-label="닫기">✕</button>
+      </div>
+      <p class="st-note" id="st-note" hidden></p>
+
+      <details class="st-gens" id="st-gens-wrap">
+        <summary>세대별 달성률 <span class="st-gens-sum" id="st-gens-sum">0 / 0</span></summary>
+        <div class="st-gen-list" id="st-gen-list"></div>
+      </details>
+    </article>
 
     <article class="panel sg-panel" id="sg-panel">
       <h3 class="panel-title"><svg class="ui-ico sec-ico" aria-hidden="true"><use href="#ico-search"></use></svg> 게임 검색창에 바로 붙여넣는 한글 검색식</h3>
@@ -560,6 +646,99 @@
         40레벨부터는 사탕 대신 <strong>XL사탕</strong>이 들어간다(모래는 계속 소모). 1→40레벨 총비용은 별의모래 270,000 · 사탕 304개,
         40→50레벨은 별의모래 250,000 · XL사탕 296개가 맞단다.
         이로치(반짝반짝)는 육성 비용 할인과 아무 관련이 없고, 할인은 <strong>럭키</strong> 포켓몬(모래 50%)에만 붙는단다.
+      </p>
+    </article>
+
+    <!-- 커뮤데이 · 스포트라이트 1시간 파밍 계산기 -->
+    <article class="panel farm-panel" id="farm-panel">
+      <h3 class="panel-title"><svg class="ui-ico sec-ico" aria-hidden="true"><use href="#ico-sparkle"></use></svg> 커뮤데이 · 스포트라이트 1시간 파밍 계산기</h3>
+      <p class="panel-desc">이벤트 1시간 동안 잡으면 별의모래·사탕·XL사탕이 얼마나 쌓이는지 미리 계산해 보렴.<br>별의조각과 메가진화를 켜고 끄면 숫자가 바로 바뀐단다.</p>
+
+      <label class="field farm-bonus">
+        <span>이벤트 보너스</span>
+        <select id="farm-bonus">
+          <option value="1|1" selected>기본 1배 (보너스 없음)</option>
+          <option value="2|1">별의모래 2배 (스포트라이트 아워)</option>
+          <option value="3|1">별의모래 3배 (커뮤니티 데이)</option>
+          <option value="1|2">사탕 2배</option>
+          <option value="3|2">별의모래 3배 + 사탕 2배</option>
+        </select>
+      </label>
+
+      <p class="farm-label">별의조각</p>
+      <div class="seg-group" id="farm-star" role="group" aria-label="별의조각 사용">
+        <button class="seg is-active" data-star="0" type="button">안 씀</button>
+        <button class="seg" data-star="1" type="button">사용 ×1.5</button>
+      </div>
+
+      <p class="farm-label">메가진화 레벨</p>
+      <div class="seg-group" id="farm-mega" role="group" aria-label="메가진화 레벨">
+        <button class="seg is-active" data-mega="0" type="button">없음</button>
+        <button class="seg" data-mega="1" type="button">Lv.1 사탕 +1</button>
+        <button class="seg" data-mega="2" type="button">Lv.2 +1 · XL↑</button>
+        <button class="seg" data-mega="3" type="button">Lv.3 +2 · XL↑↑</button>
+      </div>
+
+      <p class="farm-label">파인열매</p>
+      <div class="seg-group" id="farm-pinap" role="group" aria-label="파인열매 사용">
+        <button class="seg is-active" data-pinap="0" type="button">안 씀</button>
+        <button class="seg" data-pinap="1" type="button">사용 사탕 2배</button>
+      </div>
+
+      <label class="iv-field farm-slider">
+        <span class="iv-label">1시간 예상 포획 <b id="farm-catch-val">100</b>마리</span>
+        <input type="range" id="farm-catch" min="30" max="300" step="5" value="100" aria-label="1시간 예상 포획 수">
+      </label>
+
+      <div class="cost-cards farm-out">
+        <div class="cost-card">
+          <span class="cost-icon" aria-hidden="true"><svg class="ui-ico"><use href="#ico-stardust"></use></svg></span>
+          <span class="cost-label">별의모래</span>
+          <strong class="cost-value" id="farm-dust">0</strong>
+        </div>
+        <div class="cost-card">
+          <span class="cost-icon" aria-hidden="true"><svg class="ui-ico"><use href="#ico-candy"></use></svg></span>
+          <span class="cost-label">사탕</span>
+          <strong class="cost-value" id="farm-candy">0</strong>
+        </div>
+        <div class="cost-card is-xl">
+          <span class="cost-icon" aria-hidden="true"><svg class="ui-ico"><use href="#ico-candy"></use></svg><svg class="ui-ico"><use href="#ico-sparkle"></use></svg></span>
+          <span class="cost-label">XL사탕</span>
+          <strong class="cost-value" id="farm-xl">0</strong>
+        </div>
+      </div>
+
+      <div class="summary-line" id="farm-summary"></div>
+
+      <details class="detail-wrap">
+        <summary>세부 설정 — 포획 대상 · 야생 레벨</summary>
+        <div class="calc-form">
+          <label class="field">
+            <span>포획 대상</span>
+            <select id="farm-target">
+              <option value="wild" selected>야생 일반 (모래 100 · 사탕 3)</option>
+              <option value="stage2">야생 2차 진화 (모래 300 · 사탕 5 · XL +1)</option>
+              <option value="stage3">야생 최종 진화 (모래 500 · 사탕 10 · XL +2)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>야생 레벨대 (XL 확률)</span>
+            <select id="farm-level">
+              <option value="0.3">15~19레벨 · 평균 XL 0.3개</option>
+              <option value="0.45">23~25레벨 · 평균 XL 0.45개</option>
+              <option value="0.6" selected>26~30레벨 · 평균 XL 0.6개</option>
+              <option value="0.9">31~35레벨 · 평균 XL 0.9개</option>
+            </select>
+          </label>
+        </div>
+      </details>
+
+      <p class="fineprint">
+        야생 포획 1마리 기준으로 <strong>별의모래 100 · 사탕 3개</strong>이고, 진화형은 2차 300·5개, 최종 500·10개란다.
+        이벤트 배수는 포획 보너스에만 붙고, 별의조각은 별의모래에만 ×1.5로 붙는단다(사탕에는 영향이 없지).
+        파인열매는 일반 사탕만 2배이고 XL사탕에는 영향이 없단다.
+        메가진화는 <strong>같은 타입을 잡을 때</strong> 사탕이 Lv.1~2에서 +1, Lv.3에서 +2 붙고, XL사탕 확률은 Lv.2에서 10%, Lv.3에서 25% 올라간단다.
+        XL사탕은 포켓몬 레벨이 높을수록 잘 나와서, 위 레벨대 평균값(0.3~0.9개)으로 계산했단다. 실제 확률은 게임 안 값이 우선이란다.
       </p>
     </article>
 
@@ -870,6 +1049,6 @@
 <script src="data/sprites.js"></script>
 <script src="data/guides.js?v=20261130r1"></script>
 <script src="data/evolutions.js?v=20261128r1"></script>
-<script src="app.js?v=20261201r2"></script>
+<script src="app.js?v=20261201r4"></script>
 </body>
 </html>
