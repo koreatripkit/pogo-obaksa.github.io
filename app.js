@@ -230,7 +230,11 @@
   /* ─────────────── GA4 가상 페이지뷰 ───────────────
      이 사이트는 해시로 탭을 바꾸기 때문에 GA4 는 첫 로드에서 page_view 를 한 번만 센다.
      그래서 탭·공략 글 전환 때 바뀐 주소를 page_view 로 한 번 더 보낸다.
-     같은 주소는 다시 보내지 않아 한 번의 클릭이 두 번 잡히지 않는다. */
+     같은 주소는 다시 보내지 않아 한 번의 클릭이 두 번 잡히지 않는다.
+     주의: 해시(#raids)는 GA4 가 page_location 에서 잘라 내 '페이지 경로'가 늘 '/' 로 남는다.
+     (11/30 가상 page_view 를 넣은 뒤에도 경로 보고서가 '/' 하나였던 이유)
+     그래서 GA4 에 보내는 주소는 해시 대신 쿼리로 만든다 — /?tab=raids, /?tab=guide&guide=<슬러그>.
+     주소창은 지금처럼 해시를 쓰고, ?tab= 주소로 들어와도 같은 탭이 열린다. */
   var TAB_LABEL = {
     events: '일정', raids: '레이드 카운터', pokedex: '한글 도감',
     tier: '배틀리그 티어', powerup: '육성 계산기', guide: '공략 12편'
@@ -242,8 +246,14 @@
     if (h.indexOf('guide/') === 0) return '#guide/' + h.slice(6).split('/')[0];
     if (TABS.indexOf(h) >= 0) return '#' + h;
     try {
-      var q = new URLSearchParams(location.search).get('guide');
+      var sp = new URLSearchParams(location.search);
+      var q = sp.get('guide');
       if (q) return '#guide/' + q;
+      var qt = sp.get('tab');
+      if (qt) {
+        if (qt.indexOf('guide/') === 0) return '#guide/' + qt.slice(6).split('/')[0];
+        if (TABS.indexOf(qt) >= 0) return '#' + qt;
+      }
     } catch (e) { /* URL API 가 막히면 해시만 본다 */ }
     return '#events';
   })();
@@ -256,16 +266,22 @@
     return (TAB_LABEL[tab] || tab) + ' | 오박사의 포켓몬 백과사전';
   }
 
+  /* 해시 주소(#raids · #guide/<슬러그>)를 GA4 가 경로로 살려 두는 쿼리 주소로 바꾼다 */
+  function virtualLocation(path) {
+    var base = location.origin + location.pathname;
+    var m = /^#guide\/(.+)$/.exec(path || '');
+    if (m) return base + '?tab=guide&guide=' + encodeURIComponent(m[1]);
+    return base + '?tab=' + encodeURIComponent((path || '').replace(/^#/, '') || 'events');
+  }
+
   function virtualPageView(path, title) {
     if (!path || path === lastPagePath) return;
     lastPagePath = path;
     try {
       if (typeof window.gtag !== 'function') return;
-      var base = location.origin + location.pathname + (location.search || '');
       window.gtag('event', 'page_view', {
-        page_path: '/' + path,
-        page_title: title,
-        page_location: base + path
+        page_location: virtualLocation(path),
+        page_title: title
       });
     } catch (e) { /* 통계 실패는 화면과 상관없다 */ }
   }
@@ -3764,19 +3780,30 @@
       if (routeFromLocation()) sendCurrentPageView();
     });
 
-    /* ?guide=<slug> 로 들어와도 해시 주소로 바꿔서 공유·뒤로가기가 되게 한다 */
-    var qGuide = null;
-    try { qGuide = new URLSearchParams(location.search).get('guide'); } catch (e) { qGuide = null; }
-    if (qGuide && guideBySlug(qGuide)) {
+    /* ?tab=<탭> · ?guide=<슬러그> (GA4 리포트나 공유 링크로 들어온 주소)를 열고,
+       해시 주소로 바꿔서 공유·뒤로가기가 되게 한다 */
+    var qTab = null, qGuide = null;
+    try {
+      var qp = new URLSearchParams(location.search);
+      qTab = qp.get('tab');
+      qGuide = qp.get('guide');
+    } catch (e) { qTab = null; qGuide = null; }
+    if (qGuide) qTab = 'guide';
+    else if (qTab && qTab.indexOf('guide/') === 0) { qGuide = qTab.slice(6).split('/')[0]; qTab = 'guide'; }
+    if (qTab && TABS.indexOf(qTab) >= 0) {
+      var tabHash = '#' + qTab;
+      if (qTab === 'guide' && qGuide && guideBySlug(qGuide)) tabHash = '#guide/' + qGuide;
+      else if (qTab === 'guide') qGuide = null;
       try {
         var params = new URLSearchParams(location.search);
+        params.delete('tab');
         params.delete('guide');
         var qs = params.toString();
         if (history.replaceState) {
-          history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + '#guide/' + qGuide);
+          history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + tabHash);
         }
       } catch (e2) { /* URL API 실패 시 해시만 유지 */ }
-      switchTab('guide', { silent: true, guide: qGuide });
+      switchTab(qTab, qGuide ? { silent: true, guide: qGuide } : { silent: true });
     } else if (!routeFromLocation()) {
       switchTab('events', { silent: true });
     }
