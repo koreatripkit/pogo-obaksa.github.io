@@ -388,6 +388,11 @@
   /* ─────────────── 일정 탭 ─────────────── */
   var eventFilter = 'all';
   var renderedEventIds = {};
+  /* '곧 시작'은 가까운 8장만 먼저 보여 주고 나머지는 단추로 펼친다.
+     35장이 한 번에 펼쳐져 모바일 문서가 1만 6천 px까지 길어지던 것을 줄인다.
+     필터를 고르면 그 결과는 접지 않고 전부 보여 준다. */
+  var UPCOMING_PREVIEW = 8;
+  var upcomingExpanded = false;
 
   /* 포켓몬이 주인공인 일정은 공식 일러스트를 아이콘으로 쓰고, 실패하면 기존 이모지로 돌아간다.
      주인공 포켓몬이 없는 시즌·메인 이벤트·GO패스는 공식 배너 썸네일(ev.thumb)을 쓴다. */
@@ -498,9 +503,30 @@
     $('#ongoing-list').innerHTML = lists.ongoing.length
       ? lists.ongoing.map(function (ev) { return cardHTML(ev, now); }).join('')
       : '<p class="fineprint">이 조건에 진행 중인 일정이 없단다.</p>';
-    $('#upcoming-list').innerHTML = lists.upcoming.length
-      ? lists.upcoming.map(function (ev) { return cardHTML(ev, now); }).join('')
+
+    /* '곧 시작' — 전체 보기에서는 앞 8장만 두고, 나머지는 #upcoming-extra 로 접는다 */
+    var collapseUpcoming = eventFilter === 'all' && lists.upcoming.length > UPCOMING_PREVIEW;
+    var upHead = collapseUpcoming ? lists.upcoming.slice(0, UPCOMING_PREVIEW) : lists.upcoming;
+    var upTail = collapseUpcoming ? lists.upcoming.slice(UPCOMING_PREVIEW) : [];
+    var cardListHTML = function (arr) { return arr.map(function (ev) { return cardHTML(ev, now); }).join(''); };
+
+    $('#upcoming-list').innerHTML = upHead.length
+      ? cardListHTML(upHead)
       : '<p class="fineprint">이 조건에 예정된 일정이 없단다.</p>';
+
+    var extra = $('#upcoming-extra');
+    if (extra) {
+      extra.innerHTML = cardListHTML(upTail);
+      extra.hidden = !(upTail.length && upcomingExpanded);
+    }
+    var moreBtn = $('#upcoming-more');
+    if (moreBtn) {
+      moreBtn.hidden = !collapseUpcoming;
+      moreBtn.setAttribute('aria-expanded', upcomingExpanded ? 'true' : 'false');
+      moreBtn.setAttribute('aria-controls', 'upcoming-extra');
+      moreBtn.querySelector('.more-toggle-label').textContent = upcomingExpanded ? '예정 일정 접기' : '예정 일정 더 보기';
+      moreBtn.querySelector('.more-toggle-n').textContent = upcomingExpanded ? '' : upTail.length + '개';
+    }
 
     $('#ongoing-count').textContent = lists.ongoing.length;
     $('#upcoming-count').textContent = lists.upcoming.length;
@@ -603,10 +629,25 @@
   /* ─────────────── 일정 카드 단추 (카운터 바로가기 · 검색식 복사 · 상세 시트) ───────────────
      카드 몸통을 눌러도 상세 시트가 열린다. 다만 카드 안의 단추·링크([추천 카운터 보기]·[검색식 복사])를
      누를 때는 그 단추의 일만 하고 시트는 열지 않는다 — e.target.closest('button, a') 로 먼저 거른다. */
+  function toggleUpcomingMore() {
+    upcomingExpanded = !upcomingExpanded;
+    track('events_show_more', { expanded: upcomingExpanded ? 1 : 0, total: $('#upcoming-count') ? $('#upcoming-count').textContent : '' });
+    renderEvents();
+    /* 접을 때는 목록 제목이 화면 위로 올라가 있으면 제목 자리로 데려온다 —
+       펼쳐진 카드가 사라지면서 엉뚱한 곳에 남지 않게. */
+    if (!upcomingExpanded) {
+      var title = $('#upcoming-title');
+      if (title && title.getBoundingClientRect().top < 0) {
+        try { title.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) { window.scrollTo(0, 0); }
+      }
+    }
+  }
+
   function initEventCards() {
     var root = $('#tab-events');
     if (!root) return;
     root.addEventListener('click', function (e) {
+      if (e.target.closest('#upcoming-more')) { toggleUpcomingMore(); return; }
       var cta = e.target.closest('[data-open-boss]');
       if (cta) {
         openBossFromEvent(cta.getAttribute('data-open-boss'), cta.getAttribute('data-event-id'));
@@ -768,8 +809,14 @@
     if (opts.restore) evSheet.pushed = true;
     else evSheetPushHistory(id);
     var closeBtn = $('#ev-sheet-close');
-    if (closeBtn && !opts.restore) {
-      try { closeBtn.focus({ preventScroll: true }); } catch (err2) { closeBtn.focus(); }
+    /* 열자마자 닫기(✕) 단추에 포커스가 가면 브라우저 기본 검은 사각 아웃라인이 뜬다.
+       시트 상자(tabindex="-1")로 포커스를 옮겨 두고, 탭으로 닫기 단추에 갈 때만 링을 보인다. */
+    var sheetBox = document.querySelector('.ev-sheet');
+    if (!opts.restore) {
+      var focusTarget = sheetBox || closeBtn;
+      if (focusTarget) {
+        try { focusTarget.focus({ preventScroll: true }); } catch (err2) { focusTarget.focus(); }
+      }
     }
     if (!opts.restore) track('event_sheet_open', { event_id: id, category: ev.category || '' });
   }

@@ -272,6 +272,27 @@ main{
 @media(min-width:760px){ .event-list{grid-template-columns:1fr 1fr;} }
 @media(min-width:760px){ .tabbar{justify-content:flex-start;} .tab{flex:0 0 auto;padding:10px 24px;} }
 
+/* '곧 시작' 접기 — 가까운 일정 8장 아래에 두고 나머지 27장을 펼친다 */
+.more-toggle{
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  width:100%;margin:12px 0 2px;padding:12px 14px;
+  background:#F8FAFC;border:1px dashed #C9D7E5;border-radius:14px;
+  font-family:inherit;font-size:13px;font-weight:800;color:#0369A1;letter-spacing:-.01em;
+  cursor:pointer;transition:background .15s,border-color .15s;
+}
+.more-toggle[hidden]{display:none;}
+.more-toggle:hover{background:#F0F9FF;border-color:#7DD3FC;}
+.more-toggle:active{transform:translateY(1px);}
+.more-toggle:focus-visible{outline:2px solid var(--sky);outline-offset:2px;}
+.more-toggle-n{
+  font-size:11px;font-weight:800;color:#0369A1;background:#E0F2FE;
+  border:1px solid #BAE6FD;border-radius:999px;padding:1px 7px;line-height:1.5;
+}
+.more-toggle-n:empty{display:none;}
+.more-toggle-ico{font-size:11px;line-height:1;color:#0284C7;transition:transform .15s;}
+.more-toggle[aria-expanded="true"] .more-toggle-ico{transform:rotate(180deg);}
+.event-list.is-extra{margin-top:10px;}
+
 .event-card::before{
   content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;
   background:linear-gradient(180deg,#38BDF8,#0284C7);
@@ -398,7 +419,7 @@ main{
 
 /* ─────────── boss picker ─────────── */
 .boss-grid{
-  display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));
   gap:8px;margin-bottom:16px;
 }
 .boss-chip{
@@ -419,10 +440,17 @@ main{
   background:var(--panel-3);font-size:19px;flex:0 0 auto;
 }
 .boss-chip .bc-text{display:flex;flex-direction:column;min-width:0;line-height:1.28;}
+/* 보스 이름은 자르지 않는다 — '다이맥스 알로라 모래두지'·'토네로스 (영물 폼)' 같은 긴 이름은
+   두 줄로 접어서 전체가 읽히게 한다(PC·모바일 모두). */
 .boss-chip .bc-name{
-  font-size:13px;font-weight:800;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-size:13px;font-weight:800;color:#0F172A;
+  white-space:normal;overflow-wrap:break-word;word-break:keep-all;
+  line-height:1.22;letter-spacing:-.01em;
 }
-.boss-chip .bc-tier{font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.boss-chip .bc-tier{
+  font-size:11px;font-weight:600;color:var(--muted);
+  white-space:normal;overflow-wrap:break-word;word-break:keep-all;line-height:1.3;
+}
 .boss-chip.is-ref{opacity:.72;}
 
 /* ─────────── boss panel ─────────── */
@@ -2432,7 +2460,7 @@ body{word-break:keep-all;overflow-wrap:break-word;}
   #tab-raids .boss-grid::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:999px;}
   #tab-raids .boss-grid.is-past{margin-bottom:4px;}
   #tab-raids .boss-grid .boss-chip{
-    flex:0 0 138px;width:138px;gap:8px;padding:9px 10px;
+    flex:0 0 auto;width:auto;min-width:132px;max-width:220px;gap:8px;padding:9px 10px;
     scroll-snap-align:center;
   }
   #tab-raids .boss-grid .boss-chip img{width:38px;height:38px;}
@@ -2577,6 +2605,10 @@ body{word-break:keep-all;overflow-wrap:break-word;}
   flex:1;font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.05em;
 }
 .ev-sheet-close{flex:0 0 auto;}
+/* 시트를 열면 포커스는 시트 상자로 간다 — 상자에는 링을 그리지 않고,
+   탭으로 닫기 단추까지 갔을 때만 브랜드색 링을 보여 준다(기본 검은 사각 아웃라인 대신). */
+.ev-sheet:focus,.ev-sheet:focus-visible{outline:none;}
+.ev-sheet-close:focus-visible{outline:2px solid var(--sky);outline-offset:2px;}
 .ev-sheet-body{
   padding:13px 15px 26px;overflow-y:auto;-webkit-overflow-scrolling:touch;
   overscroll-behavior:contain;

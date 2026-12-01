@@ -234,8 +234,15 @@
     <h3 class="section-title" id="ongoing-title">진행 중 <span class="count-pill" id="ongoing-count">0</span></h3>
     <div class="event-list" id="ongoing-list"></div>
 
-    <h3 class="section-title">곧 시작 <span class="count-pill" id="upcoming-count">0</span></h3>
+    <h3 class="section-title" id="upcoming-title">곧 시작 <span class="count-pill" id="upcoming-count">0</span></h3>
     <div class="event-list" id="upcoming-list"></div>
+    <!-- 가까운 일정 8장 뒤는 접어 두고, 단추로 나머지를 펼친다 (app.js renderEvents) -->
+    <button class="more-toggle" id="upcoming-more" type="button" aria-controls="upcoming-extra" aria-expanded="false" hidden>
+      <span class="more-toggle-label">예정 일정 더 보기</span>
+      <span class="more-toggle-n"></span>
+      <span class="more-toggle-ico" aria-hidden="true">▾</span>
+    </button>
+    <div class="event-list is-extra" id="upcoming-extra" hidden></div>
 
     <details class="past-wrap" id="past-wrap" hidden>
       <summary>지난 일정 <span id="past-count"></span></summary>
@@ -1212,7 +1219,7 @@
 
 <!-- ══════════════════ 일정 카드 상세 시트 ══════════════════ -->
 <div class="ev-sheet-backdrop" id="ev-sheet-backdrop" hidden>
-  <div class="ev-sheet" role="dialog" aria-modal="true" aria-labelledby="ev-sheet-title">
+  <div class="ev-sheet" role="dialog" aria-modal="true" aria-labelledby="ev-sheet-title" tabindex="-1">
     <header class="ev-sheet-head">
       <span class="ev-sheet-grip" aria-hidden="true"></span>
       <div class="ev-sheet-headbar">
