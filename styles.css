@@ -2269,3 +2269,129 @@ body{word-break:keep-all;overflow-wrap:break-word;}
   .st-gen-list{max-width:680px;}
   .st-gen{grid-template-columns:120px minmax(0,1fr) 76px;}
 }
+
+/* ═══════════ 그림자 정화 판독기 (육성 탭) ═══════════ */
+.purify-panel .panel-desc{margin-bottom:4px;}
+.pur-quick{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px;}
+.pur-chip{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 11px 5px 6px;border-radius:999px;
+  background:#FFFFFF;border:1px solid var(--line-strong);color:var(--text-dim);
+  font-family:var(--font);font-size:12.5px;font-weight:800;
+  box-shadow:0 2px 0 rgba(15,23,42,.04);
+}
+.pur-chip:hover{border-color:#7DD3FC;color:var(--sky-deep);background:#F8FCFF;}
+.pur-chip.is-active{border-color:var(--sky);background:#EFF9FF;color:var(--sky-deep);box-shadow:0 0 0 3px rgba(14,165,233,.14);}
+.pur-chip-sprite{width:26px;height:26px;image-rendering:pixelated;flex:0 0 auto;}
+.pur-inputs{margin-top:14px;margin-bottom:16px;}
+.pur-result{display:grid;gap:12px;}
+.pur-head{display:grid;gap:8px;}
+.pur-ivs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;}
+.pur-iv{
+  display:flex;flex-direction:column;gap:1px;align-items:center;text-align:center;
+  padding:11px 8px;border-radius:14px;border:1px solid var(--line);
+  background:linear-gradient(180deg,#FBFDFF,#F3F7FC);
+}
+.pur-iv span{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.02em;}
+.pur-iv b{font-family:var(--font);font-size:clamp(17px,4.8vw,21px);font-weight:900;color:#0F172A;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.25;}
+.pur-iv em{font-style:normal;font-size:12px;font-weight:800;color:var(--muted-2);font-variant-numeric:tabular-nums;}
+.pur-iv.is-after{border-color:#A7F3D0;background:linear-gradient(180deg,#F6FEF9,#EAFBF1);}
+.pur-iv.is-after b{color:#047857;}
+.pur-iv.is-after em{color:#059669;}
+.pur-swap{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#EFF9FF;border:1px solid #DBEAFE;color:var(--sky-deep);}
+.pur-swap .ui-ico{font-size:15px;}
+.pur-perfect{
+  margin:0;padding:9px 13px;border-radius:12px;text-align:center;
+  font-size:13.5px;font-weight:900;color:#065F46;
+  background:linear-gradient(180deg,#ECFDF5,#D1FAE5);border:1px solid #A7F3D0;
+}
+.pur-costs{grid-template-columns:1fr 1fr;margin-bottom:0;}
+.pur-verdict{padding:14px;border-radius:15px;border:1px solid var(--line);background:#FAFCFF;}
+.pur-verdict.is-keep{border-color:#DDD6FE;background:linear-gradient(180deg,#FAF8FF,#F1ECFE);}
+.pur-verdict.is-purify{border-color:#A7F3D0;background:linear-gradient(180deg,#F6FEF9,#E8FAF0);}
+.pur-verdict.is-hold{border-color:#FDE68A;background:linear-gradient(180deg,#FFFDF5,#FFF8E6);}
+.pur-verdict-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:9px;}
+.pur-verdict-ico{
+  display:grid;place-items:center;width:32px;height:32px;flex:0 0 auto;border-radius:10px;
+  background:#FFFFFF;border:1px solid var(--line-strong);color:#5B21B6;
+}
+.pur-verdict.is-purify .pur-verdict-ico{color:#047857;}
+.pur-verdict.is-hold .pur-verdict-ico{color:#B45309;}
+.pur-verdict-ico .ui-ico{font-size:17px;}
+.pur-verdict-title{margin:0;font-size:14.5px;font-weight:900;color:#0F172A;letter-spacing:-.02em;}
+.pur-verdict-desc{margin:1px 0 0;font-size:12px;font-weight:700;color:var(--muted);}
+.pur-verdict-lines{margin:0;padding-left:17px;display:grid;gap:5px;}
+.pur-verdict-lines li{font-size:12.8px;font-weight:600;color:#334155;line-height:1.6;word-break:keep-all;}
+.pur-verdict-lines b{color:#0F172A;}
+.pur-facts{display:flex;flex-wrap:wrap;gap:6px;}
+.pur-fact{
+  display:inline-flex;align-items:baseline;gap:5px;padding:5px 10px;border-radius:999px;
+  background:#F8FAFC;border:1px solid var(--line);font-size:11.5px;font-weight:700;color:var(--muted);
+}
+.pur-fact b{font-family:var(--font);font-size:12px;font-weight:900;color:#0369A1;font-variant-numeric:tabular-nums;}
+.pur-empty{margin:0;padding:12px;border-radius:12px;background:#F8FAFC;border:1px dashed var(--line-strong);font-size:12.5px;font-weight:600;color:var(--muted);}
+.pur-rules table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px;}
+.pur-rules th,.pur-rules td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line-soft);font-size:12px;font-variant-numeric:tabular-nums;color:var(--text-dim);}
+.pur-rules th:first-child,.pur-rules td:first-child{text-align:left;font-size:12.5px;color:var(--text);}
+.pur-rules th{color:#0369A1;font-weight:800;}
+.pur-rule-list{margin:10px 0 0;padding-left:18px;display:grid;gap:5px;}
+.pur-rule-list li{font-size:12.5px;font-weight:600;color:var(--text-dim);line-height:1.6;word-break:keep-all;}
+.pur-rule-list strong{color:#0F172A;}
+
+/* ═══════════ 교환 별의모래 · 확정 반짝이 계산기 (육성 탭) ═══════════ */
+.trade-panel .seg-group{margin-bottom:10px;}
+.trade-discount{
+  display:flex;align-items:flex-start;gap:9px;margin:14px 0 14px;
+  padding:11px 13px;border-radius:13px;background:#FFFDF5;border:1px solid #FDE68A;cursor:pointer;
+}
+.trade-discount input{width:18px;height:18px;margin:1px 0 0;accent-color:#2563EB;flex:0 0 auto;}
+.trade-discount span{font-size:12.5px;font-weight:600;color:#7C4A03;line-height:1.55;word-break:keep-all;}
+.trade-discount b{color:#92400E;font-weight:900;}
+.trade-result{display:grid;gap:8px;margin:4px 0 14px;}
+.trade-out{
+  display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;
+  padding:16px;border-radius:16px;
+  background:linear-gradient(180deg,#F7FCFF,#EFF7FE);border:1px solid #D6ECFB;
+}
+.trade-out-label{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;color:#0369A1;}
+.trade-out-label .ui-ico{font-size:14px;}
+.trade-out-value{
+  font-family:var(--font);font-size:clamp(26px,7vw,34px);font-weight:900;color:#0F172A;
+  letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.15;
+}
+.trade-out-was{font-size:12.5px;font-weight:700;color:var(--muted-2);text-decoration:line-through;}
+.trade-line{margin:0;font-size:12.5px;font-weight:700;color:var(--text-dim);word-break:keep-all;}
+.trade-line b{color:#0F172A;}
+.trade-off{color:#047857;font-weight:900;}
+.trade-note{margin:0;font-size:12px;font-weight:600;color:var(--muted);line-height:1.6;word-break:keep-all;}
+.trade-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+#trade-table table{width:100%;min-width:340px;border-collapse:collapse;font-size:12px;margin-top:8px;}
+#trade-table th,#trade-table td{padding:6px 6px;text-align:right;border-bottom:1px solid var(--line-soft);font-variant-numeric:tabular-nums;color:var(--text-dim);white-space:nowrap;}
+#trade-table th:first-child,#trade-table td:first-child{text-align:left;font-size:12.2px;color:var(--text);}
+#trade-table thead th{color:#0369A1;font-weight:800;background:#F8FBFF;}
+#trade-table tr.is-row td{background:#FCFDFF;}
+#trade-table td.is-me{background:#EFF9FF;color:#0F172A;font-weight:900;font-size:12.5px;}
+.lucky-card{
+  margin-top:16px;padding:15px;border-radius:16px;
+  background:linear-gradient(180deg,#FFFDF7,#FFF7E8);border:1px solid #FDE68A;
+}
+.lucky-card h4{margin:0 0 8px;font-size:14px;font-weight:900;color:#92400E;display:flex;align-items:center;gap:6px;}
+.lucky-card h4 .ui-ico{font-size:16px;color:#B45309;}
+.lucky-card ul{margin:0;padding-left:18px;display:grid;gap:5px;}
+.lucky-card li{font-size:12.5px;font-weight:600;color:#7C4A03;line-height:1.62;word-break:keep-all;}
+.lucky-card li strong{color:#78350F;font-weight:900;}
+.lucky-note{margin:9px 0 0;font-size:12px;font-weight:600;color:#8A5A12;line-height:1.6;border-top:1px dashed #F3D68B;padding-top:8px;word-break:keep-all;}
+@media(min-width:620px){
+  .pur-facts{gap:8px;}
+}
+@media(max-width:359px){
+  .pur-iv b{font-size:16px;}
+  .trade-out{padding:13px;}
+}
+
+/* 스티키 헤더에 가리지 않게 — 일정 탭 도구 카드·공략 도구에서 바로 내려올 때 */
+#purify-panel, #trade-panel{scroll-margin-top:108px;}
+@media(min-width:760px){ #purify-panel, #trade-panel{scroll-margin-top:122px;} }
+.pur-picked-text{display:flex;flex-direction:column;min-width:0;line-height:1.45;}
+.pur-picked-text b{font-size:13.5px;color:#0F172A;font-weight:800;white-space:nowrap;}
+.pur-picked-text small{font-size:12px;font-weight:600;color:var(--muted);word-break:keep-all;}
