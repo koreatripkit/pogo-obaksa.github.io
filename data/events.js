@@ -498,11 +498,23 @@
         '진화 XP 2배'
       ]
     }),
-    E('raid-day-dec19', '레이드 데이 (보스 미발표)', '2026-12-19T14:00:00+09:00', '2026-12-19T17:00:00+09:00', 'raid', {
-      badge: '레이드 데이', icon: 'raid', priority: 60,
-      desc: '12/19 14:00~17:00 레이드 데이가 열린단다.\n어떤 보스가 나오는지는 아직 공지되지 않았구나.',
-      tip: '보스가 발표되면 이 카드에 바로 채우겠단다.\n레이드 데이는 3시간뿐이니 그날 오전에 패스를 챙겨 두렴.',
-      source: 'https://leekduck.com/events/raid-day-december-2026/'
+    E('raid-day-dec19', '복제 포켓몬 · 아머드 뮤츠 스페셜 레이드 데이', '2026-12-19T00:00:00+09:00', '2026-12-19T23:59:00+09:00', 'raid', {
+      badge: '스페셜 레이드 데이', pokemonId: 150, priority: 85,
+      desc: '12/19 하루 종일 복제 피카츄·이상해꽃·리자몽·거북왕(06~21시)이 나오고, 14:00~17:00에는 아머드 뮤츠가 5성 레이드로 돌아온단다.\n잡은 아머드 뮤츠는 전용기 사이코브레이크를 배우고 있구나.',
+      tip: '체육관 포토디스크로 무료 레이드 패스를 최대 6장까지 받을 수 있단다(유료 티켓 시 14장).\n아머드 뮤츠와 복제 포켓몬 모두 이번 이벤트에서는 이로치가 나오지 않는단다.',
+      source: 'https://leekduck.com/events/clone-special-raid-day-2026/',
+      featuredMons: [
+        { dex: 150, name: '아머드 뮤츠', shiny: false, role: '5성 레이드 (14~17시) · 사이코브레이크' },
+        { dex: 3, name: '복제 이상해꽃', shiny: false, role: '3성 레이드 (06~21시)' },
+        { dex: 6, name: '복제 리자몽', shiny: false, role: '3성 레이드 (06~21시)' },
+        { dex: 9, name: '복제 거북왕', shiny: false, role: '3성 레이드 (06~21시)' },
+        { dex: 25, name: '복제 피카츄', shiny: false, role: '1성 레이드 (06~21시)' }
+      ],
+      bonuses: [
+        '무료 레이드 패스 최대 6장 (00:00~23:59)',
+        '리모트 레이드 1일 상한 20회 (12/18 19:00 ~ 12/20 18:59)',
+        '아머드 뮤츠 전용기 사이코브레이크 습득'
+      ]
     }),
     E('max-monday-sandshrew', '다이맥스 알로라 모래두지 맥스 먼데이', '2026-12-21T06:00:00+09:00', '2026-12-21T21:00:00+09:00', 'max', {
       badge: '맥스 먼데이', pokemonId: 10101, priority: 45, boss: 'dmax-sandshrew-alola',
@@ -697,7 +709,7 @@
   global.HUB_EVENTS = EVENTS;
 
   global.HUB_META = {
-    verifiedAt: '2026-12-01',
+    verifiedAt: '2026-12-02',
     verifiedFrom: 'leekduck.com/events/ · GO 배틀리그 시즌 공지 (한국 시간 기준으로 변환)',
     disclaimer: '일정은 해외 공지 기반을 한국 시간으로 정리한 값이란다. 게임 내 공지와 다르면 게임이 우선이니, 게임 안 공지를 믿으렴.'
   };
