@@ -454,6 +454,43 @@ main{
   border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:14px;
   border-left:3px solid var(--sky);
 }
+/* ── 보스 포획 CP · 단톡방 요약 (카운터 탭) ── */
+.boss-catch{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;max-width:560px;margin:0 0 8px;}
+.boss-catch.is-single{grid-template-columns:1fr;}
+.catch-card{
+  display:flex;flex-direction:column;gap:2px;min-width:0;
+  padding:10px 12px;border-radius:14px;border:1px solid #D6ECFB;
+  background:linear-gradient(180deg,#F7FCFF,#F1F8FE);
+}
+.catch-card.is-boost{border-color:#BBF1D8;background:linear-gradient(180deg,#F6FEF9,#EDFBF4);}
+.catch-label{font-size:11px;font-weight:800;color:#0369A1;letter-spacing:.02em;word-break:keep-all;}
+.catch-card.is-boost .catch-label{color:#047857;}
+.catch-val{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;}
+.catch-val b{font-size:21px;font-weight:900;color:#0F172A;letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums;}
+.catch-card.is-boost .catch-val b{color:#047857;}
+.catch-pct{
+  font-size:10.5px;font-weight:900;color:#BE123C;background:#FFF1F2;
+  border:1px solid #FECDD3;border-radius:999px;padding:1px 7px;white-space:nowrap;
+}
+.catch-range{font-size:11px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;}
+.catch-note{font-size:12px;font-weight:600;color:var(--muted);line-height:1.55;margin:0 0 10px;max-width:560px;word-break:keep-all;}
+.boss-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 16px;}
+.boss-share{
+  display:inline-flex;align-items:center;gap:6px;padding:9px 15px;border-radius:999px;cursor:pointer;
+  background:#FFFFFF;border:1px solid var(--line-strong);color:var(--sky-deep);
+  font-family:var(--font);font-size:12.5px;font-weight:800;box-shadow:0 2px 0 rgba(15,23,42,.04);
+}
+.boss-share .ui-ico{font-size:13px;}
+.boss-share:hover{border-color:#7DD3FC;background:#F8FCFF;}
+.boss-share.is-copied{background:var(--mint-soft);border-color:#A7F3D0;color:#047857;}
+.boss-actions-hint{font-size:11px;font-weight:600;color:var(--muted-2);word-break:keep-all;}
+@media(max-width:359px){ .boss-catch{grid-template-columns:1fr;} }
+/* 계산기 패널로 이동했을 때 한 번 반짝 (도감 → IV·육성 바로가기) */
+.is-flash{animation:panelFlash 1.1s ease-out 1;}
+@keyframes panelFlash{
+  0%{box-shadow:0 0 0 0 rgba(14,165,233,.5);}
+  100%{box-shadow:0 0 0 14px rgba(14,165,233,0);}
+}
 .weak-block h4,.weather-block h4,.sub-head{
   font-size:12px;color:#0369A1;font-weight:800;letter-spacing:.04em;
   margin:0 0 8px;
@@ -1497,6 +1534,25 @@ a.guide-card{color:inherit;font-family:var(--font);}
 .dex-own-btn:hover{border-color:#FCD34D;color:#92400E;}
 .dex-own-btn.is-on{background:#FFFBEB;border-color:#FCD34D;color:#92400E;}
 .dex-mine-hint{font-size:11px;color:var(--muted-2);font-weight:600;}
+/* 도감 상세 → 배틀리그 IV 순위 · 육성 모래 계산 바로가기 */
+.dex-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px;}
+.dex-action{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;
+  padding:10px 8px;border-radius:12px;background:#FFFFFF;border:1px solid #BEE3F8;
+  color:#0369A1;font-family:var(--font);font-size:12.5px;font-weight:800;text-align:center;
+}
+.dex-action:hover{background:#F0F9FF;border-color:#7DD3FC;}
+.dex-action:active{transform:translateY(1px);}
+.dex-action .ui-ico{font-size:13px;}
+@media(max-width:359px){ .dex-actions{grid-template-columns:1fr;} }
+/* 육성 탭 위쪽 — 도감에서 넘어온 포켓몬 안내 */
+.powerup-mon{
+  display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:12px 0 0;padding:9px 12px;
+  background:#F0F9FF;border:1px solid #D6ECFB;border-left:3px solid var(--sky);border-radius:10px;
+  font-size:12.5px;font-weight:700;color:#0F172A;word-break:keep-all;
+}
+.powerup-mon span{font-weight:600;color:var(--muted);}
+.powerup-mon .ui-ico{font-size:13px;color:var(--sky-deep);}
 
 /* ── 좁은 화면 ── */
 @media(max-width:420px){

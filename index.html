@@ -41,7 +41,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23f5f7ff' stroke='%230b1020' stroke-width='8'/%3E%3Cpath d='M6 50h88' stroke='%230b1020' stroke-width='8'/%3E%3Ccircle cx='50' cy='50' r='14' fill='%230b1020'/%3E%3Ccircle cx='50' cy='50' r='6' fill='%23f5f7ff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-<link rel="stylesheet" href="styles.css?v=20261130r3">
+<link rel="stylesheet" href="styles.css?v=20261201r1">
 </head>
 <body>
 
@@ -299,6 +299,16 @@
 
       <div class="boss-note" id="boss-note"></div>
 
+      <div class="boss-catch" id="boss-catch" hidden></div>
+      <p class="catch-note" id="boss-catch-note" hidden></p>
+
+      <div class="boss-actions">
+        <button class="boss-share" id="boss-share" type="button">
+          <svg class="ui-ico" aria-hidden="true"><use href="#ico-copy"></use></svg> 단톡방 요약 복사
+        </button>
+        <span class="boss-actions-hint">약점 · 포획 100% CP · 추천 딜러를 한 번에 복사한단다</span>
+      </div>
+
       <div class="weak-block">
         <h4>약점 (받는 데미지 배율)</h4>
         <div class="weak-row" id="boss-weak"></div>
@@ -493,6 +503,8 @@
     <article class="panel">
       <h3 class="panel-title"><svg class="ui-ico sec-ico" aria-hidden="true"><use href="#ico-bolt"></use></svg> 육성 계산기 (별의모래 · 사탕 · XL사탕)</h3>
       <p class="panel-desc">현재 레벨에서 목표 레벨까지 강화할 때 드는 비용을 실제 게임 공식 테이블로 계산해 준단다.</p>
+
+      <p class="powerup-mon" id="powerup-mon" hidden></p>
 
       <div class="calc-form">
         <label class="field">
@@ -851,11 +863,12 @@
 <script src="data/raids.js?v=20261130r1"></script>
 <script src="data/pokedex.js"></script>
 <script src="data/cpm.js"></script>
+<script src="data/catch-cp.js?v=20261201r1"></script>
 <script src="data/raid-counters.js"></script>
 <script src="data/pvp-tier.js"></script>
 <script src="data/sprites.js"></script>
 <script src="data/guides.js?v=20261130r1"></script>
 <script src="data/evolutions.js?v=20261128r1"></script>
-<script src="app.js?v=20261130r3"></script>
+<script src="app.js?v=20261201r1"></script>
 </body>
 </html>

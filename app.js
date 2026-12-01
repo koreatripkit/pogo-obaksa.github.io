@@ -17,6 +17,8 @@
   var PVP_TIER = window.HUB_PVP_TIER || {};
   var CPM_TABLE = window.HUB_CPM || {};
   var SPRITE_MAP = window.HUB_SPRITE_MAP || {};
+  var CATCH_DEX = window.HUB_CATCH_DEX || {};
+  var CATCH_STATS = window.HUB_CATCH_STATS || {};
 
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
@@ -888,6 +890,146 @@
     }
   }
 
+  /* ─────────────── 레이드 보스 포획 CP ───────────────
+     포획 CP = floor((공격+IV) × √(방어+IV) × √(체력+IV) × CPM² / 10)
+     · 레이드 포획은 Lv.20, 날씨 부스트를 받으면 Lv.25
+     · 개체값 바닥은 10/10/10, 그림자 레이드만 6/6/6
+     · 메가 레이드에서 잡히는 건 메가진화 전 기본 폼이라, 메가 종족값으로 계산하면 안 된다
+     · 도감이 기본 폼만 담고 있어서 폼별 종족값은 data/catch-cp.js 로 보정한다 */
+  function catchCP(a, d, s, iv, cpm) {
+    if (!(a > 0 && d > 0 && s > 0 && cpm > 0)) return 0;
+    return Math.max(10, Math.floor((a + iv) * Math.sqrt(d + iv) * Math.sqrt(s + iv) * cpm * cpm / 10));
+  }
+
+  /* '거다이맥스 알로라 모래두지 (…)' → '모래두지' 처럼 기본 종 이름만 남긴다 */
+  function catchBaseName(kr) {
+    return String(kr || '')
+      .replace(/[\(（][^\)）]*[\)）]/g, '')
+      .replace(/^(메가|원시|그림자|거다이맥스|다이맥스)\s*/, '')
+      .replace(/^알로라\s*/, '')
+      .trim();
+  }
+
+  /* 보스 → 잡히는 포켓몬의 종족값과 Lv.20·Lv.25 CP 범위 */
+  function bossCatchInfo(boss) {
+    if (!boss) return null;
+    var ov = CATCH_STATS[boss.id] || null;
+    var entry = ov ? null : dexById(CATCH_DEX[boss.id] || boss.dex);
+    if (!entry && !ov) {
+      var fallbackId = dexIdOfName(catchBaseName(boss.kr));
+      entry = fallbackId ? dexById(fallbackId) : null;
+    }
+    var a = ov ? ov.a : entry && entry.a;
+    var d = ov ? ov.d : entry && entry.d;
+    var s = ov ? ov.s : entry && entry.s;
+    if (!(a > 0 && d > 0 && s > 0)) return null;
+    var caught = (ov && ov.name) ? ov.name : (entry ? entry.n : catchBaseName(boss.kr));
+    var isShadow = /그림자/.test(boss.kr || '') || /그림자/.test(boss.tier || '');
+    var isMega = /메가/.test(boss.tier || '') || /^메가/.test(boss.kr || '') || /^(mega|primal)-/.test(boss.id || '');
+    var isMax = !!boss.max;
+    var minIV = isShadow ? 6 : 10;
+    var cpm20 = CPM_TABLE[20], cpm25 = CPM_TABLE[25];
+    var low = function (cpm) { return catchCP(a, d, s, minIV, cpm); };
+    var high = function (cpm) { return catchCP(a, d, s, 15, cpm); };
+    return {
+      a: a, d: d, s: s, caught: caught,
+      isShadow: isShadow, isMega: isMega, isMax: isMax, minIV: minIV,
+      lv20: { min: low(cpm20), max: high(cpm20) },
+      lv25: { min: low(cpm25), max: high(cpm25) }
+    };
+  }
+
+  function renderBossCatch(boss) {
+    var wrap = $('#boss-catch');
+    var noteEl = $('#boss-catch-note');
+    if (!wrap) return;
+    var info = bossCatchInfo(boss);
+    if (!info) {
+      wrap.hidden = true;
+      wrap.innerHTML = '';
+      if (noteEl) { noteEl.hidden = true; noteEl.textContent = ''; }
+      return;
+    }
+    var floorText = info.minIV + '/' + info.minIV + '/' + info.minIV;
+    var catchCardHTML = function (label, block, boost) {
+      return '<div class="catch-card' + (boost ? ' is-boost' : '') + '">' +
+        '<span class="catch-label">' + label + '</span>' +
+        '<span class="catch-val"><b>' + num(block.max) + '</b><span class="catch-pct">100%</span></span>' +
+        '<span class="catch-range">최저 ' + num(block.min) + ' (' + floorText + ')</span>' +
+      '</div>';
+    };
+    wrap.innerHTML = catchCardHTML('포획 CP · Lv.20', info.lv20, false) +
+      catchCardHTML('날씨 부스트 · Lv.25', info.lv25, true);
+    wrap.hidden = false;
+
+    var notes = [];
+    if (info.isMega) notes.push('메가 레이드에서 잡히는 건 기본 폼이란다 — ' + info.caught + ' 종족값으로 계산했단다.');
+    if (info.isShadow) notes.push('그림자 레이드는 최저 개체값이 6/6/6이라 최저 CP가 일반보다 높단다.');
+    if (info.isMax) notes.push('맥스배틀 포획은 Lv.20이 기본이란다. 날씨 부스트(Lv.25)가 붙는다는 자료와 안 붙는다는 자료가 갈려서 포획 화면 CP를 기준으로 보렴.');
+    if (noteEl) {
+      noteEl.innerHTML = notes.join(' ');
+      noteEl.hidden = !notes.length;
+    }
+  }
+
+  /* ─────────────── 단톡방 공유용 보스 요약 ─────────────── */
+  function bossWeakText(boss) {
+    var weak = PGO.weaknesses(boss.types || []);
+    if (!weak.length) return '약점 없음';
+    var dbl = [], single = [];
+    weak.forEach(function (w) { (w.mult > 2.5 ? dbl : single).push(w.ko); });
+    var parts = [];
+    if (dbl.length) parts.push(dbl.join('·') + ' (2.56배)');
+    if (single.length) parts.push(single.join('·') + ' (1.6배)');
+    return parts.join(' / ');
+  }
+
+  function bossDealers(boss, n) {
+    var rows = RAID_TOP[boss.id];
+    if (rows && rows.length) return rows.slice(0, n).map(function (r) { return r.n; });
+    return computeCounters(boss, n).map(function (x) { return x.c.kr; });
+  }
+
+  function bossShareText(boss) {
+    if (!boss) return '';
+    var info = bossCatchInfo(boss);
+    var cpLine;
+    if (info) {
+      cpLine = '• 포획 100% CP: ' + num(info.lv20.max);
+      if (info.isMax) cpLine += ' (Lv.20 기준 · 날씨부스트 시 ' + num(info.lv25.max) + ')';
+      else cpLine += ' (날씨부스트 ' + num(info.lv25.max) + ')';
+      if (info.isShadow) cpLine += ' · 그림자 최저 ' + info.minIV + '/' + info.minIV + '/' + info.minIV;
+    } else {
+      cpLine = '• 포획 100% CP: 자료 없음';
+    }
+    var dealers = bossDealers(boss, 3);
+    var lines = [
+      '[' + boss.kr + ' 레이드 요약]',
+      '• 약점: ' + bossWeakText(boss),
+      cpLine
+    ];
+    if (info && info.isMega) lines.push('• 잡히는 포켓몬: ' + info.caught + ' (기본 폼)');
+    if (dealers.length) lines.push('• 추천 딜러: ' + dealers.join(' / '));
+    lines.push('👉 상세 카운터·인원 계산: https://pogo-obaksa.github.io/#raids');
+    return lines.join('\n');
+  }
+
+  function shareBoss(btn) {
+    var boss = BOSSES.filter(function (b) { return b.id === activeBossId; })[0];
+    if (!boss) return;
+    copyPlainText(bossShareText(boss), '단톡방에 붙여넣을 요약을 복사했단다', function () {
+      if (!btn) return;
+      var before = btn.innerHTML;
+      btn.classList.add('is-copied');
+      btn.innerHTML = '✓ 복사됨';
+      setTimeout(function () {
+        btn.classList.remove('is-copied');
+        btn.innerHTML = before;
+      }, 1800);
+    }, '복사가 막혔구나. 브라우저 클립보드 권한을 확인해 보렴');
+    track('raid_share_copy', { boss_id: boss.id, boss_name: boss.kr });
+  }
+
   function selectBoss(id, opts) {
     var boss = BOSSES.filter(function (b) { return b.id === id; })[0];
     if (!boss) return;
@@ -903,6 +1045,7 @@
     $('#boss-thumb').innerHTML = '<img src="' + SPRITE(boss.dex) + '" alt="' + boss.kr + '" onerror="__spriteFallback(this)||__monFallback(this)">';
     $('#boss-types').innerHTML = boss.types.map(typeChipHTML).join('');
     $('#boss-note').textContent = boss.note || '';
+    renderBossCatch(boss);
 
     var weak = PGO.weaknesses(boss.types);
     $('#boss-weak').innerHTML = weak.length
@@ -946,6 +1089,8 @@
     if (!root) return;
     /* 지금·예정 목록과 '지난 레이드' 접힘 안의 보스 모두 같은 방식으로 고른다 */
     root.addEventListener('click', function (e) {
+      var share = e.target.closest('#boss-share');
+      if (share) { shareBoss(share); return; }
       var chip = e.target.closest('.boss-chip');
       if (!chip) return;
       selectBoss(chip.getAttribute('data-boss'));
@@ -1945,6 +2090,10 @@
         '</button>' +
         '<span class="dex-mine-hint">도감 탭 «내 이로치»에서 모아볼 수 있단다 · 이 브라우저에만 저장</span>' +
       '</div>' +
+      '<div class="dex-actions">' +
+        '<button class="dex-action" type="button" data-dex-action="iv">' + uiIco('chart') + ' 배틀리그 IV 순위 계산</button>' +
+        '<button class="dex-action" type="button" data-dex-action="powerup">' + uiIco('stardust') + ' 육성 모래 계산</button>' +
+      '</div>' +
       '<div class="dex-mini">' +
         '<div class="dex-mini-item"><span>파트너 사탕 거리</span><strong>' + (p.bd ? p.bd + ' km' : '-') + '</strong></div>' +
         '<div class="dex-mini-item"><span>진화 사탕</span><strong>' + (p.ev ? p.ev + '개' : '진화 없음') + '</strong></div>' +
@@ -2035,6 +2184,41 @@
     if (dexHist.pushed && history.back) {
       dexHist.pushed = false;
       history.back();          /* 방금 넣은 기록을 되돌려 다음 뒤로가기가 엉키지 않게 */
+    }
+  }
+
+  /* 도감 상세 시트의 바로가기 — 시트를 닫고 계산기 탭으로 옮긴 뒤 그 포켓몬을 골라 둔다.
+     시트를 history.back() 으로 닫지 않고 지금 기록을 덮어써서(switchTab 의 replaceState)
+     뒤로가기 기록이 엉키지 않게 한다. */
+  function goDexAction(kind) {
+    var p = dexSheet.list[dexSheet.idx];
+    if (!p) return;
+    var hit = dexById(p.id);
+    closeDex({ history: 'keep' });
+    if (!hit) { toast('이 포켓몬은 계산기 목록에 없구나'); return; }
+    if (kind === 'iv') {
+      ivPick(hit.id);
+    } else {
+      revPick(hit.id);
+      var ctx = $('#powerup-mon');
+      if (ctx) {
+        ctx.hidden = false;
+        ctx.innerHTML = uiIco('stardust') + ' <b>' + hit.n + '</b> 기준이란다 · 최대 CP ' + num(maxCP(hit, CPM50)) +
+          '(Lv.50) <span>아래 프리셋을 누르면 강화 비용이 바로 나온단다</span>';
+      }
+    }
+    switchTab('powerup');
+    track(kind === 'iv' ? 'dex_to_iv' : 'dex_to_powerup', { pokemon_no: hit.id, pokemon_name: hit.n });
+    var el = kind === 'iv' ? $('#iv-panel') : $('#tab-powerup .panel');
+    if (el) {
+      var y = el.getBoundingClientRect().top + (window.pageYOffset || 0) - 72;
+      try { window.scrollTo({ top: y, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, y); }
+      el.classList.remove('is-flash');
+      void el.offsetWidth;   /* 같은 패널을 다시 눌러도 애니메이션이 다시 돌게 */
+      el.classList.add('is-flash');
+      setTimeout(function () { el.classList.remove('is-flash'); }, 1200);
+      if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+      try { el.focus({ preventScroll: true }); } catch (e2) { el.focus(); }
     }
   }
 
@@ -2153,6 +2337,8 @@
         }
         return;
       }
+      var jump = e.target.closest('[data-dex-action]');
+      if (jump) { goDexAction(jump.getAttribute('data-dex-action')); return; }
       var ownToggle = e.target.closest('#dex-own-toggle');
       if (ownToggle) {
         var pm = dexSheet.list[dexSheet.idx];
@@ -2882,8 +3068,8 @@
 
   /* 클립보드 복사 — https가 아니거나 권한이 막혀도 되도록 예비 방법을 둔다
      onDone 은 복사가 실제로 끝난 뒤 단추 모양을 바꾸는 데 쓴다(실패하면 부르지 않는다). */
-  function copyPlainText(text, okMsg, onDone) {
-    if (!text) { toast('만들 검색식이 없구나'); return; }
+  function copyPlainText(text, okMsg, onDone, failMsg) {
+    if (!text) { toast(failMsg || '만들 검색식이 없구나'); return; }
     var done = function () {
       toast(okMsg || '복사했단다');
       if (typeof onDone === 'function') { try { onDone(); } catch (e) { /* 화면 표시 실패는 무시 */ } }
@@ -2898,7 +3084,7 @@
       var ok = false;
       try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
       document.body.removeChild(ta);
-      if (ok) done(); else toast('검색식이 길구나. 아래 코드를 길게 눌러 복사해 보렴');
+      if (ok) done(); else toast(failMsg || '검색식이 길구나. 아래 코드를 길게 눌러 복사해 보렴');
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done).catch(legacy);
@@ -3652,6 +3838,11 @@
     kstClock: kstClock,
     selectBoss: selectBoss,
     switchTab: switchTab,
+    catchCP: catchCP,
+    bossCatchInfo: bossCatchInfo,
+    bossShareText: bossShareText,
+    shareBoss: shareBoss,
+    goDexAction: goDexAction,
     goHome: goHome,
     events: EVENTS,
     bosses: BOSSES,
