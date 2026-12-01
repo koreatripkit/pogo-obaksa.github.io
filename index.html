@@ -41,7 +41,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23f5f7ff' stroke='%230b1020' stroke-width='8'/%3E%3Cpath d='M6 50h88' stroke='%230b1020' stroke-width='8'/%3E%3Ccircle cx='50' cy='50' r='14' fill='%230b1020'/%3E%3Ccircle cx='50' cy='50' r='6' fill='%23f5f7ff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-<link rel="stylesheet" href="styles.css?v=20261201r5">
+<link rel="stylesheet" href="styles.css?v=20261201r6">
 </head>
 <body>
 
@@ -462,110 +462,41 @@
   <!-- ══════════════════ 탭 3 : 도감 ══════════════════ -->
   <section class="tab-panel" id="tab-pokedex" role="tabpanel" aria-labelledby="tabbtn-pokedex" hidden>
 
-    <!-- 도감 탭 맨 위 — 내 이로치 달성률 · 세대별 게이지 · 백업/복원 -->
+    <!-- 도감 탭 맨 위 — 내 이로치 진행은 한 줄 콤팩트 바로 두고, 세대별 달성률·백업/복원은 펼칠 때만 -->
     <article class="panel shiny-track" id="shiny-track">
-      <div class="st-head">
-        <div class="st-head-text">
-          <h3 class="panel-title"><svg class="ui-ico sec-ico" aria-hidden="true"><use href="#ico-sparkle"></use></svg> 내 이로치 도감 달성률</h3>
-          <p class="st-head-sub">도감 상세에서 <b>«내 이로치로 체크»</b>한 만큼 여기에 바로 쌓인단다.</p>
-        </div>
-        <div class="st-tools">
-          <button class="st-tool" type="button" id="st-backup"><svg class="ui-ico" aria-hidden="true"><use href="#ico-copy"></use></svg> 백업</button>
-          <button class="st-tool" type="button" id="st-restore"><svg class="ui-ico" aria-hidden="true"><use href="#ico-link"></use></svg> 복원</button>
-        </div>
-      </div>
-
-      <div class="st-summary">
-        <p class="st-num"><b id="st-owned">0</b><span>/ <span id="st-total">0</span>종</span></p>
-        <div class="st-meter">
-          <div class="st-meter-top"><b id="st-pct">0%</b><span id="st-hint">이로치가 나온 종 기준이란다</span></div>
-          <div class="st-track" id="st-track" role="progressbar" aria-label="내 이로치 달성률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="st-fill"></span></div>
-        </div>
-      </div>
-
-      <div class="st-code" id="st-code-row" hidden>
-        <input class="st-code-input" id="st-code-input" type="text" spellcheck="false" autocomplete="off" placeholder="백업 코드를 붙여넣으렴" aria-label="내 이로치 백업 코드">
-        <button class="st-code-go" type="button" id="st-code-go">복원</button>
-        <button class="st-code-x" type="button" id="st-code-x" aria-label="닫기">✕</button>
-      </div>
-      <p class="st-note" id="st-note" hidden></p>
-
-      <details class="st-gens" id="st-gens-wrap">
-        <summary>세대별 달성률 <span class="st-gens-sum" id="st-gens-sum">0 / 0</span></summary>
-        <div class="st-gen-list" id="st-gen-list"></div>
-      </details>
-    </article>
-
-    <article class="panel sg-panel" id="sg-panel">
-      <h3 class="panel-title"><svg class="ui-ico sec-ico" aria-hidden="true"><use href="#ico-search"></use></svg> 게임 검색창에 바로 붙여넣는 한글 검색식</h3>
-      <p class="panel-desc">
-        포켓몬고 박스 검색창에 넣는 코드를 <strong>한글 그대로</strong> 만들어 준단다.
-        해외 사이트는 영어로만 알려 주는 탓에 매번 바꿔 쳐야 했단다.<br>프리셋을 누르거나 조건을 골라 복사한 뒤 게임에 붙여넣으면 된단다.
-      </p>
-
-      <div class="sg-presets" id="sg-presets" role="group" aria-label="검색식 프리셋"></div>
-
-      <div class="sg-out">
-        <code class="sg-code" id="sg-code">조건을 고르면 검색식이 여기에 나온단다</code>
-        <button class="sg-copy" id="sg-copy" type="button">복사</button>
-      </div>
-      <p class="sg-note" id="sg-note"></p>
-
-      <details class="detail-wrap sg-detail" id="sg-detail">
-        <summary>조건 직접 고르기</summary>
-        <div class="sg-block">
-          <h4 class="sg-h">검색에서 뺄 것</h4>
-          <div class="sg-chips" id="sg-exclude" role="group" aria-label="검색에서 제외할 조건"></div>
-        </div>
-        <div class="sg-selects">
-          <label class="field">
-            <span>개체값(별) 조건</span>
-            <select id="sg-grade">
-              <option value="" selected>전체</option>
-              <option value="4*">4성 (100%만)</option>
-              <option value="3*,4*">3~4성</option>
-              <option value="0*,1*,2*">2성 이하</option>
-              <option value="0*">0성만</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>잡은 시기</span>
-            <select id="sg-days">
-              <option value="" selected>전체</option>
-              <option value="일수0">오늘 잡은 것</option>
-              <option value="일수0-1">최근 2일</option>
-              <option value="일수0-7">최근 7일</option>
-              <option value="일수0-30">최근 30일</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>배틀리그 개체값</span>
-            <select id="sg-iv">
-              <option value="" selected>상관없음</option>
-              <option value="0-1공격&3-4방어&3-4HP">0~1 공격·3~4 방어·HP</option>
-              <option value="4공격&4방어&4HP">공격·방어·HP 모두 최대</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>CP 범위</span>
-            <select id="sg-cp">
-              <option value="" selected>전체</option>
-              <option value="cp-1500">CP 1500 이하 (슈퍼리그)</option>
-              <option value="cp-2500">CP 2500 이하 (하이퍼리그)</option>
-              <option value="cp1500-2500">CP 1500~2500</option>
-              <option value="cp2500-">CP 2500 이상</option>
-              <option value="cp-100">CP 100 이하 (사탕용)</option>
-            </select>
-          </label>
-        </div>
-
-        <p class="fineprint sg-fine">
-          게임 안 검색창의 한국어 검색어를 그대로 쓴단다 — <strong>색이 다른</strong>=이로치, <strong>반짝반짝</strong>=럭키,
-          <strong>전설의 포켓몬</strong>=전설, <strong>#</strong>=태그, <strong>@기술</strong>=특별한 기술(레거시),
-          <strong>일수0-7</strong>=최근 7일, <strong>cp-1500</strong>=CP 1500 이하라는 뜻이란다.
-          대량 보내기 전에는 검색 결과에 남겨 둘 포켓몬이 없는지 한 번 더 확인하렴. 보내기는 되돌릴 수 없단다.
+      <div class="st-bar">
+        <span class="st-bar-ico" aria-hidden="true"><svg class="ui-ico"><use href="#ico-sparkle"></use></svg></span>
+        <p class="st-bar-text">
+          <span class="st-bar-label">내 이로치</span>
+          <b class="st-bar-num" id="st-owned">0</b><span class="st-bar-total">/<span id="st-total">0</span>종</span>
+          <span class="st-bar-sep" aria-hidden="true">·</span>
+          <b class="st-bar-pct" id="st-pct">0%</b>
         </p>
-      </details>
+        <button class="st-toggle" id="st-toggle" type="button" aria-expanded="false" aria-controls="st-detail">
+          <span class="st-toggle-label">펼치기</span>
+          <svg class="st-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg>
+        </button>
+        <div class="st-bar-track" id="st-track" role="progressbar" aria-label="내 이로치 달성률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="st-fill"></span></div>
+      </div>
+
+      <div class="st-detail" id="st-detail" hidden>
+        <p class="st-head-sub">도감 상세에서 <b>«내 이로치로 체크»</b>한 만큼 여기에 바로 쌓인단다.</p>
+        <p class="st-hint" id="st-hint">이로치가 나온 종 기준이란다</p>
+        <div class="st-tools">
+          <button class="st-tool" type="button" id="st-backup"><svg class="ui-ico" aria-hidden="true"><use href="#ico-copy"></use></svg> 백업 코드 만들기</button>
+          <button class="st-tool" type="button" id="st-restore"><svg class="ui-ico" aria-hidden="true"><use href="#ico-link"></use></svg> 코드로 복원</button>
+        </div>
+        <div class="st-code" id="st-code-row" hidden>
+          <input class="st-code-input" id="st-code-input" type="text" spellcheck="false" autocomplete="off" placeholder="백업 코드를 붙여넣으렴" aria-label="내 이로치 백업 코드">
+          <button class="st-code-go" type="button" id="st-code-go">복원</button>
+          <button class="st-code-x" type="button" id="st-code-x" aria-label="닫기">✕</button>
+        </div>
+        <p class="st-note" id="st-note" hidden></p>
+        <details class="st-gens" id="st-gens-wrap">
+          <summary>세대별 달성률 <span class="st-gens-sum" id="st-gens-sum">0 / 0</span></summary>
+          <div class="st-gen-list" id="st-gen-list"></div>
+        </details>
+      </div>
     </article>
 
     <div class="dex-search">
@@ -588,6 +519,89 @@
     <p class="dex-empty" id="dex-empty" hidden>조건에 맞는 포켓몬이 없구나. 이름·초성·도감번호로 다시 찾아보렴.</p>
     <div class="dex-more-wrap"><button class="dex-more" id="dex-more" type="button" hidden>더 보기</button></div>
 
+    <!-- 한글 검색식 생성기 — 도감 검색을 가리지 않게 목록 아래에 접힌 카드로 -->
+    <details class="panel sg-panel" id="sg-panel">
+      <summary class="sg-sum">
+        <span class="sg-sum-ico" aria-hidden="true"><svg class="ui-ico"><use href="#ico-search"></use></svg></span>
+        <span class="sg-sum-text">
+          <b>게임 검색창에 바로 붙여넣는 한글 검색식</b>
+          <span>박스 정리·개체값·PvP 조건을 한글로 만들어 복사</span>
+        </span>
+        <span class="sg-sum-go">열기</span>
+      </summary>
+
+      <div class="sg-body">
+        <p class="panel-desc">
+          포켓몬고 박스 검색창에 넣는 코드를 <strong>한글 그대로</strong> 만들어 준단다.
+          해외 사이트는 영어로만 알려 주는 탓에 매번 바꿔 쳐야 했단다.<br>프리셋을 누르거나 조건을 골라 복사한 뒤 게임에 붙여넣으면 된단다.
+        </p>
+
+        <div class="sg-presets" id="sg-presets" role="group" aria-label="검색식 프리셋"></div>
+
+        <div class="sg-out">
+          <code class="sg-code" id="sg-code">조건을 고르면 검색식이 여기에 나온단다</code>
+          <button class="sg-copy" id="sg-copy" type="button">복사</button>
+        </div>
+        <p class="sg-note" id="sg-note"></p>
+
+        <details class="detail-wrap sg-detail" id="sg-detail">
+          <summary>조건 직접 고르기</summary>
+          <div class="sg-block">
+            <h4 class="sg-h">검색에서 뺄 것</h4>
+            <div class="sg-chips" id="sg-exclude" role="group" aria-label="검색에서 제외할 조건"></div>
+          </div>
+          <div class="sg-selects">
+            <label class="field">
+              <span>개체값(별) 조건</span>
+              <select id="sg-grade">
+                <option value="" selected>전체</option>
+                <option value="4*">4성 (100%만)</option>
+                <option value="3*,4*">3~4성</option>
+                <option value="0*,1*,2*">2성 이하</option>
+                <option value="0*">0성만</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>잡은 시기</span>
+              <select id="sg-days">
+                <option value="" selected>전체</option>
+                <option value="일수0">오늘 잡은 것</option>
+                <option value="일수0-1">최근 2일</option>
+                <option value="일수0-7">최근 7일</option>
+                <option value="일수0-30">최근 30일</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>배틀리그 개체값</span>
+              <select id="sg-iv">
+                <option value="" selected>상관없음</option>
+                <option value="0-1공격&3-4방어&3-4HP">0~1 공격·3~4 방어·HP</option>
+                <option value="4공격&4방어&4HP">공격·방어·HP 모두 최대</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>CP 범위</span>
+              <select id="sg-cp">
+                <option value="" selected>전체</option>
+                <option value="cp-1500">CP 1500 이하 (슈퍼리그)</option>
+                <option value="cp-2500">CP 2500 이하 (하이퍼리그)</option>
+                <option value="cp1500-2500">CP 1500~2500</option>
+                <option value="cp2500-">CP 2500 이상</option>
+                <option value="cp-100">CP 100 이하 (사탕용)</option>
+              </select>
+            </label>
+          </div>
+
+          <p class="fineprint sg-fine">
+            게임 안 검색창의 한국어 검색어를 그대로 쓴단다 — <strong>색이 다른</strong>=이로치, <strong>반짝반짝</strong>=럭키,
+            <strong>전설의 포켓몬</strong>=전설, <strong>#</strong>=태그, <strong>@기술</strong>=특별한 기술(레거시),
+            <strong>일수0-7</strong>=최근 7일, <strong>cp-1500</strong>=CP 1500 이하라는 뜻이란다.
+            대량 보내기 전에는 검색 결과에 남겨 둘 포켓몬이 없는지 한 번 더 확인하렴. 보내기는 되돌릴 수 없단다.
+          </p>
+        </details>
+      </div>
+    </details>
+
     <p class="fineprint">
       종족값·기술·파트너 거리·진화 사탕은 pogoapi.net, 한국어 이름과 기술명은 PokeAPI에서 가져왔단다.
       최대 CP는 개체값 15/15/15 기준(50레벨 CPM 0.84029999)이고, 게임 업데이트로 수치가 바뀌면 게임 내 값이 우선이란다.
@@ -598,7 +612,35 @@
   <!-- ══════════════════ 탭 4 : 육성 ══════════════════ -->
   <section class="tab-panel" id="tab-powerup" role="tabpanel" aria-labelledby="tabbtn-powerup" hidden>
 
-    <article class="panel">
+    <!-- 계산기 전환 칩 — 계산기 6개가 세로로 쌓이면 입력·결과가 화면 밖으로 밀린다 -->
+    <div class="calc-switch" id="calc-switch" role="group" aria-label="육성 계산기 선택">
+      <button class="calc-chip is-active" type="button" data-calc-btn="powerup" aria-pressed="true" aria-controls="powerup-card">
+        <span class="calc-chip-ico" aria-hidden="true"><svg class="ui-ico"><use href="#ico-bolt"></use></svg></span>
+        <span class="calc-chip-label">강화 비용</span>
+      </button>
+      <button class="calc-chip" type="button" data-calc-btn="iv" aria-pressed="false" aria-controls="iv-panel">
+        <span class="calc-chip-ico" aria-hidden="true"><svg class="ui-ico"><use href="#ico-chart"></use></svg></span>
+        <span class="calc-chip-label">배틀리그 IV</span>
+      </button>
+      <button class="calc-chip" type="button" data-calc-btn="purify" aria-pressed="false" aria-controls="purify-panel">
+        <span class="calc-chip-ico" aria-hidden="true"><svg class="ui-ico"><use href="#ico-sparkle"></use></svg></span>
+        <span class="calc-chip-label">그림자 정화</span>
+      </button>
+      <button class="calc-chip" type="button" data-calc-btn="trade" aria-pressed="false" aria-controls="trade-panel">
+        <span class="calc-chip-ico" aria-hidden="true"><svg class="ui-ico"><use href="#ico-gift"></use></svg></span>
+        <span class="calc-chip-label">교환 계산</span>
+      </button>
+      <button class="calc-chip" type="button" data-calc-btn="farm" aria-pressed="false" aria-controls="farm-panel">
+        <span class="calc-chip-ico" aria-hidden="true"><svg class="ui-ico"><use href="#ico-clock"></use></svg></span>
+        <span class="calc-chip-label">1시간 파밍</span>
+      </button>
+      <button class="calc-chip" type="button" data-calc-btn="rev" aria-pressed="false" aria-controls="rev-panel">
+        <span class="calc-chip-ico" aria-hidden="true"><svg class="ui-ico"><use href="#ico-candy"></use></svg></span>
+        <span class="calc-chip-label">모자람 진단</span>
+      </button>
+    </div>
+
+    <article class="panel" id="powerup-card" data-calc="powerup">
       <h3 class="panel-title"><svg class="ui-ico sec-ico" aria-hidden="true"><use href="#ico-bolt"></use></svg> 육성 계산기 (별의모래 · 사탕 · XL사탕)</h3>
       <p class="panel-desc">현재 레벨에서 목표 레벨까지 강화할 때 드는 비용을 실제 게임 공식 테이블로 계산해 준단다.</p>
 
@@ -654,15 +696,18 @@
         <div id="powerup-breakdown"></div>
       </details>
 
-      <p class="fineprint">
-        40레벨부터는 사탕 대신 <strong>XL사탕</strong>이 들어간다(모래는 계속 소모). 1→40레벨 총비용은 별의모래 270,000 · 사탕 304개,
-        40→50레벨은 별의모래 250,000 · XL사탕 296개가 맞단다.
-        이로치(반짝반짝)는 육성 비용 할인과 아무 관련이 없고, 할인은 <strong>럭키</strong> 포켓몬(모래 50%)에만 붙는단다.
-      </p>
+      <details class="finefold">
+        <summary>기준·설명 보기</summary>
+        <p class="fineprint">
+          40레벨부터는 사탕 대신 <strong>XL사탕</strong>이 들어간다(모래는 계속 소모). 1→40레벨 총비용은 별의모래 270,000 · 사탕 304개,
+          40→50레벨은 별의모래 250,000 · XL사탕 296개가 맞단다.
+          이로치(반짝반짝)는 육성 비용 할인과 아무 관련이 없고, 할인은 <strong>럭키</strong> 포켓몬(모래 50%)에만 붙는단다.
+        </p>
+      </details>
     </article>
 
     <!-- 그림자 정화 판독기 — 개체값으로 정화 후 IV · 비용 · 유지/정화 판정 -->
-    <article class="panel purify-panel" id="purify-panel">
+    <article class="panel purify-panel" id="purify-panel" data-calc="purify" hidden>
       <h3 class="panel-title"><svg class="ui-ico sec-ico" aria-hidden="true"><use href="#ico-sparkle"></use></svg> 그림자 정화 판독기</h3>
       <p class="panel-desc">
         그림자 개체값만 넣으면 <strong>정화 후 IV·정화 비용·오박사 판정</strong>까지 바로 나온단다.
@@ -719,14 +764,17 @@
         </ul>
       </details>
 
-      <p class="fineprint">
-        판정은 종족 단위 기준이라 기술·메타·이벤트에 따라 달라질 수 있단다. 레이드 딜러 평가는 이 사이트의 카운터 TOP 6 데이터와
-        대표 그림자 딜러 목록을, PvP는 슈퍼리그·하이퍼리그 TOP 30을 참고했단다. 마지막 판단은 게임 화면과 네 플레이 스타일이 우선이란다.
-      </p>
+      <details class="finefold">
+        <summary>기준·설명 보기</summary>
+        <p class="fineprint">
+          판정은 종족 단위 기준이라 기술·메타·이벤트에 따라 달라질 수 있단다. 레이드 딜러 평가는 이 사이트의 카운터 TOP 6 데이터와
+          대표 그림자 딜러 목록을, PvP는 슈퍼리그·하이퍼리그 TOP 30을 참고했단다. 마지막 판단은 게임 화면과 네 플레이 스타일이 우선이란다.
+        </p>
+      </details>
     </article>
 
     <!-- 교환 별의모래 · 확정 반짝이 계산기 -->
-    <article class="panel trade-panel" id="trade-panel">
+    <article class="panel trade-panel" id="trade-panel" data-calc="trade" hidden>
       <h3 class="panel-title"><svg class="ui-ico sec-ico" aria-hidden="true"><use href="#ico-gift"></use></svg> 교환 별의모래 · 확정 반짝이 계산기</h3>
       <p class="panel-desc">
         친구 단계와 포켓몬 종류, 도감 등록 여부만 고르면 <strong>실제 게임 표의 교환 별의모래</strong>가 바로 나온단다.
@@ -780,15 +828,18 @@
         </p>
       </section>
 
-      <p class="fineprint">
-        별의모래 표는 도감 등록·미등록과 일반·특별교환(전설·이로치·도감 미등록)을 나눈 게임 표기 기준이란다.
-        일반 포켓몬끼리는 어느 친구 단계든 100이고, 특별교환은 친구 단계가 높을수록 크게 싸진단다.
-        할인 이벤트는 보통 특별교환에만 붙어서, 일반 교환은 체크해도 100 그대로 둔단다.
-      </p>
+      <details class="finefold">
+        <summary>기준·설명 보기</summary>
+        <p class="fineprint">
+          별의모래 표는 도감 등록·미등록과 일반·특별교환(전설·이로치·도감 미등록)을 나눈 게임 표기 기준이란다.
+          일반 포켓몬끼리는 어느 친구 단계든 100이고, 특별교환은 친구 단계가 높을수록 크게 싸진단다.
+          할인 이벤트는 보통 특별교환에만 붙어서, 일반 교환은 체크해도 100 그대로 둔단다.
+        </p>
+      </details>
     </article>
 
     <!-- 커뮤데이 · 스포트라이트 1시간 파밍 계산기 -->
-    <article class="panel farm-panel" id="farm-panel">
+    <article class="panel farm-panel" id="farm-panel" data-calc="farm" hidden>
       <h3 class="panel-title"><svg class="ui-ico sec-ico" aria-hidden="true"><use href="#ico-sparkle"></use></svg> 커뮤데이 · 스포트라이트 1시간 파밍 계산기</h3>
       <p class="panel-desc">이벤트 1시간 동안 잡으면 별의모래·사탕·XL사탕이 얼마나 쌓이는지 미리 계산해 보렴.<br>별의조각과 메가진화를 켜고 끄면 숫자가 바로 바뀐단다.</p>
 
@@ -871,16 +922,19 @@
         </div>
       </details>
 
-      <p class="fineprint">
-        야생 포획 1마리 기준으로 <strong>별의모래 100 · 사탕 3개</strong>이고, 진화형은 2차 300·5개, 최종 500·10개란다.
-        이벤트 배수는 포획 보너스에만 붙고, 별의조각은 별의모래에만 ×1.5로 붙는단다(사탕에는 영향이 없지).
-        파인열매는 일반 사탕만 2배이고 XL사탕에는 영향이 없단다.
-        메가진화는 <strong>같은 타입을 잡을 때</strong> 사탕이 Lv.1~2에서 +1, Lv.3에서 +2 붙고, XL사탕 확률은 Lv.2에서 10%, Lv.3에서 25% 올라간단다.
-        XL사탕은 포켓몬 레벨이 높을수록 잘 나와서, 위 레벨대 평균값(0.3~0.9개)으로 계산했단다. 실제 확률은 게임 안 값이 우선이란다.
-      </p>
+      <details class="finefold">
+        <summary>기준·설명 보기</summary>
+        <p class="fineprint">
+          야생 포획 1마리 기준으로 <strong>별의모래 100 · 사탕 3개</strong>이고, 진화형은 2차 300·5개, 최종 500·10개란다.
+          이벤트 배수는 포획 보너스에만 붙고, 별의조각은 별의모래에만 ×1.5로 붙는단다(사탕에는 영향이 없지).
+          파인열매는 일반 사탕만 2배이고 XL사탕에는 영향이 없단다.
+          메가진화는 <strong>같은 타입을 잡을 때</strong> 사탕이 Lv.1~2에서 +1, Lv.3에서 +2 붙고, XL사탕 확률은 Lv.2에서 10%, Lv.3에서 25% 올라간단다.
+          XL사탕은 포켓몬 레벨이 높을수록 잘 나와서, 위 레벨대 평균값(0.3~0.9개)으로 계산했단다. 실제 확률은 게임 안 값이 우선이란다.
+        </p>
+      </details>
     </article>
 
-    <article class="panel" id="iv-panel">
+    <article class="panel" id="iv-panel" data-calc="iv" hidden>
       <h3 class="panel-title"><svg class="ui-ico sec-ico" aria-hidden="true"><use href="#ico-chart"></use></svg> 배틀리그 IV 순위 계산기</h3>
       <p class="panel-desc">
         공격·방어·체력 개체값을 넣으면 <strong>4,096가지(0/0/0~15/15/15) 조합</strong> 중 스탯 프로덕트 순위를 계산해 준단다.
@@ -926,14 +980,17 @@
         <div id="iv-top"></div>
       </details>
 
-      <p class="fineprint">
-        스탯 프로덕트 = 실제 공격 × 실제 방어 × 실제 체력(소수점 버림)으로, CP 상한 안에서 오를 수 있는 가장 높은 레벨의 값이란다.
-        PvPoke·포켓몬고 IV 계산기들이 쓰는 것과 같은 기준이라, 같은 포켓몬이라도 리그(1500·2500)에 따라 1위 개체값이 달라진단다.
-        CPM은 게임마스터 표준값(1~50레벨)을 그대로 썼고, CP 공식은 <code>floor((공격)×√(방어)×√(체력)×CPM²/10)</code>이다.
-        종족값은 pogoapi.net 기준이라 게임 업데이트로 조정되면 결과도 달라질 수 있단다.
-      </p>
+      <details class="finefold">
+        <summary>기준·설명 보기</summary>
+        <p class="fineprint">
+          스탯 프로덕트 = 실제 공격 × 실제 방어 × 실제 체력(소수점 버림)으로, CP 상한 안에서 오를 수 있는 가장 높은 레벨의 값이란다.
+          PvPoke·포켓몬고 IV 계산기들이 쓰는 것과 같은 기준이라, 같은 포켓몬이라도 리그(1500·2500)에 따라 1위 개체값이 달라진단다.
+          CPM은 게임마스터 표준값(1~50레벨)을 그대로 썼고, CP 공식은 <code>floor((공격)×√(방어)×√(체력)×CPM²/10)</code>이다.
+          종족값은 pogoapi.net 기준이라 게임 업데이트로 조정되면 결과도 달라질 수 있단다.
+        </p>
+      </details>
     </article>
-    <article class="panel" id="rev-panel">
+    <article class="panel" id="rev-panel" data-calc="rev" hidden>
       <h3 class="panel-title"><svg class="ui-ico sec-ico" aria-hidden="true"><use href="#ico-candy"></use></svg> 내 사탕·별의모래로 몇 레벨까지 오를 수 있겠니?</h3>
       <p class="panel-desc">지금 가진 별의모래·사탕·XL사탕을 전부 넣으면 어디까지 올라가는지, 40레벨·50레벨까지 얼마나 모자란지 한 번에 계산해 준단다.</p>
 
@@ -987,23 +1044,29 @@
 
       <div class="rev-result" id="rev-result" aria-live="polite"></div>
 
-      <p class="fineprint">
-        강화 1회에 0.5레벨이 오르고, 그때마다 별의모래와 사탕이 같이 빠져나간다. 40레벨을 넘기면 사탕 대신 <strong>XL사탕</strong>이 들어가서,
-        XL사탕이 0개면 모래가 아무리 많아도 40레벨에서 멈춘다. 사탕이 모자라면 모래가 남아도 멈춘다. 그림자·정화 배수는 모래와 사탕에만 붙고,
-        반짝반짝(이로치)은 색만 다르고 육성 비용은 일반과 같다.
-      </p>
+      <details class="finefold">
+        <summary>기준·설명 보기</summary>
+        <p class="fineprint">
+          강화 1회에 0.5레벨이 오르고, 그때마다 별의모래와 사탕이 같이 빠져나간다. 40레벨을 넘기면 사탕 대신 <strong>XL사탕</strong>이 들어가서,
+          XL사탕이 0개면 모래가 아무리 많아도 40레벨에서 멈춘다. 사탕이 모자라면 모래가 남아도 멈춘다. 그림자·정화 배수는 모래와 사탕에만 붙고,
+          반짝반짝(이로치)은 색만 다르고 육성 비용은 일반과 같다.
+        </p>
+      </details>
     </article>
   </section>
 
   <!-- ══════════════════ 탭 : 배틀리그 티어 ══════════════════ -->
   <section class="tab-panel" id="tab-tier" role="tabpanel" aria-labelledby="tabbtn-tier" hidden>
 
-    <article class="panel party-panel" id="party-panel">
+    <!-- 랭킹을 먼저 보여 주고, 파티 진단은 눌렀을 때만 -->
+    <div class="seg-group tier-mode" id="tier-mode" role="group" aria-label="티어 탭 보기">
+      <button class="seg is-active" type="button" data-tier-view="tier" aria-pressed="true">인기 TOP 30</button>
+      <button class="seg" type="button" data-tier-view="party" aria-pressed="false">내 파티 진단</button>
+    </div>
+
+    <article class="panel party-panel" id="party-panel" data-tier-view="party" hidden>
       <h3 class="panel-title"><svg class="ui-ico sec-ico" aria-hidden="true"><use href="#ico-shield"></use></svg> 내 배틀 파티 3마리 약점 진단</h3>
-      <p class="panel-desc">
-        PvPoke 팀 빌더와 같은 분석을 <strong>한글로</strong> 해 준단다. 리그를 고르고 3마리를 넣으면
-        어떤 타입에 약한지, 어떤 타입을 못 찌르는지, 상위 메타에서 누구를 조심해야 하는지 정리한단다.
-      </p>
+      <p class="panel-desc">리그를 고르고 3마리를 넣으면 <strong>약점·커버리지·주의 메타</strong>를 한글로 정리한단다.</p>
 
       <div class="seg-group iv-league" id="party-league" role="group" aria-label="리그 선택">
         <button class="seg is-active" type="button" data-party-lg="1500">슈퍼리그 1500</button>
@@ -1014,20 +1077,21 @@
 
       <div class="party-result" id="party-result" aria-live="polite"></div>
 
-      <p class="fineprint">
-        방어 상성은 각 포켓몬의 타입만 보고 계산한단다(기술 배치·실제 내구는 넣지 않았지).
-        커버리지도 자속 타입 기술만 기준이라, 서브 기술까지 넣으면 결과가 조금 달라질 수 있단다.
-        주의 메타는 이 리그 TOP 30 중에서 “우리가 1.6배로 못 찌르면서 우리를 1.6배로 때리는” 상대를 위협도 순으로 골랐단다.
-      </p>
+      <details class="finefold">
+        <summary>기준·설명 보기</summary>
+        <p class="fineprint">
+          PvPoke 팀 빌더와 같은 분석을 한글로 해 준단다. 리그를 고르고 3마리를 넣으면
+          어떤 타입에 약한지, 어떤 타입을 못 찌르는지, 상위 메타에서 누구를 조심해야 하는지 정리한단다.
+          방어 상성은 각 포켓몬의 타입만 보고 계산한단다(기술 배치·실제 내구는 넣지 않았지).
+          커버리지도 자속 타입 기술만 기준이라, 서브 기술까지 넣으면 결과가 조금 달라질 수 있단다.
+          주의 메타는 이 리그 TOP 30 중에서 “우리가 1.6배로 못 찌르면서 우리를 1.6배로 때리는” 상대를 위협도 순으로 골랐단다.
+        </p>
+      </details>
     </article>
 
-    <article class="panel tier-panel">
+    <article class="panel tier-panel" id="tier-panel" data-tier-view="tier">
       <h3 class="panel-title"><svg class="ui-ico sec-ico" aria-hidden="true"><use href="#ico-trophy"></use></svg> 배틀리그 인기 TOP 30</h3>
-      <p class="panel-desc">
-        PvPoke 공개 랭킹(overall) 기준 상위 30마리란다. 추천 기술은 그 포켓몬의 표준 기술배치이고,
-        역할은 PvPoke의 카테고리 랭킹(리드·세이프 스왑·클로저·차저·어태커)에서 가장 높은 순위를 그대로 옮겼단다.
-        어느 카테고리에서도 상위권이 아니면 능력치를 보고 밸런스·탱커·딜러로 표기했단다.
-      </p>
+      <p class="panel-desc">PvPoke 공개 랭킹(overall) 기준 <strong>슈퍼·하이퍼리그 상위 30마리</strong>란다.</p>
 
       <div class="seg-group iv-league" id="tier-league" role="group" aria-label="리그 선택">
         <button class="seg is-active" type="button" data-lg="1500">슈퍼리그 1500</button>
@@ -1036,11 +1100,17 @@
 
       <div class="tier-list" id="tier-list"></div>
 
-      <p class="fineprint">
-        순위·추천 기술·주의 카운터는 PvPoke 공개 랭킹(2026-11)을 그대로 정리했고, 기술·타입 한국어 표기는 PokeAPI 기준이란다.
-        기술명은 게임 내 번역과 조금 다를 수 있고, 시즌 밸런스 패치로 순위가 바뀌면 실제 메타와 차이가 생길 수 있단다.
-        순위는 PvPoke가 각 리그 CP 상한에 맞췄 표준 개체값으로 시뮬레이션한 결과라, 내 개체값이 다르면 체감 순위는 조금 달라질 수 있단다.
-      </p>
+      <details class="finefold">
+        <summary>기준·설명 보기</summary>
+        <p class="fineprint">
+          추천 기술은 그 포켓몬의 표준 기술배치이고,
+          역할은 PvPoke의 카테고리 랭킹(리드·세이프 스왑·클로저·차저·어태커)에서 가장 높은 순위를 그대로 옮겼단다.
+          어느 카테고리에서도 상위권이 아니면 능력치를 보고 밸런스·탱커·딜러로 표기했단다.
+          순위·추천 기술·주의 카운터는 PvPoke 공개 랭킹(2026-11)을 그대로 정리했고, 기술·타입 한국어 표기는 PokeAPI 기준이란다.
+          기술명은 게임 내 번역과 조금 다를 수 있고, 시즌 밸런스 패치로 순위가 바뀌면 실제 메타와 차이가 생길 수 있단다.
+          순위는 PvPoke가 각 리그 CP 상한에 맞췄 표준 개체값으로 시뮬레이션한 결과라, 내 개체값이 다르면 체감 순위는 조금 달라질 수 있단다.
+        </p>
+      </details>
     </article>
   </section>
 
@@ -1188,6 +1258,6 @@
 <script src="data/sprites.js"></script>
 <script src="data/guides.js?v=20261130r1"></script>
 <script src="data/evolutions.js?v=20261128r1"></script>
-<script src="app.js?v=20261201r5"></script>
+<script src="app.js?v=20261201r6"></script>
 </body>
 </html>

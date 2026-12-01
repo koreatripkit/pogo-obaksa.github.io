@@ -2044,14 +2044,40 @@ body{word-break:keep-all;overflow-wrap:break-word;}
   .evp-chip-copy .cp-t{display:none;}
 }
 
-/* ═══════════ 내 이로치 도감 달성률 (도감 탭 맨 위) ═══════════ */
-.shiny-track{padding:15px 16px 14px;}
-.st-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px;}
-.st-head-text{min-width:0;}
-.st-head .panel-title{font-size:16px;margin-bottom:3px;display:flex;align-items:center;gap:6px;}
+/* ═══════════ 내 이로치 도감 달성률 (도감 탭 맨 위 · 한 줄 콤팩트 바) ═══════════
+   도감 탭을 열면 바로 검색창이 보여야 해서, 진행률은 한 줄 바만 남기고
+   세대별 달성률·백업/복원은 «펼치기»를 눌렀을 때만 나온다. */
+.shiny-track{padding:9px 11px 10px;border-radius:16px;}
+.st-bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:8px;}
+.st-bar-ico{
+  width:26px;height:26px;border-radius:9px;display:grid;place-items:center;
+  background:linear-gradient(180deg,#FFFDF5,#FFF3D6);border:1px solid #FCE9B6;color:#B45309;font-size:14px;
+}
+.st-bar-text{display:flex;align-items:baseline;gap:4px;margin:0;min-width:0;overflow:hidden;white-space:nowrap;}
+.st-bar-label{font-size:11.5px;font-weight:800;color:#92400E;letter-spacing:-.01em;}
+.st-bar-num{font-size:16px;font-weight:900;color:#0F172A;letter-spacing:-.03em;font-variant-numeric:tabular-nums;}
+.st-bar-total{font-size:11px;font-weight:700;color:#A16207;font-variant-numeric:tabular-nums;}
+.st-bar-sep{font-size:10px;color:#D6B26A;}
+.st-bar-pct{font-size:12.5px;font-weight:900;color:#B45309;font-variant-numeric:tabular-nums;}
+.st-toggle{
+  display:inline-flex;align-items:center;gap:3px;padding:5px 9px;border-radius:999px;
+  background:#FFFFFF;border:1px solid #FCE9B6;color:#92400E;
+  font-size:11px;font-weight:800;white-space:nowrap;box-shadow:0 1px 0 rgba(15,23,42,.04);
+}
+.st-toggle:hover{background:#FFFCF2;border-color:#FCD34D;}
+.st-caret{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s ease;}
+.shiny-track.is-open .st-toggle{background:#FFF6DC;border-color:#FCD34D;}
+.shiny-track.is-open .st-caret{transform:rotate(180deg);}
+.st-bar-track{
+  grid-column:1/-1;margin-top:7px;height:4px;border-radius:999px;
+  background:#F1E3BC;overflow:hidden;box-shadow:inset 0 1px 2px rgba(15,23,42,.06);
+}
+.st-bar-track > span{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#FBBF24,#F59E0B 62%,#EA580C);transition:width .35s ease;}
+.st-detail{margin-top:10px;padding-top:9px;border-top:1px dashed var(--line-strong);}
+.st-hint{margin:3px 0 9px;font-size:10.5px;font-weight:700;color:var(--muted-2);line-height:1.45;word-break:keep-all;}
 .st-head-sub{font-size:12px;font-weight:600;color:var(--muted);margin:0;line-height:1.5;word-break:keep-all;}
 .st-head-sub b{color:#0F172A;font-weight:800;}
-.st-tools{display:flex;gap:6px;flex:0 0 auto;}
+.st-tools{display:flex;gap:6px;flex-wrap:wrap;margin:9px 0 3px;}
 .st-tool{
   display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:999px;
   background:#FFFFFF;border:1px solid var(--line-strong);color:var(--text-dim);
@@ -2059,19 +2085,6 @@ body{word-break:keep-all;overflow-wrap:break-word;}
 }
 .st-tool .ui-ico{font-size:12px;}
 .st-tool:hover{border-color:#FCD34D;color:#92400E;background:#FFFCF2;}
-.st-summary{
-  display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;
-  padding:11px 13px;border-radius:14px;border:1px solid #FCE9B6;
-  background:linear-gradient(180deg,#FFFDF5,#FFF8E8);
-}
-.st-num{display:flex;align-items:baseline;gap:4px;margin:0;font-size:12px;font-weight:700;color:#92400E;font-variant-numeric:tabular-nums;white-space:nowrap;}
-.st-num b{font-size:22px;font-weight:900;letter-spacing:-.03em;color:#0F172A;line-height:1;}
-.st-meter{display:grid;gap:5px;min-width:0;}
-.st-meter-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;}
-.st-meter-top b{font-size:13.5px;font-weight:900;color:#B45309;font-variant-numeric:tabular-nums;white-space:nowrap;}
-.st-meter-top span{font-size:10.5px;font-weight:700;color:var(--muted-2);text-align:right;line-height:1.4;word-break:keep-all;}
-.st-track{height:9px;border-radius:999px;background:#F1E3BC;overflow:hidden;box-shadow:inset 0 1px 2px rgba(15,23,42,.08);}
-.st-track > span{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#FBBF24,#F59E0B 62%,#EA580C);transition:width .35s ease;}
 .st-code{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;margin-top:9px;}
 .st-code-input{
   min-width:0;font-family:var(--font);font-size:12px;font-weight:600;color:var(--text-dim);
@@ -2395,3 +2408,121 @@ body{word-break:keep-all;overflow-wrap:break-word;}
 .pur-picked-text{display:flex;flex-direction:column;min-width:0;line-height:1.45;}
 .pur-picked-text b{font-size:13.5px;color:#0F172A;font-weight:800;white-space:nowrap;}
 .pur-picked-text small{font-size:12px;font-weight:600;color:var(--muted);word-break:keep-all;}
+
+/* ═══════════════════════════════════════════════════════════════
+   2026-12 모바일 UX 개편 — 카운터 보스 가로 스크롤 · 도감 검색식 접힘
+   · 육성 계산기 전환 칩 · 티어 서브탭
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ─────────── 카운터 탭: 모바일 보스 목록 한 줄 가로 스크롤 ───────────
+   좁은 화면에서 보스 칩 23개가 세로 12줄로 펼쳐지면 약점·TOP 6 카운터가
+   첫 화면 아래로 밀린다. 모바일에서만 한 줄 가로 스크롤로 접고,
+   고른 칩이 가운데로 오게 app.js 의 selectBoss 가 스크롤한다. PC 는 기존 그리드 그대로. */
+@media(max-width:759px){
+  #tab-raids .boss-grid{
+    display:flex;flex-wrap:nowrap;align-items:stretch;gap:8px;
+    margin:0 -16px 12px;padding:3px 16px 8px;
+    overflow-x:auto;overflow-y:hidden;
+    -webkit-overflow-scrolling:touch;
+    scroll-snap-type:x proximity;
+    scrollbar-width:thin;scrollbar-color:#CBD5E1 transparent;
+  }
+  #tab-raids .boss-grid::-webkit-scrollbar{height:4px;}
+  #tab-raids .boss-grid::-webkit-scrollbar-track{background:transparent;}
+  #tab-raids .boss-grid::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:999px;}
+  #tab-raids .boss-grid.is-past{margin-bottom:4px;}
+  #tab-raids .boss-grid .boss-chip{
+    flex:0 0 138px;width:138px;gap:8px;padding:9px 10px;
+    scroll-snap-align:center;
+  }
+  #tab-raids .boss-grid .boss-chip img{width:38px;height:38px;}
+  #tab-raids .boss-grid .boss-chip .bc-fallback{width:38px;height:38px;font-size:16px;}
+  #tab-raids .boss-grid .boss-chip .bc-name{font-size:12.5px;}
+  #tab-raids .boss-grid .boss-chip .bc-tier{font-size:10.5px;}
+  #tab-raids .boss-grid .boss-chip .bc-top1{font-size:9.5px;line-height:1.3;}
+  /* 그룹 라벨(지금 레이드 · 곧 시작)은 줄 흐름을 깨지 않게 가로 바 안 구분 칩으로 */
+  #tab-raids .boss-grid .boss-group-label{
+    flex:0 0 auto;align-self:center;grid-column:auto;margin:0;
+    display:inline-flex;align-items:center;gap:4px;
+    padding:6px 9px;border-radius:999px;
+    font-size:10.5px;font-weight:900;line-height:1;white-space:nowrap;
+    background:#E0F2FE;border:1px solid #BAE6FD;color:#0369A1;
+  }
+  #tab-raids .boss-grid .boss-group-label span{
+    font-size:9.5px;font-weight:800;padding:1px 5px;border-radius:999px;
+    background:#FFFFFF;border:1px solid #BAE6FD;color:#0369A1;
+  }
+  #tab-raids .boss-grid .boss-group-label.is-soon{background:#EEF2F7;border-color:#E2E8F0;color:#475569;}
+  #tab-raids .boss-grid .boss-group-label.is-soon span{background:#FFFFFF;border-color:#E2E8F0;color:#475569;}
+  #tab-raids .boss-grid > .fineprint{flex:0 0 auto;align-self:center;white-space:normal;width:190px;}
+}
+
+/* ─────────── 도감 탭: 한글 검색식 생성기 (목록 아래 접힌 카드) ─────────── */
+.sg-panel{padding:0;overflow:hidden;}
+.sg-sum{
+  display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:9px;align-items:center;
+  padding:12px 14px;cursor:pointer;list-style:none;
+}
+.sg-sum::-webkit-details-marker{display:none;}
+.sg-sum::marker{content:"";}
+.sg-sum-ico{
+  width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+  background:#EFF9FF;border:1px solid #DBEAFE;color:#0369A1;font-size:15px;
+}
+.sg-sum-text{display:flex;flex-direction:column;gap:1px;min-width:0;}
+.sg-sum-text b{font-size:13px;font-weight:900;color:#0F172A;letter-spacing:-.02em;line-height:1.35;}
+.sg-sum-text span{font-size:11px;font-weight:600;color:var(--muted);line-height:1.4;}
+.sg-sum-go{
+  font-size:11px;font-weight:800;color:var(--accent-ink);white-space:nowrap;
+  padding:4px 9px;border-radius:999px;background:#EFF6FF;border:1px solid #DBEAFE;
+}
+.sg-panel[open] .sg-sum{border-bottom:1px dashed var(--line-strong);}
+.sg-panel[open] .sg-sum-go{display:none;}
+.sg-body{padding:12px 14px 14px;}
+
+/* ─────────── 육성 탭: 계산기 전환 칩 (한 번에 하나만) ─────────── */
+.calc-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:2px 0 12px;}
+@media(min-width:640px){ .calc-switch{grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;} }
+.calc-chip{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  padding:8px 4px 7px;border-radius:12px;background:#FFFFFF;
+  border:1px solid var(--line-strong);color:var(--text-dim);
+  box-shadow:0 2px 0 rgba(15,23,42,.04);font-family:var(--font);
+}
+.calc-chip:hover{border-color:#7DD3FC;color:var(--sky-deep);background:#F8FCFF;}
+.calc-chip.is-active{
+  background:linear-gradient(180deg,#2563EB,#1D4ED8);border-color:#1D4ED8;color:#fff;
+  box-shadow:0 4px 12px rgba(29,78,216,.22);
+}
+.calc-chip-ico{display:grid;place-items:center;font-size:14px;line-height:1;}
+.calc-chip-label{font-size:11px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;line-height:1.2;}
+#tab-powerup .panel[hidden]{display:none;}
+
+/* ─────────── 계산기·카드 하단 장문 설명 접기 ─────────── */
+.finefold{margin:12px 0 2px;padding-top:8px;border-top:1px dashed var(--line-strong);}
+.finefold > summary{
+  cursor:pointer;list-style:none;display:flex;align-items:center;gap:5px;
+  font-size:11.5px;font-weight:800;color:var(--muted);padding:2px 0;
+}
+.finefold > summary::-webkit-details-marker{display:none;}
+.finefold > summary::marker{content:"";}
+.finefold > summary::before{
+  content:"";width:0;height:0;flex:0 0 auto;
+  border-left:4.5px solid #94A3B8;border-top:3.5px solid transparent;border-bottom:3.5px solid transparent;
+  transition:transform .15s ease;
+}
+.finefold[open] > summary::before{transform:rotate(90deg);}
+.finefold > summary:hover{color:#0369A1;}
+.finefold .fineprint{margin:7px 0 0;}
+.finefold .panel-desc{margin:7px 0 0;}
+
+/* ─────────── 티어 탭: 인기 TOP 30 · 내 파티 진단 서브탭 ─────────── */
+.tier-mode{margin:2px 0 14px;}
+.tier-mode .seg{padding:10px 8px;font-size:13px;}
+#tab-tier .panel[hidden]{display:none;}
+
+/* 접힌 카드로 바로 내려올 때 스티키 헤더에 가리지 않게 */
+#sg-panel, #powerup-card, #iv-panel, #rev-panel, #farm-panel, #tier-panel, #party-panel{scroll-margin-top:104px;}
+@media(min-width:760px){
+  #sg-panel, #powerup-card, #iv-panel, #rev-panel, #farm-panel, #tier-panel, #party-panel{scroll-margin-top:118px;}
+}

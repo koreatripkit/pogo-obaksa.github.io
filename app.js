@@ -533,8 +533,10 @@
       switchTab(tab);
       var anchor = card.getAttribute('data-hub-anchor');
       var el = anchor ? document.getElementById(anchor) : null;
-      /* 접혀 있는 패널(내 레이드 덱 진단)로 들어갈 때는 펼쳐서 보여 준다 */
+      /* 접혀 있는 패널(내 레이드 덱 진단·검색식 생성기)로 들어갈 때는 펼쳐서 보여 준다 */
       if (el && el.tagName === 'DETAILS') el.open = true;
+      /* 다른 계산기·파티 진단 안의 목적지면 그 칩을 먼저 켜야 화면에 있다 */
+      revealContaining(el);
       if (el && el.scrollIntoView) {
         try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) { window.scrollTo(0, 0); }
       } else { window.scrollTo(0, 0); }
@@ -1098,6 +1100,12 @@
     $$('.boss-chip').forEach(function (chip) {
       chip.classList.toggle('is-active', chip.getAttribute('data-boss') === id);
     });
+
+    /* 모바일 가로 스크롤 줄에서 고른 칩이 시야 가운데로 오게 (block:'nearest' 라 세로 스크롤은 건들지 않는다) */
+    var activeChip = document.querySelector('.boss-chip.is-active');
+    if (activeChip && activeChip.scrollIntoView) {
+      try { activeChip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (e) { /* 구형 브라우저는 그냥 둔다 */ }
+    }
 
     $('#boss-name').textContent = boss.kr;
     $('#boss-meta').textContent = boss.en + ' · ' + boss.tier + ' · ' + boss.avail;
@@ -2648,8 +2656,10 @@
     if (!hit) { toast('이 포켓몬은 계산기 목록에 없구나'); return; }
     if (kind === 'iv') {
       ivPick(hit.id);
+      showCalc('iv', { track: false });
     } else {
       revPick(hit.id);
+      showCalc('powerup', { track: false });
       var ctx = $('#powerup-mon');
       if (ctx) {
         ctx.hidden = false;
@@ -2659,7 +2669,7 @@
     }
     switchTab('powerup');
     track(kind === 'iv' ? 'dex_to_iv' : 'dex_to_powerup', { pokemon_no: hit.id, pokemon_name: hit.n });
-    var el = kind === 'iv' ? $('#iv-panel') : $('#tab-powerup .panel');
+    var el = kind === 'iv' ? $('#iv-panel') : $('#powerup-card');
     if (el) {
       var y = el.getBoundingClientRect().top + (window.pageYOffset || 0) - 72;
       try { window.scrollTo({ top: y, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, y); }
@@ -3109,11 +3119,16 @@
         kind = k;
         $$('.seg').forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-kind') === k); });
       }
+      showCalc('powerup', { track: false });
       switchTab('powerup');
     }
     var anchor = btn.getAttribute('data-anchor');
     if (anchor) {
       var el = document.getElementById(anchor);
+      if (el) {
+        if (el.tagName === 'DETAILS') el.open = true;
+        revealContaining(el);
+      }
       if (el && el.scrollIntoView) {
         try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) { window.scrollTo(0, 0); }
       }
@@ -3910,6 +3925,20 @@
     if (wrap) {
       try { wrap.open = window.matchMedia('(min-width: 720px)').matches; }
       catch (e) { wrap.open = false; }
+    }
+
+    /* 한 줄 콤팩트 바 — 기본은 접힘, «펼치기»를 눌렀을 때만 세대별 달성률·백업/복원 */
+    var stToggle = $('#st-toggle'), stDetail = $('#st-detail');
+    if (stToggle && stDetail) {
+      stToggle.addEventListener('click', function () {
+        var open = stToggle.getAttribute('aria-expanded') === 'true';
+        stToggle.setAttribute('aria-expanded', open ? 'false' : 'true');
+        stDetail.hidden = open;
+        box.classList.toggle('is-open', !open);
+        var label = stToggle.querySelector('.st-toggle-label');
+        if (label) label.textContent = open ? '펼치기' : '접기';
+        track('shiny_track_toggle', { open: !open });
+      });
     }
 
     var codeRow = $('#st-code-row'), codeInput = $('#st-code-input');
@@ -4847,6 +4876,103 @@
     friend.addEventListener('change', function () { rcState.friend = friend.value; refresh(); });
   }
 
+  /* ─────────────── 육성 탭: 계산기 전환 칩 ───────────────
+     계산기 6개가 세로로 쌓이면 모바일에서 입력·결과가 첫 화면을 넘긴다.
+     칩 하나로 계산기 하나만 남기고, 도감·허브·가이드에서 특정 계산기로
+     들어오면 그 칩을 먼저 켠 다음 스크롤한다. */
+  var CALC_KEYS = ['powerup', 'iv', 'purify', 'trade', 'farm', 'rev'];
+  var calcState = { key: 'powerup' };
+
+  function calcPanelByKey(key) {
+    return document.querySelector('#tab-powerup [data-calc="' + key + '"]');
+  }
+
+  function showCalc(key, opts) {
+    if (CALC_KEYS.indexOf(key) < 0) key = 'powerup';
+    calcState.key = key;
+    $$('#calc-switch .calc-chip').forEach(function (b) {
+      var on = b.getAttribute('data-calc-btn') === key;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    CALC_KEYS.forEach(function (k) {
+      var p = calcPanelByKey(k);
+      if (p) p.hidden = k !== key;
+    });
+    if (!opts || opts.track !== false) track('calc_switch', { calc: key });
+  }
+
+  function scrollToTopOf(el, offset) {
+    if (!el) return;
+    var y = el.getBoundingClientRect().top + (window.pageYOffset || 0) - (offset || 0);
+    y = Math.max(y, 0);
+    try { window.scrollTo({ top: y, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, y); }
+  }
+
+  /* 스티키 헤더 높이 — 칩을 눌렀을 때 그 줄이 헤더에 가리지 않게 */
+  function stickyHeaderHeight() {
+    var h = document.querySelector('.site-header');
+    if (!h) return 0;
+    var r = h.getBoundingClientRect();
+    return Math.round(r.height || 0) + 10;
+  }
+
+  /* 목적지 요소가 다른 계산기·다른 티어 보기 안에 있으면 그 칩을 먼저 켠다 */
+  function revealContaining(el) {
+    if (!el || !el.closest) return;
+    var hostCalc = el.closest('[data-calc]');
+    if (hostCalc) showCalc(hostCalc.getAttribute('data-calc'), { track: false });
+    var hostTier = el.closest('#tab-tier [data-tier-view]');
+    if (hostTier && hostTier.tagName === 'ARTICLE') showTierView(hostTier.getAttribute('data-tier-view'), { track: false });
+  }
+
+  function initCalcSwitch() {
+    var bar = $('#calc-switch');
+    if (!bar) return;
+    bar.addEventListener('click', function (e) {
+      var btn = e.target.closest('.calc-chip');
+      if (!btn) return;
+      var key = btn.getAttribute('data-calc-btn');
+      if (key === calcState.key) return;
+      showCalc(key);
+      var tab = $('#tab-powerup');
+      if (tab && !tab.hidden) scrollToTopOf(bar, stickyHeaderHeight());
+    });
+    showCalc(calcState.key, { track: false });
+  }
+
+  /* ─────────────── 티어 탭: 인기 TOP 30 · 내 파티 진단 서브탭 ─────────────── */
+  var tierView = { mode: 'tier' };
+
+  function showTierView(mode, opts) {
+    if (mode !== 'party') mode = 'tier';
+    tierView.mode = mode;
+    $$('#tier-mode .seg').forEach(function (b) {
+      var on = b.getAttribute('data-tier-view') === mode;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    $$('#tab-tier [data-tier-view]').forEach(function (p) {
+      if (p.tagName === 'ARTICLE') p.hidden = p.getAttribute('data-tier-view') !== mode;
+    });
+    if (!opts || opts.track !== false) track('tier_view', { view: mode });
+  }
+
+  function initTierMode() {
+    var bar = $('#tier-mode');
+    if (!bar) return;
+    bar.addEventListener('click', function (e) {
+      var btn = e.target.closest('.seg');
+      if (!btn) return;
+      var mode = btn.getAttribute('data-tier-view');
+      if (mode === tierView.mode) return;
+      showTierView(mode);
+      var tab = $('#tab-tier');
+      if (tab && !tab.hidden) scrollToTopOf(bar, stickyHeaderHeight());
+    });
+    showTierView(tierView.mode, { track: false });
+  }
+
   /* ─────────────── 시작 ─────────────── */
   function boot() {
     initTabs();
@@ -4864,6 +4990,8 @@
     initIV();
     initTier();
     initParty();
+    initCalcSwitch();
+    initTierMode();
     initShinyTrack();
     initDeck();
     initFarm();

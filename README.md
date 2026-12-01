@@ -64,6 +64,17 @@ web/pokemongo-hub/
 
 `og-card-v3.png`는 `tools/make_og_card.py`로 다시 뽑을 수 있습니다(`python3 tools/make_og_card.py assets/og-card-v3.png`). 네이버 카페 모바일 앱이 이 카드를 좌우·아래로 잘라 보여 주기 때문에(2026-11-30 사용자 스크린샷 대조 실측: 원본 1200×630 기준 x≈151~1197, y≈2~552만 보임) 모든 글자·로고는 **x 155~1045, y 30~540** 안전 영역 안에 두고(실제 배치는 왼쪽 시작 x=172, 글자 y 38~526), 오른쪽 오박사 일러스트도 끝이 x 1065를 넘지 않게 배치했습니다. 카드를 고칠 때는 이 안전 영역을 유지하세요.
 
+### 모바일 우선 화면 정리 (2026-12)
+
+탭을 열자마자 결과가 보이도록 네 탭을 이렇게 접었습니다. 네 곳 모두 **PC(≥760px)는 기존 배치**를 그대로 쓰고, 좁은 화면에서만 접힙니다.
+
+- **카운터** — 모바일(`@media(max-width:759px)`)에서 `#tab-raids .boss-grid`를 가로 스크롤 한 줄(`flex-wrap:nowrap` · `overflow-x:auto` · 스냅)로. 그룹 라벨(`.boss-group-label`)은 바 안 구분 칩, 칩은 `flex:0 0 138px`. 고른 칩은 `selectBoss`의 `scrollIntoView({inline:'center',block:'nearest'})`로 시야 가운데로 오고, 세로 스크롤은 건드리지 않습니다.
+- **도감** — 맨 위는 한 줄 콤팩트 바(`✨ 내 이로치 0/863종 · 0%` + «펼치기» → 세대별 달성률·백업/복원, `#st-toggle`/`#st-detail`), 그 아래 검색창·타입 필터·목록. 한글 검색식 생성기는 목록 아래 접힌 `<details id="sg-panel">`로 내렸습니다(허브 카드로 들어오면 자동으로 펼쳐집니다).
+- **티어** — 상단 `#tier-mode` 서브탭 «인기 TOP 30»(기본) / «내 파티 진단». 기준 설명은 `details.finefold`로 접힘.
+- **육성** — 상단 `#calc-switch` 계산기 칩 6종(강화 비용 · 배틀리그 IV · 그림자 정화 · 교환 계산 · 1시간 파밍 · 모자람 진단) 중 **하나만** 표시(`showCalc()`), 기본은 «강화 비용». 도감 상세·허브 카드·가이드에서 특정 계산기로 들어오면 `revealContaining()`이 그 칩을 먼저 켠 뒤 스크롤합니다. 각 계산기 하단 장문 설명은 `details.finefold`.
+
+계산기를 늘리거나 순서를 바꿀 때는 `app.js`의 `CALC_KEYS` 배열과 칩·패널의 `data-calc-btn` / `data-calc` 값만 맞추면 됩니다.
+
 ## 일정 갱신 방법
 
 `data/events.js`의 `EVENTS` 배열에 한 줄 추가하면 끝입니다.
