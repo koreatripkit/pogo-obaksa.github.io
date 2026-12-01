@@ -11,8 +11,9 @@ web/pokemongo-hub/
 ├── privacy.html          # 개인정보처리방침(독립 URL)
 ├── terms.html            # 이용약관(독립 URL)
 ├── disclaimer.html       # 면책조항(독립 URL)
-├── sitemap.xml           # 검색·애드센스 봇용 사이트맵 (홈 1 + 친구추가 1 + 공략 12 + 정책 3 = 17 URL, 자동 생성)
+├── sitemap.xml           # 검색·애드센스 봇용 사이트맵 (홈 1 + 친구추가 1 + 공략 12 + 정책 3 + 레이드 34 = 51 URL, 자동 생성)
 ├── guide/                # 공략 12편 개별 정적 페이지 (/guide/<slug>.html, 자동 생성)
+├── raid/                 # 레이드 보스 33종 정적 페이지 (/raid/<보스id>.html) + 목록 (/raid/index.html, 자동 생성)
 ├── styles.css            # 라이트 테마(스카이·민트·몬스터볼 레드) · 모바일 퍼스트 반응형
 ├── app.js                # 카운트다운·카운터·타입 상성·육성/IV 계산·PvP 티어·도감 검색·가이드 라우팅 + 한글 검색식 생성기·일정 맞춤 검색식 복사·파티 3마리 진단·레이드 인원 계산·이로치/이벤트 체크(localStorage)
 ├── data/
@@ -35,6 +36,8 @@ web/pokemongo-hub/
 ├── tools/build_pokedex.py # 도감 데이터 생성 스크립트 (pogoapi.net + PokeAPI → data/pokedex.js)
 ├── tools/build_evolutions.py # 진화 계열·조건 생성 스크립트 (pogoapi.net → data/evolutions.js)
 ├── tools/build_guide_pages.py # 공략 12편 → guide/*.html + sitemap.xml 생성 스크립트
+├── tools/build_raid_pages.py # 레이드 보스 33종 → raid/*.html + 사이트맵 레이드 항목 생성 스크립트
+├── tools/jsdata.py       # data/*.js 의 리터럴을 Node 없이 읽는 작은 파서 (빌드 도구 공용)
 ├── tests/verify.py       # headless chromium 자동 검증(로직 + 폰트·테마 + 도감 + 제휴 배너 + 스크린샷)
 ├── preview_mobile.png    # 390×844 미리보기
 ├── preview_desktop.png   # 1280×800 미리보기
@@ -186,6 +189,28 @@ LD_LIBRARY_PATH=/workspace/scratch/sysroot/usr/lib/x86_64-linux-gnu python3 tool
 - 허브의 공략 카드는 `<a href="guide/<slug>.html">` 이라 자바스크립트가 없어도(그리고 새 탭 클릭에도) 열립니다.
   허브 안에서는 클릭을 가로채 `#guide/<slug>` 해시로 바로 열리므로 기존 동작은 그대로입니다.
 - 문의처: `privacy.html`·`terms.html`·`disclaimer.html` 3개 정책 문서에 운영자 이메일 **redfilm24@gmail.com** 이 명시돼 있습니다.
+
+## 레이드 보스 33종 개별 페이지 (`raid/*.html`)
+
+레이드 탭의 보스 데이터(`data/raids.js`)는 앱 안에서만 그려져서, "테오키스 약점" 같은 검색어로 잡힐 주소가 없었습니다.
+그래서 보스 33종마다 정적 페이지를 만들어 약점·날씨 부스트·포획 CP·추천 카운터 TOP 6을 글과 표로 담습니다.
+
+```bash
+# data/raids.js · data/raid-counters.js 를 고친 뒤에는 항상 다시 생성 (raid/*.html 34개 + sitemap.xml 51 URL)
+python3 tools/build_raid_pages.py
+
+# 생성 결과를 배포 전에 검사 (제목·설명·canonical·JSON-LD·내부 링크·사이트맵)
+python3 tools/build_raid_pages.py --check
+```
+
+- 읽는 데이터: `data/raids.js`(BOSSES·COUNTERS·MAX_TIPS) · `data/raid-counters.js`(보스별 TOP 6) ·
+  `data/pokedex.js`(종족값) · `data/types.js`(18타입 상성표) · `data/cpm.js`(CPM) · `data/sprites.js`.
+  `tools/jsdata.py` 가 이 JS 파일들의 리터럴만 해석하므로 Node 없이 돌아갑니다.
+- `data/raid-counters.js` 에 없는 보스는 `app.js` 의 `computeCounters()` 와 같은 규칙(약점 타입별 2마리 → 배율순 채우기)으로 계산합니다.
+- 포획 CP 는 게임 공식 `floor((A+IVa)·√(D+IVd)·√(S+IVs)·CPM²/10)` 으로 계산합니다. 레이드 포획은 Lv.20(날씨 부스트 Lv.25),
+  개체값 하한은 일반 10/10/10 · 그림자 6/6/6 이고, 메가·다이맥스 레이드에서 잡히는 기본 종의 종족값을 씁니다.
+  이 계산값은 pogoapi.net 이 공개한 레이드 보스 CP 범위와 30종에서 일치하는 것을 확인했습니다(나머지 3종은 공개값 없음).
+- `/raid/index.html` 은 보스 33종 목록(진행 중 · 곧 시작 · 지난)입니다. 허브 푸터와 `guide/raid-catch-party.html` 에서 링크합니다.
 
 ## 애드센스 붙이기 (추후)
 

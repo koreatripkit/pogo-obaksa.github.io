@@ -77,7 +77,7 @@
       id: 'shadow-dialga', kr: '그림자 디아루가', en: 'Shadow Dialga', types: ['steel', 'dragon'],
       tier: '그림자 5성', status: 'soon', dex: 483, avail: '12/02 06:00 ~ 2027/01/05 22:00',
       start: '2026-12-02T06:00:00+09:00', end: '2027-01-05T22:00:00+09:00',
-      note: '강철·드래곤이란다.\n격투가 2.56배로 가장 강하고, 땅도 1.6배로 들어간단다.'
+      note: '강철·드래곤이란다.\n격투와 땅이 1.6배로 들어가고, 이중 약점은 없단다.'
     },
     {
       id: 'gmax-inteleon', kr: '거다이맥스 인텔리레온', en: 'Gigantamax Inteleon', types: ['water'],
@@ -101,7 +101,7 @@
       id: 'mega-gengar', kr: '메가팬텀', en: 'Mega Gengar', types: ['ghost', 'poison'],
       tier: '메가 레이드', status: 'soon', dex: 10038, avail: '12/09 06:00 ~ 12/15 22:00',
       start: '2026-12-09T06:00:00+09:00', end: '2026-12-15T22:00:00+09:00',
-      note: '고스트·독이란다.\n땅이 2.56배로 가장 아프고, 에스퍼·고스트·악도 약점이란다.'
+      note: '고스트·독이란다.\n에스퍼·고스트·악·땅이 1.6배로 들어가고, 이중 약점은 없단다.'
     },
     {
       id: 'latias', kr: '라티아스', en: 'Latias', types: ['dragon', 'psychic'],
@@ -119,7 +119,7 @@
       id: 'heatran', kr: '히드런', en: 'Heatran', types: ['fire', 'steel'],
       tier: '5성 레이드', status: 'soon', dex: 485, avail: '12/09 06:00 ~ 12/15 22:00 (챔피언스 기념)',
       start: '2026-12-09T06:00:00+09:00', end: '2026-12-15T22:00:00+09:00',
-      note: '불꽃·강철이란다.\n땅과 격투가 2.56배로 가장 잘 꽂히구나.'
+      note: '불꽃·강철이란다.\n땅이 2.56배로 가장 잘 꽂히고, 격투·물도 1.6배로 들어간단다.'
     },
     {
       id: 'cobalion', kr: '코바르온', en: 'Cobalion', types: ['steel', 'fighting'],
@@ -179,7 +179,7 @@
       id: 'thundurus-therian', kr: '볼트로스 (영물 폼)', en: 'Thundurus (Therian)', types: ['electric', 'flying'],
       tier: '5성 레이드', status: 'soon', dex: 10020, avail: '12/30 06:00 ~ 2027/01/05 22:00',
       start: '2026-12-30T06:00:00+09:00', end: '2027-01-05T22:00:00+09:00',
-      note: '전기·비행이란다.\n바위·얼음이 1.6배로 강하고, 땅은 1.6배지만 전기 공격에 막히니 조심하렴.'
+      note: '전기·비행이란다.\n바위·얼음이 1.6배로 강하고, 땅은 비행에 막혀 아예 들어가지 않으니 땅 딜러는 피하렴.'
     },
     {
       id: 'landorus-therian', kr: '랜드로스 (영물 폼)', en: 'Landorus (Therian)', types: ['ground', 'flying'],
