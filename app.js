@@ -364,6 +364,8 @@
     var fromTab = activeBtn ? activeBtn.getAttribute('data-tab') : '';
     if (guideState.slug) fromTab = 'guide/' + guideState.slug;
     var dex = $('#dex-backdrop'), modal = $('#modal-backdrop');
+    var evBd = $('#ev-sheet-backdrop');
+    if (evBd && !evBd.hidden) closeEventSheet({ history: 'keep' });
     if (dex && !dex.hidden) closeDex({ history: 'keep' });
     if (modal && !modal.hidden) closeModal();
     if (guideState.slug) showGuideIndex({ nav: 'none' });
@@ -440,6 +442,8 @@
           '<div class="event-top">' +
             '<span class="event-badge' + badgeClass + '">' + (ev.badge || '일정') + '</span>' +
             '<span class="event-badge' + (st === 'ongoing' ? ' is-live' : '') + '">' + ddayText + '</span>' +
+            '<button class="event-more" type="button" data-open-event="' + ev.id + '" ' +
+              'aria-label="' + escHTML(ev.title) + ' 상세 보기">자세히 <span aria-hidden="true">›</span></button>' +
           '</div>' +
           '<h4 class="event-title">' + ev.title + '</h4>' +
           '<p class="event-desc">' + ev.desc + '</p>' +
@@ -596,7 +600,9 @@
     }
   }
 
-  /* ─────────────── 일정 카드 단추 (카운터 바로가기 · 검색식 복사) ─────────────── */
+  /* ─────────────── 일정 카드 단추 (카운터 바로가기 · 검색식 복사 · 상세 시트) ───────────────
+     카드 몸통을 눌러도 상세 시트가 열린다. 다만 카드 안의 단추·링크([추천 카운터 보기]·[검색식 복사])를
+     누를 때는 그 단추의 일만 하고 시트는 열지 않는다 — e.target.closest('button, a') 로 먼저 거른다. */
   function initEventCards() {
     var root = $('#tab-events');
     if (!root) return;
@@ -612,7 +618,220 @@
         var cev = EVENTS.filter(function (x) { return x.id === cid; })[0];
         var cres = cev ? resolveEventPreset(cev) : null;
         if (cres) esCopy(cres.code, { btn: cpBtn, presetId: cres.id, source: 'event_card', eventId: cid });
+        return;
       }
+      var moreBtn = e.target.closest('[data-open-event]');
+      if (moreBtn) {
+        openEventSheet(moreBtn.getAttribute('data-open-event'));
+        return;
+      }
+      /* 카드 안 단추·링크는 각자 할 일이 있으니 여기서 멈춘다 */
+      if (e.target.closest('button, a')) return;
+      var card = e.target.closest('.event-card');
+      if (card) openEventSheet(card.getAttribute('data-event-id'));
+    });
+  }
+
+  /* ─────────────── 일정 카드 상세 시트 ───────────────
+     카드 겉면은 짧게 두고, 등장 포켓몬·핵심 보너스·관련 공략은 이 시트에서 보여 준다.
+     모바일은 아래에서 올라오는 시트, 넓은 화면은 가운데 모달식으로 뜨다(styles.css). */
+  var WDAY = ['일', '월', '화', '수', '목', '금', '토'];
+
+  /* 12.01(화) 10:00 — 상세 시트용 KST 표기 */
+  function kstFull(ms) {
+    if (ms === null || ms === undefined) return '';
+    var d = new Date(ms + KST_OFFSET);
+    return pad(d.getUTCMonth() + 1) + '.' + pad(d.getUTCDate()) + '(' + WDAY[d.getUTCDay()] + ') ' +
+      pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes());
+  }
+
+  var evSheet = { id: null, pushed: false };
+
+  function eventSheetMonHTML(m) {
+    if (!m || !m.dex) return '';
+    var p = dexById(m.dex);
+    var label = m.name || (p ? p.n : '#' + m.dex);
+    /* 도감에 있는 종만 눌러서 도감 상세로 보낸다(메가·지역 폼은 도감에 없어서 민다) */
+    var tag = p ? 'button' : 'div';
+    var attrs = p
+      ? ' type="button" data-ev-dex="' + m.dex + '" aria-label="' + escHTML(label) + ' 도감 상세 보기"'
+      : '';
+    return '<' + tag + ' class="ev-mon' + (p ? '' : ' is-static') + '"' + attrs + '>' +
+      '<span class="ev-mon-art">' +
+        '<img src="' + SPRITE(m.dex) + '" alt="" loading="lazy" width="52" height="52" ' +
+          'onerror="__spriteFallback(this)||(this.style.visibility=\'hidden\')">' +
+      '</span>' +
+      '<span class="ev-mon-name">' + label +
+        (m.shiny ? '<span class="ev-mon-shiny" title="이로치" aria-label="이로치">✨</span>' : '') +
+      '</span>' +
+      (m.role ? '<span class="ev-mon-role">' + m.role + '</span>' : '') +
+    '</' + tag + '>';
+  }
+
+  function eventSheetHTML(ev, now) {
+    var st = eventState(ev, now);
+    var s = parse(ev.start), e = parse(ev.end);
+    var stLabel = st === 'ongoing' ? '진행 중' : (st === 'upcoming' ? '예정' : '종료');
+    var when = s ? kstFull(s) + ' ~ ' + kstFull(e) : kstFull(e) + ' 종료';
+    var timerAttr = st === 'upcoming' ? 'data-count-start="' + ev.start + '"' : 'data-count-end="' + ev.end + '"';
+
+    var mons = (ev.featuredMons || []).map(eventSheetMonHTML).join('');
+    var hasDexMon = (ev.featuredMons || []).some(function (m) { return !!(m && m.dex && dexById(m.dex)); });
+
+    var bonusHTML = (ev.bonuses && ev.bonuses.length)
+      ? '<h3 class="ev-sheet-h">' + uiIco('gift', 'ev-sheet-h-ico') + ' 핵심 보너스</h3>' +
+        '<ul class="ev-sheet-bonus">' + ev.bonuses.map(function (b) { return '<li>' + b + '</li>'; }).join('') + '</ul>'
+      : '';
+
+    var monHTML = mons
+      ? '<h3 class="ev-sheet-h">' + uiIco('ball', 'ev-sheet-h-ico') + ' 등장 포켓몬' +
+        (hasDexMon ? '<span class="ev-sheet-h-sub">누르면 도감 상세로</span>' : '') + '</h3>' +
+        '<div class="ev-mon-grid">' + mons + '</div>'
+      : '';
+
+    /* 하단 단추 — 있는 것만 단다 */
+    var acts = '';
+    if (ev.blogUrl) {
+      acts += '<a class="ev-sheet-btn is-blog" href="' + escHTML(ev.blogUrl) + '" target="_blank" rel="noopener">' +
+        uiIco('book') + ' 오박사 블로그 공략 보기 <span aria-hidden="true">↗</span></a>';
+    }
+    if (st !== 'past' && ev.boss && bossExists(ev.boss)) {
+      acts += '<button class="ev-sheet-btn" type="button" data-open-boss="' + ev.boss + '" data-event-id="' + ev.id + '">' +
+        uiIco('target') + ' 추천 카운터 보기</button>';
+    }
+    if (st !== 'past' && resolveEventPreset(ev)) {
+      acts += '<button class="ev-sheet-btn is-copy" type="button" data-copy-preset="' + ev.id + '" data-event-id="' + ev.id + '">' +
+        uiIco('copy') + ' 정리 검색식 복사</button>';
+    }
+    if (ev.guideSlug) {
+      acts += '<a class="ev-sheet-btn is-guide" href="guide/' + encodeURIComponent(ev.guideSlug) + '.html">' +
+        uiIco('compass') + ' 관련 공략 보기</a>';
+    }
+    if (ev.tabLink && ev.tabLink.href) {
+      if (ev.tabLink.href.charAt(0) === '#') {
+        acts += '<button class="ev-sheet-btn is-guide" type="button" data-sheet-tab="' +
+          escHTML(ev.tabLink.href.slice(1)) + '">' + uiIco('compass') + ' ' + ev.tabLink.label + '</button>';
+      } else {
+        acts += '<a class="ev-sheet-btn is-guide" href="' + escHTML(ev.tabLink.href) + '">' +
+          uiIco('compass') + ' ' + ev.tabLink.label + '</a>';
+      }
+    }
+
+    return '' +
+      '<div class="ev-sheet-top">' +
+        '<span class="event-badge' + (st === 'ongoing' ? ' is-live' : '') + '">' + (ev.badge || '일정') + '</span>' +
+        '<span class="ev-sheet-state' + (st === 'ongoing' ? ' is-live' : '') + '">' + stLabel + '</span>' +
+        (st !== 'past'
+          ? '<span class="ev-sheet-timer-wrap">' +
+              '<span class="ev-sheet-timer-lead">' + (st === 'upcoming' ? '시작까지' : '종료까지') + '</span>' +
+              '<span class="ev-sheet-timer' + (st === 'ongoing' ? ' is-live' : '') + '" ' + timerAttr + '></span>' +
+            '</span>'
+          : '') +
+      '</div>' +
+      '<h2 class="ev-sheet-title" id="ev-sheet-title">' + ev.title + '</h2>' +
+      '<p class="ev-sheet-when">' + uiIco('clock', 'ev-sheet-when-ico') + ' ' + when + ' <span class="ev-sheet-kst">KST</span></p>' +
+      '<div class="ev-sheet-hero">' +
+        eventIconHTML(ev) +
+        '<p class="ev-sheet-desc">' + ev.desc + '</p>' +
+      '</div>' +
+      bonusHTML +
+      monHTML +
+      (ev.tip ? '<p class="event-tip ev-sheet-tip">' + uiIco('bulb', 'tip-ico') + ' ' + ev.tip + '</p>' : '') +
+      (acts ? '<div class="ev-sheet-actions">' + acts + '</div>' : '') +
+      (ev.source
+        ? '<p class="ev-sheet-src">출처 <a href="' + escHTML(ev.source) + '" target="_blank" rel="noopener">LeekDuck 일정 원문 ↗</a>' +
+          ' · 해외 공지 시각을 한국 시간으로 옮긴 값이라 게임 안 공지와 다르면 게임이 우선이란다.</p>'
+        : '');
+  }
+
+  function evSheetPushHistory(id) {
+    evSheet.pushed = false;
+    if (!history.pushState) return;
+    try {
+      history.pushState({ evModal: id }, '', location.href);
+      evSheet.pushed = true;
+    } catch (err) { /* 파일 주소·보안 설정으로 막히면 기록 없이 동작 */ }
+  }
+
+  function openEventSheet(id, opts) {
+    opts = opts || {};
+    var ev = null;
+    for (var i = 0; i < EVENTS.length; i++) if (EVENTS[i].id === id) { ev = EVENTS[i]; break; }
+    var body = $('#ev-sheet-body');
+    if (!ev || !body) return;
+    evSheet.id = id;
+    body.innerHTML = eventSheetHTML(ev, Date.now());
+    body.scrollTop = 0;
+    $('#ev-sheet-backdrop').hidden = false;
+    document.body.style.overflow = 'hidden';
+    updateTimers();
+    if (opts.restore) evSheet.pushed = true;
+    else evSheetPushHistory(id);
+    var closeBtn = $('#ev-sheet-close');
+    if (closeBtn && !opts.restore) {
+      try { closeBtn.focus({ preventScroll: true }); } catch (err2) { closeBtn.focus(); }
+    }
+    if (!opts.restore) track('event_sheet_open', { event_id: id, category: ev.category || '' });
+  }
+
+  function closeEventSheet(opts) {
+    opts = opts || {};
+    var bd = $('#ev-sheet-backdrop');
+    if (!bd || bd.hidden) { evSheet.id = null; return; }
+    bd.hidden = true;
+    document.body.style.overflow = '';
+    evSheet.id = null;
+    var pushed = evSheet.pushed;
+    evSheet.pushed = false;
+    if (opts.history === 'keep') return;
+    if (pushed && history.back) history.back();   /* 방금 넣은 기록을 되돌려 뒤로가기가 엉키지 않게 */
+  }
+
+  /* 상세 시트 안의 누름 — 도감·카운터·검색식 복사·탭 이동 */
+  function initEventSheet() {
+    var bd = $('#ev-sheet-backdrop');
+    if (!bd) return;
+    bd.addEventListener('click', function (e) {
+      if (e.target === bd) { closeEventSheet(); return; }
+      if (e.target.closest('#ev-sheet-close')) { closeEventSheet(); return; }
+
+      var mon = e.target.closest('[data-ev-dex]');
+      if (mon) {
+        var dex = parseInt(mon.getAttribute('data-ev-dex'), 10);
+        var fromId = evSheet.id;
+        closeEventSheet({ history: 'keep' });
+        openDex(dex);
+        track('event_sheet_to_dex', { pokemon_no: dex, event_id: fromId || '' });
+        return;
+      }
+      var bossBtn = e.target.closest('[data-open-boss]');
+      if (bossBtn) {
+        var bid = bossBtn.getAttribute('data-open-boss');
+        var eid = bossBtn.getAttribute('data-event-id');
+        closeEventSheet({ history: 'keep' });
+        openBossFromEvent(bid, eid);
+        return;
+      }
+      var cpBtn = e.target.closest('[data-copy-preset]');
+      if (cpBtn) {
+        var cid = cpBtn.getAttribute('data-copy-preset');
+        var cev = EVENTS.filter(function (x) { return x.id === cid; })[0];
+        var cres = cev ? resolveEventPreset(cev) : null;
+        if (cres) esCopy(cres.code, { btn: cpBtn, presetId: cres.id, source: 'event_sheet', eventId: cid });
+        return;
+      }
+      var tabBtn = e.target.closest('[data-sheet-tab]');
+      if (tabBtn) {
+        var tab = tabBtn.getAttribute('data-sheet-tab');
+        closeEventSheet({ history: 'keep' });
+        switchTab(tab);
+        window.scrollTo(0, 0);
+      }
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      var el = $('#ev-sheet-backdrop');
+      if (el && !el.hidden) closeEventSheet();
     });
   }
 
@@ -3178,6 +3397,24 @@
      시트를 열 때 넣은 기록(pushState)을 되돌아온 것이므로 탭 이동은 그대로 따라간다. */
   function onPopState(e) {
     var st = e && e.state;
+    /* 일정 상세 시트도 뒤로가기로 닫힌다(도감 시트와 같은 방식) */
+    var evBd = $('#ev-sheet-backdrop');
+    var evOpen = !!(evBd && !evBd.hidden);
+    if (evOpen && !(st && st.evModal)) {
+      evSheet.pushed = false;
+      evBd.hidden = true;
+      document.body.style.overflow = '';
+      evSheet.id = null;
+      if (routeFromLocation()) sendCurrentPageView();
+      return;
+    }
+    if (!evOpen && st && st.evModal) {
+      /* 도감 시트를 닫고 돌아오는 길이면 도감을 먼저 치운다 */
+      var dexBd = $('#dex-backdrop');
+      if (dexBd && !dexBd.hidden) { dexHist.pushed = false; dexBd.hidden = true; }
+      openEventSheet(st.evModal, { restore: true });
+      return;
+    }
     var open = !$('#dex-backdrop').hidden;
     if (open && !(st && st.dexModal)) {
       dexHist.pushed = false;
@@ -4980,6 +5217,7 @@
     initFilterChips();
     initHubQuick();
     initEventCards();
+    initEventSheet();
     initBossGrid();
     initRaidCount();
     initTypeCalc();
