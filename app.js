@@ -1105,7 +1105,7 @@
   }
 
   /* ─────────────── 레이드 카운터 TOP 6 (data/raid-counters.js) ─────────────── */
-  var TAG_CLASS = { '메가': 'is-mega', '그림자': 'is-shadow', '일반': 'is-normal' };
+  var TAG_CLASS = { '메가': 'is-mega', '원시': 'is-primal', '그림자': 'is-shadow', '일반': 'is-normal' };
 
   function effText(v) {
     var s = Number(v || 0);

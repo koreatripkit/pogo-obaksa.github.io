@@ -53,7 +53,7 @@ SITE = 'https://pogo-obaksa.github.io'
 SITE_NAME = '오박사의 포켓몬 백과사전'
 GA_ID = 'G-HXJPTGF30R'
 ADSENSE_ID = 'pub-2879207392914466'
-STYLES_V = '20261130r3'
+STYLES_V = '20261202r1'
 KST = timezone(timedelta(hours=9))
 
 # 레이드 페이지만의 작은 보정 — 보스 칩(.boss-chip)은 허브에서 한 줄 말줄임으로 쓰지만,
@@ -786,8 +786,8 @@ def build_boss_page(data, boss, now, build_date, neighbors):
         for i, r in enumerate(rows, 1):
             types = counter_types(data, r)
             tag = r.get('tag', '')
-            tag_cls = {'메가': 'is-mega', '그림자': 'is-shadow'}.get(tag, 'is-normal')
-            # 메가·그림자·일반은 이름에 이미 드러나므로 칩을 붙이지 않는다 (S급·A급만 표시)
+            tag_cls = {'메가': 'is-mega', '원시': 'is-primal', '그림자': 'is-shadow'}.get(tag, 'is-normal')
+            # 메가·그림자·일반은 이름에 이미 드러나므로 칩을 붙이지 않는다 (S급·A급·원시만 표시)
             tag_html = '' if tag in ('메가', '그림자', '일반') else f' <span class="ctag {tag_cls}">{esc(tag)}</span>'
             elite = ' <span class="ctag is-elite">ⓔ</span>' if (r.get('fe') or r.get('ce')) else ''
             type_txt = ' · '.join(data.type_ko(t) for t in types) if types else ''
