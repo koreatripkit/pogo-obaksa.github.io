@@ -266,7 +266,7 @@
     E('shadow-dialga', '그림자 디아루가 그림자 레이드', '2026-12-02T06:00:00+09:00', '2027-01-05T22:00:00+09:00', 'raid', {
       badge: '그림자 5성', emoji: '⏳', pokemonId: 483, priority: 40, boss: 'shadow-dialga',
       desc: '강철·드래곤 그림자 전설이란다.\n한 달 동안 주말 위주로 나온단다.',
-      tip: '격투가 2.56배로 가장 잘 꽂히고 땅도 1.6배란다.\n그림자라 받는 피해가 아프니까 방어 위주로 가렴.',
+      tip: '격투·땅이 각 1.6배로 꽂히고, 이중 약점은 없단다.\n그림자라 받는 피해가 아프니까 방어 위주로 가렴.',
       source: 'https://leekduck.com/events/shadow-dialga-in-shadow-raids-december-2026/',
       featuredMons: [
         { dex: 483, name: '그림자 디아루가', shiny: true, role: '그림자 5성 보스' }

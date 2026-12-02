@@ -37,7 +37,7 @@ window.HUB_RAID_TOP = {
     {n:'무한다이노', tag:'일반', t:['poison', 'dragon'], f:'독찌르기', fEn:'Poison Jab', c:'다이맥스포', cEn:'Dynamax Cannon', fe:0, ce:1, dps:21.7, eff:1.0, score:80}
   ],
   'mega-metagross': [
-    {n:'메가그란돈', tag:'메가', t:['ground', 'fire'], f:'머드샷', fEn:'Mud Shot', c:'단애의칼', cEn:'Precipice Blades', fe:0, ce:1, dps:23.6, eff:1.6, score:100},
+    {n:'원시그란돈', tag:'메가', t:['ground', 'fire'], f:'머드샷', fEn:'Mud Shot', c:'단애의칼', cEn:'Precipice Blades', fe:0, ce:1, dps:23.6, eff:1.6, score:100},
     {n:'메가리자몽 Y', tag:'메가', t:['fire', 'flying'], f:'회오리불꽃', fEn:'Fire Spin', c:'블라스트번', cEn:'Blast Burn', fe:0, ce:1, dps:22.7, eff:1.6, score:88},
     {n:'메가마기라스', tag:'메가', t:['rock', 'dark'], f:'물기', fEn:'Bite', c:'세차게휘두르기', cEn:'Brutal Swing', fe:0, ce:0, dps:20.3, eff:1.6, score:87},
     {n:'레시라무', tag:'일반', t:['dragon', 'fire'], f:'불꽃엄니', fEn:'Fire Fang', c:'크로스플레임', cEn:'Fusion Flare', fe:0, ce:1, dps:20.3, eff:1.6, score:80},
@@ -85,7 +85,7 @@ window.HUB_RAID_TOP = {
     {n:'제크로무', tag:'일반', t:['dragon', 'electric'], f:'차지빔', fEn:'Charge Beam', c:'크로스썬더', cEn:'Fusion Bolt', fe:0, ce:1, dps:20.8, eff:1.6, score:86}
   ],
   'shadow-dialga': [
-    {n:'메가그란돈', tag:'메가', t:['ground', 'fire'], f:'머드샷', fEn:'Mud Shot', c:'단애의칼', cEn:'Precipice Blades', fe:0, ce:1, dps:31.2, eff:1.6, score:100},
+    {n:'원시그란돈', tag:'메가', t:['ground', 'fire'], f:'머드샷', fEn:'Mud Shot', c:'단애의칼', cEn:'Precipice Blades', fe:0, ce:1, dps:31.2, eff:1.6, score:100},
     {n:'메가루카리오', tag:'메가', t:['fighting', 'steel'], f:'발경', fEn:'Force Palm', c:'파동탄', cEn:'Aura Sphere', fe:1, ce:0, dps:33.0, eff:1.6, score:91},
     {n:'메가한카리아스', tag:'메가', t:['dragon', 'ground'], f:'머드샷', fEn:'Mud Shot', c:'지진', cEn:'Earthquake', fe:0, ce:0, dps:27.6, eff:1.6, score:86},
     {n:'그란돈', tag:'일반', t:['ground'], f:'머드샷', fEn:'Mud Shot', c:'단애의칼', cEn:'Precipice Blades', fe:0, ce:1, dps:24.6, eff:1.6, score:75},
