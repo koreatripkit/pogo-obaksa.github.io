@@ -1291,7 +1291,7 @@
 
     var notes = [];
     if (info.isMega) notes.push('메가 레이드에서 잡히는 건 기본 폼이란다 — ' + info.caught + ' 종족값으로 계산했단다.');
-    if (info.isShadow) notes.push('그림자 레이드는 최저 개체값이 6/6/6이라 최저 CP가 일반보다 높단다.');
+    if (info.isShadow) notes.push('그림자 레이드는 최저 개체값이 6/6/6이라 최저 CP가 일반보다 낮단다.');
     if (info.isMax) notes.push('맥스배틀 포획은 Lv.20이 기본이란다. 날씨 부스트(Lv.25)가 붙는다는 자료와 안 붙는다는 자료가 갈려서 포획 화면 CP를 기준으로 보렴.');
     if (noteEl) {
       noteEl.innerHTML = notes.join(' ');
