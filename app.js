@@ -391,7 +391,9 @@
   /* '곧 시작'은 가까운 8장만 먼저 보여 주고 나머지는 단추로 펼친다.
      35장이 한 번에 펼쳐져 모바일 문서가 1만 6천 px까지 길어지던 것을 줄인다.
      필터를 고르면 그 결과는 접지 않고 전부 보여 준다. */
-  var UPCOMING_PREVIEW = 8;
+  var ONGOING_PREVIEW = 3;
+  var ongoingExpanded = false;
+  var UPCOMING_PREVIEW = 4;
   var upcomingExpanded = false;
 
   /* 포켓몬이 주인공인 일정은 공식 일러스트를 아이콘으로 쓰고, 실패하면 기존 이모지로 돌아간다.
@@ -500,15 +502,35 @@
     lists.upcoming.sort(function (a, b) { return parse(a.start) - parse(b.start); });
     lists.past.sort(function (a, b) { return parse(b.end) - parse(a.end); });
 
-    $('#ongoing-list').innerHTML = lists.ongoing.length
-      ? lists.ongoing.map(function (ev) { return cardHTML(ev, now); }).join('')
+    var cardListHTML = function (arr) { return arr.map(function (ev) { return cardHTML(ev, now); }).join(''); };
+
+    /* '진행 중' — 전체 보기에서는 앞 3장만 두고, 나머지는 #ongoing-extra 로 접는다 */
+    var collapseOngoing = eventFilter === 'all' && lists.ongoing.length > ONGOING_PREVIEW;
+    var onHead = collapseOngoing ? lists.ongoing.slice(0, ONGOING_PREVIEW) : lists.ongoing;
+    var onTail = collapseOngoing ? lists.ongoing.slice(ONGOING_PREVIEW) : [];
+
+    $('#ongoing-list').innerHTML = onHead.length
+      ? cardListHTML(onHead)
       : '<p class="fineprint">이 조건에 진행 중인 일정이 없단다.</p>';
 
-    /* '곧 시작' — 전체 보기에서는 앞 8장만 두고, 나머지는 #upcoming-extra 로 접는다 */
+    var ongoingExtra = $('#ongoing-extra');
+    if (ongoingExtra) {
+      ongoingExtra.innerHTML = cardListHTML(onTail);
+      ongoingExtra.hidden = !(onTail.length && ongoingExpanded);
+    }
+    var ongoingMoreBtn = $('#ongoing-more');
+    if (ongoingMoreBtn) {
+      ongoingMoreBtn.hidden = !collapseOngoing;
+      ongoingMoreBtn.setAttribute('aria-expanded', ongoingExpanded ? 'true' : 'false');
+      ongoingMoreBtn.setAttribute('aria-controls', 'ongoing-extra');
+      ongoingMoreBtn.querySelector('.more-toggle-label').textContent = ongoingExpanded ? '진행 중인 일정 접기' : '진행 중인 일정 더 보기';
+      ongoingMoreBtn.querySelector('.more-toggle-n').textContent = ongoingExpanded ? '' : onTail.length + '개';
+    }
+
+    /* '곧 시작' — 전체 보기에서는 앞 4장만 두고, 나머지는 #upcoming-extra 로 접는다 */
     var collapseUpcoming = eventFilter === 'all' && lists.upcoming.length > UPCOMING_PREVIEW;
     var upHead = collapseUpcoming ? lists.upcoming.slice(0, UPCOMING_PREVIEW) : lists.upcoming;
     var upTail = collapseUpcoming ? lists.upcoming.slice(UPCOMING_PREVIEW) : [];
-    var cardListHTML = function (arr) { return arr.map(function (ev) { return cardHTML(ev, now); }).join(''); };
 
     $('#upcoming-list').innerHTML = upHead.length
       ? cardListHTML(upHead)
@@ -629,6 +651,18 @@
   /* ─────────────── 일정 카드 단추 (카운터 바로가기 · 검색식 복사 · 상세 시트) ───────────────
      카드 몸통을 눌러도 상세 시트가 열린다. 다만 카드 안의 단추·링크([추천 카운터 보기]·[검색식 복사])를
      누를 때는 그 단추의 일만 하고 시트는 열지 않는다 — e.target.closest('button, a') 로 먼저 거른다. */
+  function toggleOngoingMore() {
+    ongoingExpanded = !ongoingExpanded;
+    track('events_ongoing_more', { expanded: ongoingExpanded ? 1 : 0, total: $('#ongoing-count') ? $('#ongoing-count').textContent : '' });
+    renderEvents();
+    if (!ongoingExpanded) {
+      var title = $('#ongoing-title');
+      if (title && title.getBoundingClientRect().top < 0) {
+        try { title.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) { window.scrollTo(0, 0); }
+      }
+    }
+  }
+
   function toggleUpcomingMore() {
     upcomingExpanded = !upcomingExpanded;
     track('events_show_more', { expanded: upcomingExpanded ? 1 : 0, total: $('#upcoming-count') ? $('#upcoming-count').textContent : '' });
@@ -647,6 +681,7 @@
     var root = $('#tab-events');
     if (!root) return;
     root.addEventListener('click', function (e) {
+      if (e.target.closest('#ongoing-more')) { toggleOngoingMore(); return; }
       if (e.target.closest('#upcoming-more')) { toggleUpcomingMore(); return; }
       var cta = e.target.closest('[data-open-boss]');
       if (cta) {

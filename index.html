@@ -233,10 +233,16 @@
 
     <h3 class="section-title" id="ongoing-title">진행 중 <span class="count-pill" id="ongoing-count">0</span></h3>
     <div class="event-list" id="ongoing-list"></div>
+    <button class="more-toggle" id="ongoing-more" type="button" aria-controls="ongoing-extra" aria-expanded="false" hidden>
+      <span class="more-toggle-label">진행 중인 일정 더 보기</span>
+      <span class="more-toggle-n"></span>
+      <span class="more-toggle-ico" aria-hidden="true">▾</span>
+    </button>
+    <div class="event-list is-extra" id="ongoing-extra" hidden></div>
 
     <h3 class="section-title" id="upcoming-title">곧 시작 <span class="count-pill" id="upcoming-count">0</span></h3>
     <div class="event-list" id="upcoming-list"></div>
-    <!-- 가까운 일정 8장 뒤는 접어 두고, 단추로 나머지를 펼친다 (app.js renderEvents) -->
+    <!-- 가까운 일정 4장 뒤는 접어 두고, 단추로 나머지를 펼친다 (app.js renderEvents) -->
     <button class="more-toggle" id="upcoming-more" type="button" aria-controls="upcoming-extra" aria-expanded="false" hidden>
       <span class="more-toggle-label">예정 일정 더 보기</span>
       <span class="more-toggle-n"></span>

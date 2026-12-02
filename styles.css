@@ -344,7 +344,7 @@ main{
 .event-badge.is-live{background:var(--mint-soft);color:#047857;border-color:#A7F3D0;}
 .event-badge.is-hot{background:#FFF1F2;color:#BE123C;border-color:#FECDD3;}
 .event-title{font-size:15.5px;font-weight:800;margin:0 0 3px;letter-spacing:-0.02em;color:#0F172A;}
-.event-desc{font-size:13px;color:var(--muted);margin:0 0 9px;}
+.event-desc{font-size:13px;color:var(--muted);margin:0 0 9px;line-height:1.58;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
 .event-foot{
   display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;
   font-size:12.5px;font-weight:600;color:var(--text-dim);
@@ -1762,7 +1762,6 @@ a.guide-card{color:inherit;font-family:var(--font);}
 /* ─────────── 모바일 가독성: 문장 단위 줄바꿈·호흡 (2026-11-28) ─────────── */
 /* 한국어는 기본값이 글자 단위 줄바꿈이라 '사/면'처럼 단어가 쪼개진다. keep-all 로 단어 경계에서만 꺾는다. */
 body{word-break:keep-all;overflow-wrap:break-word;}
-.event-desc{line-height:1.78;white-space:pre-line;}
 .event-tip{line-height:1.78;white-space:pre-line;}
 .boss-note{line-height:1.78;white-space:pre-line;}
 .guide-lead{line-height:1.9;white-space:pre-line;}
