@@ -928,9 +928,62 @@
   /* ─────────────── 히어로 배너 주인공 포켓몬 ───────────────
      가장 가까운 일정의 주인공 포켓몬을 배너 오른쪽에 띄운다. PokeAPI Showdown 움직이는 GIF 를
      먼저 쓰고 안 되면 공식 일러스트(정지)로 넘어간다. 같은 포켓몬일 때는 다시 그리지 않아서
-     GIF 가 매초 처음부터 재생되지 않는다. */
+     GIF 가 매초 처음부터 재생되지 않는다.
+     누르면 공격/애교 모션이 번갈아 나가고, 가끔 이로치로 잠깐 변한다. */
   var HERO_MON_SHOWDOWN = 'https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/other/showdown/';
-  var heroMonDex = null;
+  var HERO_MON_CRY = 'https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/';
+  var HERO_MON_CRY_MIRROR = 'https://cdn.jsdelivr.net/gh/PokeAPI/cries@main/cries/pokemon/latest/';
+  var HERO_ATTACK_LINES = [
+    '크아앙! 힘 좀 써볼까!',
+    '슥—! 한 방 먹어보겠다!',
+    '오늘 배틀은 내가 나간다!',
+    '으라차! 약점만 찌르면 돼!'
+  ];
+  var HERO_CHARM_LINES = [
+    '쓰다듬어 줘서 기분 좋아!',
+    '히히, 한 번 더 불러줬구나!',
+    '같이 레이드하러 갈까?',
+    '오늘도 만나서 반가워!'
+  ];
+  var heroMonDex = null, heroMonEventId = null;
+  var heroMonTaps = 0, heroMonLastLine = '', heroMonShinySeen = false;
+  var heroMonClassTimer = 0, heroMonBubbleTimer = 0, heroMonShinyTimer = 0, heroMonFxTimer = 0;
+
+  function heroMonName(dex) {
+    var p = dexById(dex);
+    return p && p.n ? p.n : '히어로 포켓몬';
+  }
+
+  /* 같은 대사가 연달아 나오지 않게 한 줄 고른다 */
+  function heroMonLine(pool) {
+    var line = pool[Math.floor(Math.random() * pool.length)];
+    if (pool.length > 1 && line === heroMonLastLine) {
+      line = pool[(pool.indexOf(line) + 1) % pool.length];
+    }
+    heroMonLastLine = line;
+    return line;
+  }
+
+  /* 모션·말풍선·이로치를 원래대로 되돌린다 — 포켓몬이 바뀌거나 화면을 다시 그릴 때 */
+  function heroMonReset(box) {
+    if (heroMonClassTimer) { clearTimeout(heroMonClassTimer); heroMonClassTimer = 0; }
+    if (heroMonBubbleTimer) { clearTimeout(heroMonBubbleTimer); heroMonBubbleTimer = 0; }
+    if (heroMonShinyTimer) { clearTimeout(heroMonShinyTimer); heroMonShinyTimer = 0; }
+    if (heroMonFxTimer) { clearTimeout(heroMonFxTimer); heroMonFxTimer = 0; }
+    if (!box) box = $('#hero-mon');
+    if (!box) return;
+    box.classList.remove('is-attack', 'is-charm', 'is-shiny');
+    var fx = box.querySelector('.hero-mon-fx');
+    var bubble = box.querySelector('.hero-mon-bubble');
+    var img = box.querySelector('.hero-mon-img');
+    if (fx) fx.innerHTML = '';
+    if (bubble) { bubble.classList.remove('is-on'); bubble.textContent = ''; }
+    if (img && img.getAttribute('data-shiny')) {
+      img.src = img.getAttribute('data-src-normal') || (heroMonDex ? HERO_MON_SHOWDOWN + heroMonDex + '.gif' : img.src);
+      img.removeAttribute('data-shiny');
+      img.removeAttribute('data-src-normal');
+    }
+  }
 
   function renderHeroMon(ev) {
     var card = $('#hero-card'), box = $('#hero-mon');
@@ -938,19 +991,176 @@
     var dex = ev && ev.pokemonId ? Number(ev.pokemonId) : 0;
     if (dex === heroMonDex) return;
     heroMonDex = dex;
+    heroMonEventId = ev ? ev.id : null;
+    heroMonReset(box);
     if (card) card.classList.toggle('has-mon', !!dex);
     if (!dex) {
       box.hidden = true;
       box.innerHTML = '';
+      box.removeAttribute('aria-label');
       return;
     }
     box.hidden = false;
+    box.setAttribute('aria-label', heroMonName(dex) + ' — 눌러보면 반응한단다');
     box.innerHTML =
       '<span class="hero-mon-glow"></span>' +
+      '<span class="hero-mon-ring" aria-hidden="true"></span>' +
       '<img class="hero-mon-img" src="' + HERO_MON_SHOWDOWN + dex + '.gif" alt="" width="160" height="160" ' +
         'data-alt-src="' + ART_BASE + dex + '.png" ' +
-        'onerror="__spriteFallback(this)||(this.style.visibility=\'hidden\')">';
+        'onerror="__spriteFallback(this)||(this.style.visibility=\'hidden\')">' +
+      '<span class="hero-mon-sparkles" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' +
+      '<span class="hero-mon-fx" aria-hidden="true"></span>' +
+      '<span class="hero-mon-bubble" aria-hidden="true"></span>';
     track('hero_mon_view', { event_id: ev.id, dex_id: dex });
+  }
+
+  /* 모션은 클래스를 한 번 뗐다 붙여야 연타해도 처음부터 다시 돈다 */
+  function heroMonAnimate(box, cls, ms) {
+    box.classList.remove('is-attack', 'is-charm');
+    void box.offsetWidth;
+    box.classList.add(cls);
+    if (heroMonClassTimer) clearTimeout(heroMonClassTimer);
+    heroMonClassTimer = setTimeout(function () {
+      box.classList.remove(cls);
+      heroMonClassTimer = 0;
+    }, ms);
+  }
+
+  function heroMonSay(box, text, ms) {
+    var bubble = box.querySelector('.hero-mon-bubble');
+    if (!bubble) return;
+    bubble.textContent = text;
+    bubble.classList.remove('is-on');
+    void bubble.offsetWidth;
+    bubble.classList.add('is-on');
+    if (heroMonBubbleTimer) clearTimeout(heroMonBubbleTimer);
+    heroMonBubbleTimer = setTimeout(function () {
+      bubble.classList.remove('is-on');
+      heroMonBubbleTimer = 0;
+    }, ms || 1800);
+  }
+
+  function heroMonBurst(box, kind) {
+    var fx = box.querySelector('.hero-mon-fx');
+    if (!fx) return;
+    var pool = kind === 'attack' ? ['⚡', '💥', '✨'] : kind === 'shiny' ? ['✨', '⭐', '🌟'] : ['💖', '🎵', '✨'];
+    var reduce = false;
+    try { reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { reduce = false; }
+    fx.innerHTML = '';
+    var n = reduce ? 0 : 5;
+    for (var i = 0; i < n; i++) {
+      var s = document.createElement('span');
+      s.className = 'hm-fx';
+      s.textContent = pool[i % pool.length];
+      s.style.setProperty('--dx', (Math.random() * 2 - 1).toFixed(2));
+      s.style.setProperty('--dy', (-(0.55 + Math.random() * 0.75)).toFixed(2));
+      s.style.setProperty('--rot', Math.round(Math.random() * 70 - 35) + 'deg');
+      s.style.setProperty('--delay', Math.round(Math.random() * 110) + 'ms');
+      fx.appendChild(s);
+    }
+    if (heroMonFxTimer) clearTimeout(heroMonFxTimer);
+    heroMonFxTimer = setTimeout(function () { fx.innerHTML = ''; heroMonFxTimer = 0; }, 1500);
+  }
+
+  /* 울음소리 — 자동재생 차단·코덱·네트워크 실패는 조용히 넘긴다 */
+  function heroMonCry(dex) {
+    try {
+      var audio = new Audio(HERO_MON_CRY + dex + '.ogg');
+      audio.volume = 0.3;
+      audio.addEventListener('error', function () {
+        try {
+          var alt = new Audio(HERO_MON_CRY_MIRROR + dex + '.ogg');
+          alt.volume = 0.3;
+          var p2 = alt.play();
+          if (p2 && p2.catch) p2.catch(function () {});
+        } catch (e2) { /* 무시 */ }
+      });
+      var p = audio.play();
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) { /* 무시 */ }
+  }
+
+  /* 이로치 — 새 이미지 미리 받기에 성공했을 때만 그림을 바꾼다 */
+  function heroMonShiny(box, dex) {
+    var img = box.querySelector('.hero-mon-img');
+    var url = HERO_MON_SHOWDOWN + 'shiny/' + dex + '.gif';
+    var finish = function (ok) {
+      if (ok && img && !img.getAttribute('data-shiny')) {
+        img.setAttribute('data-src-normal', img.getAttribute('src') || '');
+        img.setAttribute('data-shiny', '1');
+        img.src = url;
+        box.classList.add('is-shiny');
+        if (heroMonShinyTimer) clearTimeout(heroMonShinyTimer);
+        heroMonShinyTimer = setTimeout(function () {
+          heroMonShinyTimer = 0;
+          if (img.getAttribute('data-shiny')) {
+            img.src = img.getAttribute('data-src-normal') || (HERO_MON_SHOWDOWN + dex + '.gif');
+            img.removeAttribute('data-shiny');
+            img.removeAttribute('data-src-normal');
+          }
+          box.classList.remove('is-shiny');
+        }, 2600);
+      }
+      /* 그림을 못 받아도 반짝이·말풍선은 띄운다 */
+      heroMonBurst(box, 'shiny');
+      heroMonSay(box, '✨ 앗! 색이 다른 모습?!', 2200);
+    };
+    var finishShiny = finish;
+    try {
+      var probe = new Image();
+      probe.onload = function () { finishShiny(true); };
+      /* jsDelivr 가 일부 파일을 막아 두면 raw.githubusercontent.com 으로 한 번 더 시도한다 */
+      probe.onerror = function () {
+        var retry = new Image();
+        retry.onload = function () { finishShiny(true); };
+        retry.onerror = function () { finishShiny(false); };
+        try { retry.src = RAW_HOST + 'sprites/pokemon/other/showdown/shiny/' + dex + '.gif'; }
+        catch (e3) { finishShiny(false); }
+      };
+      probe.src = url;
+    } catch (e) { finishShiny(false); }
+  }
+
+  function heroMonTap(box) {
+    var dex = heroMonDex;
+    if (!dex) return;
+    box = box || $('#hero-mon');
+    if (!box) return;
+    heroMonTaps++;
+
+    var reaction = heroMonTaps % 2 ? 'attack' : 'charm';
+    heroMonAnimate(box, reaction === 'attack' ? 'is-attack' : 'is-charm', 820);
+    heroMonBurst(box, reaction);
+
+    /* 10% 확률, 그리고 아직 못 본 사람은 8번째 탭에서 한 번은 확정으로 */
+    var forceShiny = !heroMonShinySeen && heroMonTaps >= 8;
+    var lucky = Math.random() < 0.1;
+    if (forceShiny || lucky) {
+      heroMonShinySeen = true;
+      heroMonShiny(box, dex);
+    } else {
+      heroMonSay(box, heroMonLine(reaction === 'attack' ? HERO_ATTACK_LINES : HERO_CHARM_LINES));
+    }
+
+    heroMonCry(dex);
+    track('hero_mon_tap', {
+      event_id: heroMonEventId,
+      dex_id: dex,
+      reaction: (forceShiny || lucky) ? 'shiny' : reaction,
+      tap_count: heroMonTaps
+    });
+  }
+
+  function initHeroMon() {
+    var box = $('#hero-mon');
+    if (!box) return;
+    box.addEventListener('click', function () { heroMonTap(box); });
+    box.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+        e.preventDefault();
+        heroMonTap(box);
+      }
+    });
   }
 
   /* ─────────────── 다음 일정 ───────────────
@@ -5263,6 +5473,7 @@
     initBrand();
     initFilterChips();
     initHubQuick();
+    initHeroMon();
     initEventCards();
     initEventSheet();
     initBossGrid();

@@ -2259,10 +2259,14 @@ body{word-break:keep-all;overflow-wrap:break-word;}
 /* ═══════════ 히어로 배너 주인공 포켓몬 (일정 탭) ═══════════ */
 .hero-main{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;}
 .hero-copy{min-width:0;}
-.hero-mon{position:relative;display:grid;place-items:center;width:84px;height:84px;flex:0 0 auto;}
+.hero-mon{position:relative;display:grid;place-items:center;width:84px;height:84px;flex:0 0 auto;
+  cursor:pointer;border-radius:50%;outline:none;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  -webkit-user-select:none;user-select:none;}
 .hero-mon[hidden]{display:none;}
+.hero-mon:focus-visible{box-shadow:0 0 0 3px rgba(56,189,248,.55);}
 .hero-mon-glow{
-  position:absolute;inset:-8px;border-radius:50%;pointer-events:none;
+  position:absolute;inset:-8px;border-radius:50%;pointer-events:none;z-index:0;
   background:
     radial-gradient(circle at 50% 52%, rgba(255,255,255,.98) 0%, rgba(255,255,255,.9) 34%, rgba(186,230,253,.55) 58%, rgba(56,189,248,.12) 76%, rgba(56,189,248,0) 88%);
   box-shadow:0 0 0 1px rgba(125,211,252,.22) inset;
@@ -2274,11 +2278,122 @@ body{word-break:keep-all;overflow-wrap:break-word;}
   animation:heroMonShadow 3.4s ease-in-out infinite;
 }
 .hero-mon-img{
-  position:relative;width:100%;height:100%;object-fit:contain;display:block;
+  position:relative;z-index:1;width:100%;height:100%;object-fit:contain;display:block;
   filter:drop-shadow(0 8px 12px rgba(2,132,199,.20));
   transform-origin:50% 88%;
   animation:heroMonFloat 3.4s ease-in-out infinite;
   will-change:transform;
+}
+
+/* 뒤에서 은은하게 반짝이는 별빛 — 글귀 없이 시선만 살짝 끌게 */
+.hero-mon-sparkles{position:absolute;inset:-5%;pointer-events:none;z-index:0;}
+.hero-mon-sparkles i{
+  position:absolute;width:5px;height:5px;border-radius:50%;opacity:0;
+  background:radial-gradient(circle,#FFFFFF 0%,rgba(191,232,255,.95) 42%,rgba(125,211,252,0) 72%);
+  animation:heroMonSpark 4.2s ease-in-out infinite;
+}
+.hero-mon-sparkles i:nth-child(1){left:7%;top:23%;animation-delay:.2s;}
+.hero-mon-sparkles i:nth-child(2){right:5%;top:15%;width:4px;height:4px;animation-delay:1.4s;}
+.hero-mon-sparkles i:nth-child(3){right:13%;bottom:19%;animation-delay:2.5s;}
+.hero-mon-sparkles i:nth-child(4){left:13%;bottom:11%;width:3px;height:3px;animation-delay:3.4s;}
+@keyframes heroMonSpark{
+  0%,100%{opacity:0;transform:scale(.4);}
+  42%{opacity:.85;transform:scale(1);}
+  62%{opacity:.4;transform:scale(.8);}
+}
+
+/* 누를 때 튀는 강조 링 */
+.hero-mon-ring{position:absolute;inset:3%;border-radius:50%;border:2px solid transparent;pointer-events:none;z-index:0;opacity:0;}
+.hero-mon.is-attack .hero-mon-ring{border-color:rgba(56,189,248,.85);animation:heroMonRing .74s ease-out both;}
+.hero-mon.is-charm .hero-mon-ring{border-color:rgba(244,114,182,.85);animation:heroMonRing .8s ease-out both;}
+@keyframes heroMonRing{
+  0%{opacity:.95;transform:scale(.72);}
+  70%{opacity:.45;}
+  100%{opacity:0;transform:scale(1.45);}
+}
+
+/* 이모지 파티클 */
+.hero-mon-fx{position:absolute;inset:0;pointer-events:none;z-index:2;}
+.hm-fx{
+  position:absolute;left:50%;top:52%;font-size:14px;line-height:1;opacity:0;
+  text-shadow:0 1px 3px rgba(15,23,42,.18);will-change:transform,opacity;
+  animation:hmFx 1.05s ease-out forwards;animation-delay:var(--delay,0ms);
+}
+@keyframes hmFx{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(0deg);}
+  20%{opacity:1;transform:translate(calc(-50% + var(--dx,0)*14px),calc(-50% + var(--dy,-.6)*14px)) scale(1.08) rotate(var(--rot,0deg));}
+  100%{opacity:0;transform:translate(calc(-50% + var(--dx,0)*36px),calc(-50% + var(--dy,-.6)*52px)) scale(.72) rotate(var(--rot,0deg));}
+}
+
+/* 짧은 말풍선 — 오른쪽에 붙어 왼쪽으로 펼쳐진다 */
+.hero-mon-bubble{
+  position:absolute;right:-2px;bottom:calc(100% + 2px);z-index:3;
+  width:max-content;max-width:min(58vw,210px);
+  padding:5px 10px;border-radius:12px;text-align:center;
+  background:#FFFFFF;border:1px solid rgba(125,211,252,.8);
+  color:#0F172A;font-size:11.5px;font-weight:700;line-height:1.45;letter-spacing:-0.01em;
+  word-break:keep-all;box-shadow:0 8px 18px rgba(2,132,199,.16);
+  pointer-events:none;opacity:0;transform:translateY(5px) scale(.92);transform-origin:88% 100%;
+  transition:opacity .18s ease,transform .24s cubic-bezier(.34,1.56,.64,1);
+}
+.hero-mon-bubble.is-on{opacity:1;transform:translateY(0) scale(1);}
+.hero-mon-bubble::after{
+  content:"";position:absolute;right:14px;bottom:-5px;width:9px;height:9px;
+  background:#FFFFFF;border-right:1px solid rgba(125,211,252,.8);border-bottom:1px solid rgba(125,211,252,.8);
+  transform:rotate(45deg);border-radius:0 0 2px 0;
+}
+
+/* 공격 : 뒤로 잡아당겼다 돌진 + 흔들림 */
+.hero-mon.is-attack .hero-mon-img{animation:heroMonAttack .72s cubic-bezier(.36,.07,.19,.97) both;}
+@keyframes heroMonAttack{
+  0%{transform:translate(0,0) rotate(0deg) scale(1);}
+  20%{transform:translate(-16%,7%) rotate(-9deg) scale(.9);}
+  44%{transform:translate(22%,-11%) rotate(9deg) scale(1.14);}
+  58%{transform:translate(-7%,2%) rotate(-5deg) scale(1.03);}
+  74%{transform:translate(6%,-2%) rotate(3deg) scale(1.05);}
+  88%{transform:translate(-2%,0) rotate(-1deg) scale(.99);}
+  100%{transform:translate(0,0) rotate(0deg) scale(1);}
+}
+.hero-mon.is-attack .hero-mon-glow{animation:heroMonGlowHit .74s ease-out both;}
+@keyframes heroMonGlowHit{
+  0%{opacity:.5;transform:scale(.96);}
+  34%{opacity:1;transform:scale(1.16);}
+  100%{opacity:.5;transform:scale(1);}
+}
+
+/* 애교 : 통통 점프 + 갸우뚱 */
+.hero-mon.is-charm .hero-mon-img{animation:heroMonCharm .84s cubic-bezier(.34,1.56,.64,1) both;}
+@keyframes heroMonCharm{
+  0%{transform:translateY(0) rotate(0deg) scale(1);}
+  18%{transform:translateY(-17%) rotate(-8deg) scale(1.05);}
+  38%{transform:translateY(0) rotate(5deg) scale(.97);}
+  56%{transform:translateY(-11%) rotate(7deg) scale(1.03);}
+  76%{transform:translateY(0) rotate(-3deg) scale(1);}
+  100%{transform:translateY(0) rotate(0deg) scale(1);}
+}
+.hero-mon.is-charm .hero-mon-glow{animation:heroMonGlowCharm .84s ease-out both;}
+@keyframes heroMonGlowCharm{
+  0%{opacity:.5;transform:scale(.96);}
+  40%{opacity:.98;transform:scale(1.1);}
+  100%{opacity:.5;transform:scale(1);}
+}
+
+/* 이로치 — 금빛 반짝이 */
+.hero-mon.is-shiny .hero-mon-glow{
+  background:radial-gradient(circle at 50% 52%, rgba(255,255,255,.96) 0%, rgba(254,243,199,.78) 32%, rgba(253,224,71,.36) 60%, rgba(251,191,36,0) 86%);
+  animation:heroMonGlowShiny 2.6s ease-in-out both;
+}
+@keyframes heroMonGlowShiny{
+  0%,100%{opacity:.45;transform:scale(1);}
+  30%,70%{opacity:.82;transform:scale(1.05);}
+}
+.hero-mon.is-shiny .hero-mon-img{filter:drop-shadow(0 0 10px rgba(251,191,36,.85)) drop-shadow(0 8px 12px rgba(2,132,199,.18));}
+.hero-mon.is-shiny .hero-mon-sparkles i{background:radial-gradient(circle,#FFFFFF 0%,rgba(253,224,71,.95) 42%,rgba(251,191,36,0) 72%);}
+
+@media(prefers-reduced-motion:reduce){
+  .hero-mon-img,.hero-mon-glow,.hero-mon::after,.hero-mon-sparkles i,.hm-fx,.hero-mon-ring{animation:none!important;}
+  .hero-mon-sparkles i{opacity:.5;}
+  .hero-mon-bubble{transition:opacity .15s ease;transform:none;}
 }
 .hero.has-mon::after{opacity:.07;}
 @keyframes heroMonFloat{
