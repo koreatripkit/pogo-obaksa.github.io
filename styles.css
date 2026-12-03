@@ -2368,16 +2368,21 @@ body{word-break:keep-all;overflow-wrap:break-word;}
   transform:rotate(45deg);border-radius:0 0 2px 0;
 }
 
-/* 좁은 화면에서는 배너 제목·타이머를 가리지 않게 — 말풍선을 포켓몬 위에 겹쳐 띄운다 */
+/* 좁은 화면: 포켓몬을 위쪽에 붙여 두고, 반응 말풍선은 '나를 눌러봐!'처럼 머리 위로 띄운다
+   — 스프라이트를 가리지 않고, 왼쪽 제목·타이머와도 겹치지 않게 오른쪽에 붙여 위로만 펼친다 */
 @media(max-width:759px){
+  .hero-main{align-items:start;}
+  .hero.has-mon{padding-top:28px;}
+  .hero-mon{margin-top:24px;}
   .hero-mon-bubble{
-    left:auto;right:-2px;bottom:auto;top:72%;
-    width:max-content;max-width:min(52vw,140px);
-    font-size:11px;padding:5px 9px;transform-origin:88% 50%;
-    transform:translateY(-50%) scale(.92);
+    left:auto;right:-2px;top:auto;bottom:calc(100% + 3px);
+    width:max-content;max-width:min(60vw,178px);
+    font-size:11px;padding:5px 9px;border-radius:11px;
+    transform-origin:88% 100%;
+    transform:translateY(4px) scale(.94);
   }
-  .hero-mon-bubble.is-on{transform:translateY(-50%) scale(1);}
-  .hero-mon-bubble::after{display:none;}
+  .hero-mon-bubble.is-on{transform:translateY(0) scale(1);}
+  .hero-mon-bubble::after{display:block;}
 }
 
 /* 공격 : 뒤로 잡아당겼다 돌진 + 흔들림 */
@@ -2433,9 +2438,9 @@ body{word-break:keep-all;overflow-wrap:break-word;}
   .hero-mon-bubble{transition:opacity .15s ease;transform:none;}
   .hero-mon-hint{animation:none!important;}
 }
-/* 모션 줄이기 설정에서도 좁은 화면의 말풍선 위치는 그대로 둔다 */
+/* 모션 줄이기 설정에서도 말풍선은 포켓몬 머리 위 자리에 그대로 둔다 */
 @media(prefers-reduced-motion:reduce) and (max-width:759px){
-  .hero-mon-bubble,.hero-mon-bubble.is-on{transform:translateY(-50%);}
+  .hero-mon-bubble,.hero-mon-bubble.is-on{transform:none;}
 }
 .hero.has-mon::after{opacity:.07;}
 @keyframes heroMonFloat{
