@@ -6,6 +6,8 @@
 <title>약정 위약금·기변 타이밍 계산기 — 공시지원금·선택약정 반환금 | 폰셈</title>
 <meta name="description" content="공시지원금 약정과 선택약정 25%의 중도 해지 반환금을 통신사 표준 산식으로 계산합니다. 지금 해지하면 얼마인지, 3·6개월 뒤에는 얼마인지와 기기변경·번호이동 타이밍을 함께 보여 줍니다.">
 <meta name="theme-color" content="#f6f8fb">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
 <link rel="canonical" href="https://pogo-obaksa.github.io/phonetool/penalty.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="폰셈">
@@ -14,7 +16,7 @@
 <meta property="og:url" content="https://pogo-obaksa.github.io/phonetool/penalty.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d4ed8'/%3E%3Crect x='20' y='13' width='24' height='38' rx='5' fill='none' stroke='white' stroke-width='3.6'/%3E%3Cpath d='M28 44h8' stroke='white' stroke-width='3.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="css/style.css?v=20261203-1">
+<link rel="stylesheet" href="css/style.css?v=20261203-2">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -148,15 +150,15 @@
         <span class="section-count">통신사 안내 기준</span>
       </div>
       <div class="table-wrap">
-        <table class="cmp">
+        <table class="cmp cmp-cards">
           <thead><tr><th scope="col">약정</th><th scope="col">사용 구간</th><th scope="col">반환금</th></tr></thead>
           <tbody>
-            <tr><td>공시지원금 (24개월)</td><td>6개월 이하</td><td>지원금 전액</td></tr>
-            <tr><td>공시지원금 (24개월)</td><td>7개월 이상</td><td>지원금 × 잔여개월 ÷ 18</td></tr>
-            <tr><td>선택약정 (24개월)</td><td>6개월 이하</td><td>누적 할인액 전액</td></tr>
-            <tr><td>선택약정 (24개월)</td><td>7개월 이상</td><td>누적 할인액 × 잔여개월 ÷ 18</td></tr>
-            <tr><td>선택약정 (12개월)</td><td>3개월 이하</td><td>누적 할인액 전액</td></tr>
-            <tr><td>선택약정 (12개월)</td><td>4개월 이상</td><td>누적 할인액 × 잔여개월 ÷ 9</td></tr>
+            <tr><td class="cell-lead">공시지원금 (24개월)</td><td data-label="사용 구간">6개월 이하</td><td data-label="반환금">지원금 전액</td></tr>
+            <tr><td class="cell-lead">공시지원금 (24개월)</td><td data-label="사용 구간">7개월 이상</td><td data-label="반환금">지원금 × 잔여개월 ÷ 18</td></tr>
+            <tr><td class="cell-lead">선택약정 (24개월)</td><td data-label="사용 구간">6개월 이하</td><td data-label="반환금">누적 할인액 전액</td></tr>
+            <tr><td class="cell-lead">선택약정 (24개월)</td><td data-label="사용 구간">7개월 이상</td><td data-label="반환금">누적 할인액 × 잔여개월 ÷ 18</td></tr>
+            <tr><td class="cell-lead">선택약정 (12개월)</td><td data-label="사용 구간">3개월 이하</td><td data-label="반환금">누적 할인액 전액</td></tr>
+            <tr><td class="cell-lead">선택약정 (12개월)</td><td data-label="사용 구간">4개월 이상</td><td data-label="반환금">누적 할인액 × 잔여개월 ÷ 9</td></tr>
           </tbody>
         </table>
       </div>
@@ -205,7 +207,7 @@
   </div>
 </footer>
 
-<script src="js/common.js?v=20261203-1"></script>
-<script src="js/penalty.js?v=20261203-1"></script>
+<script src="js/common.js?v=20261203-2"></script>
+<script src="js/penalty.js?v=20261203-2"></script>
 </body>
 </html>

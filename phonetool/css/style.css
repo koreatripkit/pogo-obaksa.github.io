@@ -36,6 +36,7 @@
   --sh: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.05);
   --sh-lg: 0 2px 6px rgba(15, 23, 42, 0.05), 0 18px 40px rgba(15, 23, 42, 0.08);
   --wrap: 1080px;
+  color-scheme: light;
 }
 
 *,
@@ -45,6 +46,12 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
+  /* 휴대폰 다크 모드(삼성 인터넷 등)가 화면을 어둡게 강제 반전하지 못하게 한다 */
+  color-scheme: light;
+  background: var(--bg);
+}
+@supports (color-scheme: light only) {
+  html { color-scheme: light only; }
 }
 
 body {
@@ -202,7 +209,7 @@ strong { font-weight: 700; }
 
 /* ---------- Hero ---------- */
 
-.hero { padding: 30px 0 10px; }
+.hero { padding: 26px 0 8px; }
 
 .eyebrow {
   display: inline-flex;
@@ -220,10 +227,10 @@ strong { font-weight: 700; }
 }
 
 .hero h1 {
-  font-size: clamp(30px, 4.4vw, 44px);
+  font-size: clamp(28px, 3.9vw, 40px);
   font-weight: 800;
   letter-spacing: -0.04em;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 .hero h1 em {
   font-style: normal;
@@ -231,11 +238,11 @@ strong { font-weight: 700; }
 }
 
 .hero-lede {
-  max-width: 640px;
+  max-width: 600px;
   color: var(--muted);
-  font-size: 17.5px;
-  line-height: 1.7;
-  margin-bottom: 22px;
+  font-size: 16.5px;
+  line-height: 1.66;
+  margin-bottom: 18px;
 }
 
 .quick {
@@ -1190,11 +1197,16 @@ table.cmp tr.is-total td { border-top: 2px solid var(--line-2); font-weight: 800
   .header-nav.is-open { display: flex; }
   .header-nav a { padding: 12px 14px; font-size: 16px; }
   .brand-sub { display: none; }
-  .hero { padding-top: 22px; }
-  .hero h1 { font-size: clamp(27px, 8vw, 34px); }
-  .hero-lede { font-size: 16px; }
-  .tool-grid { grid-template-columns: 1fr; }
-  .section { padding-top: 30px; }
+  .hero { padding: 14px 0 0; }
+  .hero h1 { font-size: 27px; line-height: 1.34; margin-bottom: 9px; }
+  .hero-lede { font-size: 14.8px; line-height: 1.6; margin-bottom: 13px; max-width: none; }
+  /* 바로 계산: 라벨은 위, 버튼 3개는 같은 너비로 한 줄씩 가지런히 */
+  .quick { display: grid; grid-template-columns: 1fr; gap: 6px; }
+  .quick-label { grid-column: 1 / -1; margin: 0 0 1px; font-size: 12.5px; }
+  .quick .chip { justify-content: space-between; padding: 11px 15px; border-radius: 12px; font-size: 15px; font-weight: 700; }
+  .tool-grid { grid-template-columns: 1fr; gap: 9px; }
+  .section { padding-top: 18px; }
+  .section-head { margin-bottom: 10px; }
   .section-title { font-size: 20.5px; }
   .section-head { flex-wrap: wrap; gap: 8px; }
   .family-grid { grid-template-columns: 1fr; }
@@ -1221,7 +1233,80 @@ table.cmp tr.is-total td { border-top: 2px solid var(--line-2); font-weight: 800
   .filter { width: 100%; justify-content: center; padding: 11px 10px; }
   .seg > label:last-child:nth-child(odd) { grid-column: 1 / -1; }
   body { font-size: 16.5px; }
-  .hero h1 { font-size: clamp(26px, 8.6vw, 32px); }
+  .hero h1 { font-size: 25px; }
+
+  /* 도구 카드: 아이콘 왼쪽 · 글 오른쪽으로 눕혀 세 장이 첫 화면에 들어오게 */
+  .tool-card {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    grid-template-areas: "icon title" "icon text" "icon meta";
+    align-content: center;
+    column-gap: 11px;
+    row-gap: 0;
+    padding: 11px 14px;
+    border-radius: 16px;
+  }
+  .tool-icon { grid-area: icon; width: 36px; height: 36px; margin: 0; align-self: start; border-radius: 11px; }
+  .tool-icon svg { width: 20px; height: 20px; }
+  .tool-card h3 { grid-area: title; font-size: 16.5px; margin: 0; }
+  .tool-card p { grid-area: text; margin: 1px 0 0; font-size: 13.5px; line-height: 1.5; }
+  .tool-meta { grid-area: meta; margin-top: 3px; padding-top: 0; border-top: 0; font-size: 12.5px; }
+  .tool-meta > span:first-child { display: none; }
+  .tool-go { font-size: 12.5px; }
+
+  /* 3열 이상 표는 카드형 행으로 전환해 어떤 글자도 잘리지 않게 */
+  .table-wrap { overflow-x: visible; }
+  table.cmp { min-width: 0; font-size: 14.5px; }
+  table.cmp th, table.cmp td { padding: 9px 8px; }
+  table.cmp td { white-space: normal; }
+
+  table.cmp-cards { display: block; width: 100%; min-width: 0; border-collapse: separate; }
+  table.cmp-cards thead { display: none; }
+  table.cmp-cards tbody { display: grid; gap: 9px; }
+  table.cmp-cards tr {
+    display: block;
+    padding: 12px 14px 13px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card-2);
+  }
+  table.cmp-cards td {
+    display: grid;
+    grid-template-columns: 5.6em minmax(0, 1fr);
+    gap: 1px 10px;
+    align-items: baseline;
+    padding: 3px 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+    font-size: 15px;
+    color: var(--ink-2);
+  }
+  table.cmp-cards td::before {
+    content: attr(data-label);
+    color: var(--faint);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0;
+    word-break: keep-all;
+  }
+  table.cmp-cards td.cell-lead {
+    display: block;
+    padding: 0 0 7px;
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  table.cmp-cards td.cell-lead::before { display: none; }
+  table.cmp-cards tr.is-total { border-color: var(--accent-line); background: var(--accent-tint); }
+  table.cmp-cards tr.is-total td { border-top: 0; border-bottom: 0; }
+  table.cmp-cards tr.is-total td.cell-lead { color: var(--accent-deep); }
+  table.cmp-cards td.is-win { background: transparent; color: var(--accent-deep); font-weight: 800; }
+  table.cmp-cards td.is-win::before { color: var(--accent); }
+  table.cmp-cards td.cell-plain { grid-template-columns: minmax(0, 1fr); }
+  table.cmp-cards td.cell-plain::before { display: none; }
+
   .amount { font-size: 36px; }
   .result-actions { width: 100%; }
   .btn-ghost { flex: 1; }

@@ -6,6 +6,8 @@
 <title>폰셈 — 자급제·알뜰폰·선택약정 통신비 계산기 3종</title>
 <meta name="description" content="자급제+알뜰폰과 통신사 약정의 24개월 총액 비교, 공시지원금과 선택약정 25% 중 유리한 선택, 중도 해지 위약금과 기기변경 타이밍까지. 숫자로 확인하는 통신비 계산 노트.">
 <meta name="theme-color" content="#f6f8fb">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
 <link rel="canonical" href="https://pogo-obaksa.github.io/phonetool/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="폰셈">
@@ -14,7 +16,7 @@
 <meta property="og:url" content="https://pogo-obaksa.github.io/phonetool/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d4ed8'/%3E%3Crect x='20' y='13' width='24' height='38' rx='5' fill='none' stroke='white' stroke-width='3.6'/%3E%3Cpath d='M28 44h8' stroke='white' stroke-width='3.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="css/style.css?v=20261203-1">
+<link rel="stylesheet" href="css/style.css?v=20261203-2">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -82,27 +84,19 @@
 <main>
   <div class="wrap">
     <section class="hero">
-      <p class="eyebrow">2026년 기준 · 무료 계산기 3종</p>
-      <h1>24개월 뒤에 남는 차이,<br><em>총액</em>으로 확인하세요.</h1>
-      <p class="hero-lede">
-        지원금은 한 번, 요금은 매달 나갑니다. 단말기값과 24개월 요금을 한 표에 놓으면
-        자급제+알뜰폰과 통신사 약정 중 어느 쪽이 얼마나 유리한지 보입니다.
-        공시지원금과 선택약정 25%, 중도 해지 위약금까지 같은 기준으로 계산합니다.
-      </p>
+      <h1>같은 폰, 다른 값.<br><em>24개월 총액</em>으로 비교.</h1>
+      <p class="hero-lede">단말기값과 24개월 요금을 한 표에 놓고 자급제+알뜰폰과 통신사 약정을 비교합니다.</p>
       <div class="quick" aria-label="바로 가기">
         <span class="quick-label">바로 계산</span>
-        <a class="chip" href="compare.html">자급제 vs 통신사 <span class="arrow">→</span></a>
-        <a class="chip" href="subsidy.html">공시 vs 선택약정 <span class="arrow">→</span></a>
-        <a class="chip" href="penalty.html">위약금·기변 타이밍 <span class="arrow">→</span></a>
+        <a class="chip" href="compare.html">자급제 vs 통신사 <span class="arrow" aria-hidden="true">→</span></a>
+        <a class="chip" href="subsidy.html">공시 vs 선택약정 <span class="arrow" aria-hidden="true">→</span></a>
+        <a class="chip" href="penalty.html">위약금·기변 타이밍 <span class="arrow" aria-hidden="true">→</span></a>
       </div>
     </section>
 
     <section class="section" aria-labelledby="tools-title">
       <div class="section-head">
-        <div>
-          <h2 class="section-title" id="tools-title">통신비를 바꾸는 세 가지 계산</h2>
-          <p class="section-desc">입력한 값은 브라우저 안에서만 계산되고 저장되지 않습니다.</p>
-        </div>
+        <h2 class="section-title" id="tools-title">통신비, 세 가지 계산</h2>
         <span class="section-count">3종 무료</span>
       </div>
 
@@ -112,7 +106,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V8m0 0-2.5 2.5M4 8l2.5 2.5"/><path d="M20 5v11m0 0 2.5-2.5M20 16l-2.5-2.5"/><path d="M8.5 15.5h3m1 0h3"/></svg>
           </span>
           <h3>자급제+알뜰폰 vs 통신사</h3>
-          <p>단말기 출고가·자급제 구매가·지원금·요금제를 넣으면 24개월 총 지출을 나란히 비교합니다.</p>
+          <p>출고가·지원금·요금제를 넣으면 24개월 총액을 나란히 비교합니다.</p>
           <div class="tool-meta"><span>24개월 총액 · 월 환산</span><span class="tool-go">비교하기 →</span></div>
         </a>
         <a class="tool-card" href="subsidy.html">
@@ -120,7 +114,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M7 9h4M7 13h7M7 16.5h5"/><circle cx="17" cy="9.5" r="2"/></svg>
           </span>
           <h3>공시지원금 vs 선택약정</h3>
-          <p>월 요금제와 공통·추가지원금으로 24개월 총혜택을 비교하고 손익분기 요금제를 알려 줍니다.</p>
+          <p>월 요금제로 24개월 총혜택과 손익분기 요금제를 알려 줍니다.</p>
           <div class="tool-meta"><span>25% 할인 · 12/24개월</span><span class="tool-go">판독하기 →</span></div>
         </a>
         <a class="tool-card" href="penalty.html">
@@ -128,10 +122,11 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3.5 20.5h17L12 3Z"/><path d="M12 9v5m0 2.6v.6"/></svg>
           </span>
           <h3>위약금·기변 타이밍</h3>
-          <p>사용 개월 수를 넣으면 지금·3개월 뒤·6개월 뒤 예상 반환금과 바꾸기 좋은 시점을 보여 줍니다.</p>
+          <p>사용 개월 수를 넣으면 예상 반환금과 바꾸기 좋은 시점을 보여 줍니다.</p>
           <div class="tool-meta"><span>공시 · 선택약정</span><span class="tool-go">계산하기 →</span></div>
         </a>
       </div>
+      <p class="field-help" style="margin-top:10px">세 가지 모두 입력한 값은 서버로 보내지 않고 브라우저 안에서만 계산됩니다.</p>
     </section>
 
     <section class="section" aria-labelledby="facts-title">
@@ -169,13 +164,13 @@
         </div>
       </div>
       <div class="table-wrap">
-        <table class="cmp">
+        <table class="cmp cmp-cards">
           <thead>
             <tr><th scope="col">구분</th><th scope="col">자급제+알뜰폰</th><th scope="col">통신사 약정</th><th scope="col">차이</th></tr>
           </thead>
           <tbody>
-            <tr><td>플래그십 (출고가 169만)</td><td>218만 2,000원</td><td>368만 원</td><td>149만 8,000원</td></tr>
-            <tr><td>보급형 (출고가 69만)</td><td>111만 8,000원</td><td>166만 원</td><td>54만 2,000원</td></tr>
+            <tr><td class="cell-lead">플래그십 (출고가 169만)</td><td data-label="자급제+알뜰">218만 2,000원</td><td data-label="통신사 약정">368만 원</td><td data-label="차이">149만 8,000원</td></tr>
+            <tr><td class="cell-lead">보급형 (출고가 69만)</td><td data-label="자급제+알뜰">111만 8,000원</td><td data-label="통신사 약정">166만 원</td><td data-label="차이">54만 2,000원</td></tr>
           </tbody>
         </table>
       </div>
@@ -262,6 +257,6 @@
   </div>
 </footer>
 
-<script src="js/common.js?v=20261203-1"></script>
+<script src="js/common.js?v=20261203-2"></script>
 </body>
 </html>

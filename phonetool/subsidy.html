@@ -6,6 +6,8 @@
 <title>공시지원금 vs 선택약정 25% 판독기 — 24개월 총할인 비교 | 폰셈</title>
 <meta name="description" content="월 요금제와 공통지원금·추가지원금을 넣으면 공시지원금 방식과 선택약정 25% 방식의 24개월 총혜택을 비교합니다. 유리한 선택과 손익분기 요금제, 12개월·24개월 차이까지 바로 보여 줍니다.">
 <meta name="theme-color" content="#f6f8fb">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
 <link rel="canonical" href="https://pogo-obaksa.github.io/phonetool/subsidy.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="폰셈">
@@ -14,7 +16,7 @@
 <meta property="og:url" content="https://pogo-obaksa.github.io/phonetool/subsidy.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d4ed8'/%3E%3Crect x='20' y='13' width='24' height='38' rx='5' fill='none' stroke='white' stroke-width='3.6'/%3E%3Cpath d='M28 44h8' stroke='white' stroke-width='3.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="css/style.css?v=20261203-1">
+<link rel="stylesheet" href="css/style.css?v=20261203-2">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -123,13 +125,13 @@
           </p>
 
           <div class="table-wrap" style="margin-top:14px">
-            <table class="cmp">
+            <table class="cmp cmp-cards">
               <thead><tr><th scope="col">항목</th><th scope="col" id="rowSubsidy">공시지원금</th><th scope="col" id="rowChoice">선택약정 25%</th></tr></thead>
               <tbody>
-                <tr><td>단말기 지원금</td><td id="subsidyTotal">-</td><td id="choiceSupport">-</td></tr>
-                <tr><td>요금 할인 합계</td><td>0원</td><td id="choiceDiscount">-</td></tr>
-                <tr class="is-total"><td id="rowTotalLabel">총 혜택</td><td id="subsidyGrand">-</td><td id="choiceTotal">-</td></tr>
-                <tr><td>차액 (선택약정 − 공시)</td><td colspan="2" id="diffNote">-</td></tr>
+                <tr><td class="cell-lead">단말기 지원금</td><td data-label="공시지원금" id="subsidyTotal">-</td><td data-label="선택약정" id="choiceSupport">-</td></tr>
+                <tr><td class="cell-lead">요금 할인 합계</td><td data-label="공시지원금">0원</td><td data-label="선택약정" id="choiceDiscount">-</td></tr>
+                <tr class="is-total"><td class="cell-lead" id="rowTotalLabel">총 혜택</td><td data-label="공시지원금" id="subsidyGrand">-</td><td data-label="선택약정" id="choiceTotal">-</td></tr>
+                <tr><td class="cell-lead">차액 (선택약정 − 공시)</td><td class="cell-plain" colspan="2" id="diffNote">-</td></tr>
               </tbody>
             </table>
           </div>
@@ -142,11 +144,11 @@
 
           <h3 style="font-size:15.5px;margin:20px 0 8px">약정 기간별 선택약정 총혜택</h3>
           <div class="table-wrap">
-            <table class="cmp">
+            <table class="cmp cmp-cards">
               <thead><tr><th scope="col">약정</th><th scope="col">공시지원금</th><th scope="col">선택약정 25%</th></tr></thead>
               <tbody>
-                <tr><td>24개월</td><td id="sub24">-</td><td id="choice24">-</td></tr>
-                <tr><td>12개월</td><td id="sub12">-</td><td id="choice12">-</td></tr>
+                <tr><td class="cell-lead">24개월</td><td data-label="공시지원금" id="sub24">-</td><td data-label="선택약정" id="choice24">-</td></tr>
+                <tr><td class="cell-lead">12개월</td><td data-label="공시지원금" id="sub12">-</td><td data-label="선택약정" id="choice12">-</td></tr>
               </tbody>
             </table>
           </div>
@@ -167,13 +169,13 @@
         <span class="section-count">요금제 기준</span>
       </div>
       <div class="table-wrap">
-        <table class="cmp">
+        <table class="cmp cmp-cards">
           <thead><tr><th scope="col">상황</th><th scope="col">유리한 쪽</th><th scope="col">이유</th></tr></thead>
           <tbody>
-            <tr><td>고가 요금제 (월 8만 원 이상)</td><td>선택약정 25%</td><td>월 할인이 커서 24개월이면 지원금을 넘는 경우가 많음</td></tr>
-            <tr><td>저가 요금제 (월 3만~4만 원)</td><td>공시지원금</td><td>월 할인액이 작아 지원금을 따라가기 어려움</td></tr>
-            <tr><td>자급제·중고폰으로 산 경우</td><td>선택약정 25%</td><td>지원금을 받을 수 없어 요금할인이 유일한 혜택</td></tr>
-            <tr><td>2년 안에 바꿀 계획</td><td>12개월 약정 + 선택약정</td><td>해지 시 할인반환금이 24개월보다 빨리 줄어듦</td></tr>
+            <tr><td class="cell-lead">고가 요금제 (월 8만 원 이상)</td><td data-label="유리한 쪽">선택약정 25%</td><td data-label="이유">월 할인이 커서 24개월이면 지원금을 넘는 경우가 많음</td></tr>
+            <tr><td class="cell-lead">저가 요금제 (월 3만~4만 원)</td><td data-label="유리한 쪽">공시지원금</td><td data-label="이유">월 할인액이 작아 지원금을 따라가기 어려움</td></tr>
+            <tr><td class="cell-lead">자급제·중고폰으로 산 경우</td><td data-label="유리한 쪽">선택약정 25%</td><td data-label="이유">지원금을 받을 수 없어 요금할인이 유일한 혜택</td></tr>
+            <tr><td class="cell-lead">2년 안에 바꿀 계획</td><td data-label="유리한 쪽">12개월 약정 + 선택약정</td><td data-label="이유">해지 시 할인반환금이 24개월보다 빨리 줄어듦</td></tr>
           </tbody>
         </table>
       </div>
@@ -215,7 +217,7 @@
   </div>
 </footer>
 
-<script src="js/common.js?v=20261203-1"></script>
-<script src="js/subsidy.js?v=20261203-1"></script>
+<script src="js/common.js?v=20261203-2"></script>
+<script src="js/subsidy.js?v=20261203-2"></script>
 </body>
 </html>

@@ -6,6 +6,8 @@
 <title>가족 호칭·촌수 검색기 — 시댁·처가·친가·외가 60여 개 관계 | 봉투각</title>
 <meta name="description" content="“남편 누나”, “처남”, “외숙모”, “고모부”처럼 아는 말로 검색하면 직접 부르는 호칭, 남에게 지칭하는 말, 촌수와 주의할 점을 바로 보여 줍니다. 시댁·처가·친가·외가 60여 개 관계를 민법 촌수 기준으로 정리했습니다.">
 <meta name="theme-color" content="#faf8f3">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
 <link rel="canonical" href="https://pogo-obaksa.github.io/bongtu/title.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="봉투각">
@@ -15,7 +17,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%238e2f35'/%3E%3Cpath d='M14 22h36v22H14z' fill='none' stroke='white' stroke-width='3.4' stroke-linejoin='round'/%3E%3Cpath d='M14 23l18 13 18-13' fill='none' stroke='white' stroke-width='3.4' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=20261203-1">
+<link rel="stylesheet" href="css/style.css?v=20261203-2">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -126,22 +128,22 @@
       </div>
 
       <div class="table-wrap">
-        <table class="cmp">
+        <table class="cmp cmp-cards">
           <thead><tr><th scope="col">관계</th><th scope="col">촌수</th><th scope="col">구분</th><th scope="col">예</th></tr></thead>
           <tbody>
-            <tr><td>부모·자녀</td><td>1촌</td><td>직계혈족</td><td>아버지·어머니·아들·딸</td></tr>
-            <tr><td>조부모·손자녀</td><td>2촌</td><td>직계혈족</td><td>할아버지·할머니·손자·손녀</td></tr>
-            <tr><td>형제자매</td><td>2촌</td><td>방계혈족</td><td>형·누나·남동생·여동생</td></tr>
-            <tr><td>삼촌·고모·이모·외삼촌</td><td>3촌</td><td>방계혈족</td><td>작은아버지·고모·이모</td></tr>
-            <tr><td>조카</td><td>3촌</td><td>방계혈족</td><td>형제자매의 자녀</td></tr>
-            <tr><td>사촌</td><td>4촌</td><td>방계혈족</td><td>친사촌·외사촌·고종·이종</td></tr>
-            <tr><td>당숙·사촌의 자녀</td><td>5촌</td><td>방계혈족</td><td>아버지의 사촌</td></tr>
-            <tr><td>육촌</td><td>6촌</td><td>방계혈족</td><td>사촌의 자녀</td></tr>
-            <tr><td>배우자의 부모</td><td>1촌</td><td>인척</td><td>시부모·장인·장모</td></tr>
-            <tr><td>배우자의 형제자매</td><td>2촌</td><td>인척</td><td>시숙·시누이·처남·처제</td></tr>
-            <tr><td>형제자매의 배우자</td><td>2촌</td><td>인척</td><td>형수·제수·매형·매제·올케</td></tr>
-            <tr><td>배우자</td><td>무촌</td><td>배우자</td><td>남편·아내</td></tr>
-            <tr><td>사돈</td><td>—</td><td>인척 아님</td><td>자녀 배우자의 부모</td></tr>
+            <tr><td class="cell-lead">부모·자녀</td><td data-label="촌수">1촌</td><td data-label="구분">직계혈족</td><td data-label="예">아버지·어머니·아들·딸</td></tr>
+            <tr><td class="cell-lead">조부모·손자녀</td><td data-label="촌수">2촌</td><td data-label="구분">직계혈족</td><td data-label="예">할아버지·할머니·손자·손녀</td></tr>
+            <tr><td class="cell-lead">형제자매</td><td data-label="촌수">2촌</td><td data-label="구분">방계혈족</td><td data-label="예">형·누나·남동생·여동생</td></tr>
+            <tr><td class="cell-lead">삼촌·고모·이모·외삼촌</td><td data-label="촌수">3촌</td><td data-label="구분">방계혈족</td><td data-label="예">작은아버지·고모·이모</td></tr>
+            <tr><td class="cell-lead">조카</td><td data-label="촌수">3촌</td><td data-label="구분">방계혈족</td><td data-label="예">형제자매의 자녀</td></tr>
+            <tr><td class="cell-lead">사촌</td><td data-label="촌수">4촌</td><td data-label="구분">방계혈족</td><td data-label="예">친사촌·외사촌·고종·이종</td></tr>
+            <tr><td class="cell-lead">당숙·사촌의 자녀</td><td data-label="촌수">5촌</td><td data-label="구분">방계혈족</td><td data-label="예">아버지의 사촌</td></tr>
+            <tr><td class="cell-lead">육촌</td><td data-label="촌수">6촌</td><td data-label="구분">방계혈족</td><td data-label="예">사촌의 자녀</td></tr>
+            <tr><td class="cell-lead">배우자의 부모</td><td data-label="촌수">1촌</td><td data-label="구분">인척</td><td data-label="예">시부모·장인·장모</td></tr>
+            <tr><td class="cell-lead">배우자의 형제자매</td><td data-label="촌수">2촌</td><td data-label="구분">인척</td><td data-label="예">시숙·시누이·처남·처제</td></tr>
+            <tr><td class="cell-lead">형제자매의 배우자</td><td data-label="촌수">2촌</td><td data-label="구분">인척</td><td data-label="예">형수·제수·매형·매제·올케</td></tr>
+            <tr><td class="cell-lead">배우자</td><td data-label="촌수">무촌</td><td data-label="구분">배우자</td><td data-label="예">남편·아내</td></tr>
+            <tr><td class="cell-lead">사돈</td><td data-label="촌수">—</td><td data-label="구분">인척 아님</td><td data-label="예">자녀 배우자의 부모</td></tr>
           </tbody>
         </table>
       </div>
@@ -183,8 +185,8 @@
   </div>
 </footer>
 
-<script src="js/common.js?v=20261203-1"></script>
-<script src="js/data.js?v=20261203-1"></script>
-<script src="js/title.js?v=20261203-1"></script>
+<script src="js/common.js?v=20261203-2"></script>
+<script src="js/data.js?v=20261203-2"></script>
+<script src="js/title.js?v=20261203-2"></script>
 </body>
 </html>
