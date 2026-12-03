@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suno &amp; Kling AI Prompt Generator | PromptLab</title>
+<meta name="description" content="Free Suno AI and Kling AI prompt generator. Pick genre, vocal, mood, tempo, or a scene, camera move and lighting, and get a ready-to-paste English style prompt, lyric structure and negative prompt. No sign-up.">
+<meta name="theme-color" content="#f6f6f1">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<link rel="canonical" href="https://pogo-obaksa.github.io/promptlab/en/">
+<link rel="alternate" hreflang="ko" href="https://pogo-obaksa.github.io/promptlab/">
+<link rel="alternate" hreflang="en" href="https://pogo-obaksa.github.io/promptlab/en/">
+<link rel="alternate" hreflang="x-default" href="https://pogo-obaksa.github.io/promptlab/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PromptLab">
+<meta property="og:title" content="Suno &amp; Kling AI Prompt Generator — PromptLab">
+<meta property="og:description" content="Build a Suno style prompt, a lyric structure and a Kling video prompt with a matching negative prompt. Free, no sign-up.">
+<meta property="og:url" content="https://pogo-obaksa.github.io/promptlab/en/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234a3cc9'/%3E%3Cpath d='M18 20v24M32 20v24M46 20v24' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="../css/style.css?v=20261203-1">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "PromptLab",
+  "alternateName": "Suno & Kling AI prompt generator",
+  "url": "https://pogo-obaksa.github.io/promptlab/en/",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Web browser",
+  "inLanguage": "en",
+  "isAccessibleForFree": true,
+  "description": "Builds English prompts for Suno AI (style of music and lyric structure) and Kling AI (video prompt and negative prompt) from genre, vocal, mood, instrument, tempo, scene, camera, lighting, look and aspect ratio choices."
+}
+</script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap header-in">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5v14M12 5v14M19 5v14"/></svg></span>
+      <span class="brand-text"><span class="brand-name">PromptLab</span><span class="brand-sub">Suno &amp; Kling prompt builder</span></span>
+    </a>
+    <nav class="header-nav" aria-label="Main menu">
+      <a href="#suno">Suno</a>
+      <a href="#kling">Kling</a>
+      <a href="about.html">About</a>
+    </nav>
+    <div class="lang-switch" role="group" aria-label="Language">
+      <a class="lang-btn" href="../index.html" hreflang="ko" lang="ko">KO</a>
+      <a class="lang-btn is-on" href="index.html" hreflang="en" aria-current="page">EN</a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap">
+
+    <section class="hero">
+      <p class="eyebrow">Free · no sign-up</p>
+      <h1>Suno &amp; Kling prompts,<br><em>built in a few taps</em></h1>
+      <p class="hero-lede">Pick a genre and mood, or a scene and camera move. You get an English prompt to paste straight in, plus a lyric structure and a negative prompt.</p>
+      <div class="quick">
+        <a class="quick-card quick-suno" href="#suno">
+          <span class="qc-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="3"/><circle cx="16.5" cy="16" r="3"/></svg></span>
+          <span><span class="qc-name">Suno music builder</span><span class="qc-desc">Genre, vocal, mood → style + lyrics</span></span>
+          <span class="qc-go" aria-hidden="true">→</span>
+        </a>
+        <a class="quick-card quick-kling" href="#kling">
+          <span class="qc-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="2.4"/><path d="M15.5 11.2l5.2-3v7.6l-5.2-3Z"/></svg></span>
+          <span><span class="qc-name">Kling video builder</span><span class="qc-desc">Scene, camera, light → prompt + negative</span></span>
+          <span class="qc-go" aria-hidden="true">→</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- ============================ SUNO ============================ -->
+    <section class="tool tool-suno" id="suno" aria-labelledby="suno-title">
+      <div class="tool-head">
+        <span class="tool-badge">Suno AI</span>
+        <h2 id="suno-title">Music prompt builder</h2>
+        <p>Choose the sound you want and get an English sentence for Suno's style field, plus a verse-and-chorus frame for the lyrics box.</p>
+      </div>
+
+      <div class="builder">
+        <form class="panel" id="sunoForm" aria-label="Suno music settings">
+          <div class="panel-head">
+            <h3>Pick your sound</h3>
+            <span>5 steps</span>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Quick presets <span class="opt">one tap fills everything</span></span>
+            <div class="presets" id="sunoPresets">
+              <button class="preset" type="button" data-preset="kballad"><span class="p-emoji" aria-hidden="true">🎤</span>Emotional K-pop ballad</button>
+              <button class="preset" type="button" data-preset="lofi"><span class="p-emoji" aria-hidden="true">🎧</span>Lo-fi work mix</button>
+              <button class="preset" type="button" data-preset="lullaby"><span class="p-emoji" aria-hidden="true">🍼</span>Baby lullaby &amp; kids</button>
+              <button class="preset" type="button" data-preset="dance"><span class="p-emoji" aria-hidden="true">💃</span>Upbeat pop &amp; dance</button>
+              <button class="preset" type="button" data-preset="cinematic"><span class="p-emoji" aria-hidden="true">🎬</span>Cinematic BGM</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Genre</span>
+            <div class="seg">
+              <label><input type="radio" name="sunoGenre" value="pop">Pop</label>
+              <label><input type="radio" name="sunoGenre" value="ballad" checked>Ballad</label>
+              <label><input type="radio" name="sunoGenre" value="lofi">Lo-fi</label>
+              <label><input type="radio" name="sunoGenre" value="rnb">R&amp;B</label>
+              <label><input type="radio" name="sunoGenre" value="hiphop">Hip-hop</label>
+              <label><input type="radio" name="sunoGenre" value="acoustic">Acoustic</label>
+              <label><input type="radio" name="sunoGenre" value="indie">Indie</label>
+              <label><input type="radio" name="sunoGenre" value="edm">EDM</label>
+              <label><input type="radio" name="sunoGenre" value="jazz">Jazz</label>
+              <label><input type="radio" name="sunoGenre" value="cinematic">Cinematic</label>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Vocal</span>
+            <div class="seg">
+              <label><input type="radio" name="sunoVocal" value="female">Female</label>
+              <label><input type="radio" name="sunoVocal" value="male">Male</label>
+              <label><input type="radio" name="sunoVocal" value="duet">Duet</label>
+              <label><input type="radio" name="sunoVocal" value="soft" checked>Soft</label>
+              <label><input type="radio" name="sunoVocal" value="powerful">Powerful</label>
+              <label><input type="radio" name="sunoVocal" value="instrumental">Instrumental</label>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Mood</span>
+            <div class="seg">
+              <label><input type="radio" name="sunoMood" value="warm">Warm</label>
+              <label><input type="radio" name="sunoMood" value="emotional" checked>Emotional</label>
+              <label><input type="radio" name="sunoMood" value="upbeat">Upbeat</label>
+              <label><input type="radio" name="sunoMood" value="dreamy">Dreamy</label>
+              <label><input type="radio" name="sunoMood" value="energetic">Energetic</label>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Instruments <span class="opt">pick a few</span></span>
+            <div class="seg">
+              <label><input type="checkbox" name="sunoInst" value="piano" checked>Piano</label>
+              <label><input type="checkbox" name="sunoInst" value="guitar">Acoustic guitar</label>
+              <label><input type="checkbox" name="sunoInst" value="synth">Synth</label>
+              <label><input type="checkbox" name="sunoInst" value="strings" checked>Strings</label>
+              <label><input type="checkbox" name="sunoInst" value="lofi">Lo-fi beats</label>
+            </div>
+            <p class="field-help">Two or three makes a fuller sound.</p>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="sunoBpm">Tempo <span class="opt">slow 60 · medium 100 · fast 160</span></label>
+            <div class="range-row">
+              <input type="range" id="sunoBpm" name="sunoBpm" min="60" max="160" step="2" value="74">
+              <output class="bpm-value" id="bpmValue" for="sunoBpm">74 BPM</output>
+            </div>
+            <div class="range-scale" aria-hidden="true"><span>60 · slow</span><span>110</span><span>160 · fast</span></div>
+          </div>
+        </form>
+
+        <div class="outputs">
+          <article class="output">
+            <div class="output-head">
+              <h3 class="output-title"><span class="dot" aria-hidden="true"></span>Style of Music<span class="tag">STYLE</span></h3>
+              <div class="output-actions">
+                <button class="icon-btn" type="button" data-copy="sunoStyleText" data-copy-msg="Style prompt copied.">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+                  Copy
+                </button>
+                <button class="icon-btn" type="button" data-share="sunoStyleText" data-share-title="Suno style prompt — PromptLab">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>
+                  Share
+                </button>
+              </div>
+            </div>
+            <div class="output-body">
+              <p class="prompt" id="sunoStyleText" aria-live="polite"></p>
+            </div>
+            <p class="output-foot">Paste it into Suno's <strong>Style of Music</strong> field as it is. The result is always in English.</p>
+          </article>
+
+          <article class="output">
+            <div class="output-head">
+              <h3 class="output-title"><span class="dot" aria-hidden="true"></span>Lyric structure<span class="tag">LYRICS</span></h3>
+              <div class="output-actions">
+                <button class="icon-btn" type="button" data-copy="sunoLyricsText" data-copy-msg="Lyric structure copied.">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+                  Copy
+                </button>
+                <button class="icon-btn" type="button" data-share="sunoLyricsText" data-share-title="Suno lyric structure — PromptLab">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>
+                  Share
+                </button>
+              </div>
+            </div>
+            <div class="output-body">
+              <p class="prompt" id="sunoLyricsText" aria-live="polite"></p>
+            </div>
+            <p class="output-foot">Keep the [tags] and replace the bracketed guide lines with your own words. Paste into Suno's <strong>Custom → Lyrics</strong> box.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ KLING ============================ -->
+    <section class="tool tool-kling" id="kling" aria-labelledby="kling-title">
+      <div class="tool-head">
+        <span class="tool-badge">Kling AI</span>
+        <h2 id="kling-title">Video prompt builder</h2>
+        <p>Set the scene, camera, lighting and look, and get an English video prompt with a matching negative prompt.</p>
+      </div>
+
+      <div class="builder">
+        <form class="panel" id="klingForm" aria-label="Kling video settings">
+          <div class="panel-head">
+            <h3>Pick your scene</h3>
+            <span>5 steps</span>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Quick presets <span class="opt">one tap fills everything</span></span>
+            <div class="presets" id="klingPresets">
+              <button class="preset" type="button" data-preset="baby"><span class="p-emoji" aria-hidden="true">👶</span>Baby &amp; family reel</button>
+              <button class="preset" type="button" data-preset="cafe"><span class="p-emoji" aria-hidden="true">☕</span>Cafe &amp; product promo</button>
+              <button class="preset" type="button" data-preset="drone"><span class="p-emoji" aria-hidden="true">🏔️</span>Nature drone cinematic</button>
+              <button class="preset" type="button" data-preset="anime"><span class="p-emoji" aria-hidden="true">🌸</span>Soft animation style</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="klingSubject">Subject &amp; scene <span class="opt">English recommended</span></label>
+            <textarea class="text-input" id="klingSubject" name="klingSubject" rows="2" placeholder="e.g. a baby laughing on a soft blanket">a baby laughing on a soft blanket in a warm living room</textarea>
+            <p class="field-help">English reads best. Tap a chip below to fill it in.</p>
+            <div class="kw-chips" id="klingChips">
+              <button class="kw-chip" type="button" data-kw="a baby laughing on a blanket"><span class="kw-plus" aria-hidden="true">+</span>Baby laughing</button>
+              <button class="kw-chip" type="button" data-kw="milk poured into a latte on a wooden table"><span class="kw-plus" aria-hidden="true">+</span>Latte pour</button>
+              <button class="kw-chip" type="button" data-kw="a neon-lit street at night after rain"><span class="kw-plus" aria-hidden="true">+</span>Neon street</button>
+              <button class="kw-chip" type="button" data-kw="a couple walking on a beach at sunset"><span class="kw-plus" aria-hidden="true">+</span>Beach walk</button>
+              <button class="kw-chip" type="button" data-kw="a cat sitting by a sunny window"><span class="kw-plus" aria-hidden="true">+</span>Window cat</button>
+              <button class="kw-chip" type="button" data-kw="misty mountain ridges at sunrise"><span class="kw-plus" aria-hidden="true">+</span>Sunrise ridge</button>
+              <button class="kw-chip" type="button" data-kw="rain running down a window pane"><span class="kw-plus" aria-hidden="true">+</span>Rainy window</button>
+              <button class="kw-chip" type="button" data-kw="cherry blossom petals drifting in the air"><span class="kw-plus" aria-hidden="true">+</span>Blossom path</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Camera move</span>
+            <div class="seg">
+              <label><input type="radio" name="klingCamera" value="zoom" checked>Slow zoom in</label>
+              <label><input type="radio" name="klingCamera" value="pan">Smooth pan</label>
+              <label><input type="radio" name="klingCamera" value="drone">Drone pull-back</label>
+              <label><input type="radio" name="klingCamera" value="orbit">Orbit shot</label>
+              <label><input type="radio" name="klingCamera" value="static">Static</label>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Lighting</span>
+            <div class="seg">
+              <label><input type="radio" name="klingLight" value="golden">Golden hour</label>
+              <label><input type="radio" name="klingLight" value="morning" checked>Soft morning</label>
+              <label><input type="radio" name="klingLight" value="neon">Neon night</label>
+              <label><input type="radio" name="klingLight" value="studio">Studio</label>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Look</span>
+            <div class="seg">
+              <label><input type="radio" name="klingLook" value="photo" checked>Photoreal 4K</label>
+              <label><input type="radio" name="klingLook" value="film">35mm film</label>
+              <label><input type="radio" name="klingLook" value="cinematic">Cinematic</label>
+              <label><input type="radio" name="klingLook" value="anime">Anime / watercolor</label>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Aspect ratio</span>
+            <div class="seg seg-3">
+              <label><input type="radio" name="klingRatio" value="16:9">16:9 <span class="opt">wide</span></label>
+              <label><input type="radio" name="klingRatio" value="9:16" checked>9:16 <span class="opt">vertical</span></label>
+              <label><input type="radio" name="klingRatio" value="1:1">1:1 <span class="opt">square</span></label>
+            </div>
+          </div>
+        </form>
+
+        <div class="outputs">
+          <article class="output">
+            <div class="output-head">
+              <h3 class="output-title"><span class="dot" aria-hidden="true"></span>Video prompt<span class="tag">PROMPT</span></h3>
+              <div class="output-actions">
+                <button class="icon-btn" type="button" data-copy="klingPromptText" data-copy-msg="Video prompt copied.">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+                  Copy
+                </button>
+                <button class="icon-btn" type="button" data-share="klingPromptText" data-share-title="Kling video prompt — PromptLab">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>
+                  Share
+                </button>
+              </div>
+            </div>
+            <div class="output-body">
+              <p class="prompt" id="klingPromptText" aria-live="polite"></p>
+            </div>
+            <p class="output-foot">Paste it into Kling's prompt field and set the same aspect ratio on screen.</p>
+          </article>
+
+          <article class="output">
+            <div class="output-head">
+              <h3 class="output-title"><span class="dot" aria-hidden="true"></span>Negative prompt<span class="tag">NEGATIVE</span></h3>
+              <div class="output-actions">
+                <button class="icon-btn" type="button" data-copy="klingNegText" data-copy-msg="Negative prompt copied.">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+                  Copy
+                </button>
+                <button class="icon-btn" type="button" data-share="klingNegText" data-share-title="Kling negative prompt — PromptLab">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>
+                  Share
+                </button>
+              </div>
+            </div>
+            <div class="output-body">
+              <p class="prompt" id="klingNegText" aria-live="polite"></p>
+            </div>
+            <p class="output-foot">The blocked terms change with the look you pick. Paste it into Kling's negative prompt field.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <noscript>
+      <p class="note is-warn" style="margin-top:18px">The builders run in your browser with JavaScript. Turn it on to use them.</p>
+    </noscript>
+
+    <section class="section" aria-labelledby="method-title">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title" id="method-title">How the prompts are put together</h2>
+          <p class="section-desc">Only what you chose — no invented lyrics or scenes.</p>
+        </div>
+        <span class="section-count">3 steps</span>
+      </div>
+      <div class="method">
+        <div class="method-item">
+          <div class="method-k">01 · Choose</div>
+          <h3>Preset first, then fine-tune</h3>
+          <p>Start from one preset and change only the genre, mood or camera. The sentence follows right away.</p>
+        </div>
+        <div class="method-item">
+          <div class="method-k">02 · English</div>
+          <h3>Suno and Kling behave best in English</h3>
+          <p>Whatever language the page is in, the output is English. Both services give steadier results from English instructions.</p>
+        </div>
+        <div class="method-item">
+          <div class="method-k">03 · Copy</div>
+          <h3>Paste and generate</h3>
+          <p>One tap copies the style, lyric frame, video prompt or negative prompt into the right field. Nothing you type leaves your browser.</p>
+        </div>
+      </div>
+      <div class="notes">
+        <p class="note"><strong>Suno tip:</strong> Put genre, instruments, mood and BPM together in Style of Music — the closer the description, the closer the result. Running the same prompt again gives you a different track.</p>
+        <p class="note"><strong>Kling tip:</strong> Be specific about the subject. Instead of “a baby”, try “a baby laughing on a blanket in a warm living room”. Keep the aspect ratio in the prompt and on screen the same.</p>
+      </div>
+    </section>
+
+    <section class="family" aria-labelledby="family-title">
+      <div class="family-head">
+        <h3 id="family-title">More tools from the same maker</h3>
+        <p>Free everyday tools. Have a look when you need one.</p>
+      </div>
+      <div class="family-grid">
+        <a class="family-card" href="https://pogo-obaksa.github.io/bongtu/">
+          <span class="family-icon" aria-hidden="true">封</span>
+          <span><span class="family-name">봉투각</span><span class="family-desc">Korean gift-money guide</span></span>
+        </a>
+        <a class="family-card" href="https://pogo-obaksa.github.io/phonetool/">
+          <span class="family-icon" aria-hidden="true">通</span>
+          <span><span class="family-name">폰셈</span><span class="family-desc">Phone plan cost calculator</span></span>
+        </a>
+        <a class="family-card" href="https://pogo-obaksa.github.io/damoatool/">
+          <span class="family-icon" aria-hidden="true">多</span>
+          <span><span class="family-name">다모아툴</span><span class="family-desc">17 everyday web tools</span></span>
+        </a>
+        <a class="family-card" href="https://pogo-obaksa.github.io/sempan/">
+          <span class="family-icon" aria-hidden="true">算</span>
+          <span><span class="family-name">셈판</span><span class="family-desc">Home, tax &amp; family calculators</span></span>
+        </a>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-in">
+      <div class="footer-brand">
+        <a class="brand" href="index.html">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5v14M12 5v14M19 5v14"/></svg></span>
+          <span class="brand-text"><span class="brand-name">PromptLab</span><span class="brand-sub">Suno &amp; Kling prompt builder</span></span>
+        </a>
+        <p>PromptLab assembles English prompt text for Suno AI and Kling AI in your browser. It is not affiliated with either service.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Tools</h4>
+        <a href="#suno">Suno music builder</a>
+        <a href="#kling">Kling video builder</a>
+      </div>
+      <div class="footer-col">
+        <h4>Info</h4>
+        <a href="about.html">About</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+        <a href="../sitemap.xml">Sitemap</a>
+      </div>
+      <div class="footer-col">
+        <h4>Language</h4>
+        <a href="../index.html" hreflang="ko" lang="ko">한국어</a>
+        <a href="index.html" hreflang="en">English</a>
+      </div>
+    </div>
+    <p class="footer-note">PromptLab is a helper that builds the English instructions Suno AI and Kling AI expect. Generated results and service policies follow each service's own terms. Nothing you type is sent to a server.</p>
+    <p class="copyright">© 2026 PromptLab · Updated 2026-12-03</p>
+  </div>
+</footer>
+
+<script src="../js/data.js?v=20261203-1"></script>
+<script src="../js/app.js?v=20261203-1"></script>
+</body>
+</html>

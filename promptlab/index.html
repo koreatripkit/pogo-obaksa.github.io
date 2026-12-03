@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>프롬프트랩 — Suno AI·Kling AI 프롬프트 조립기 (무료)</title>
+<meta name="description" content="장르·보컬·분위기와 장면·카메라·조명만 고르면 Suno AI 음악 프롬프트(Style of Music·가사 구조)와 Kling AI 영상 프롬프트·네거티브 프롬프트가 영어로 완성됩니다. 복사해서 바로 붙여 넣으세요. 회원가입 없이 무료.">
+<meta name="theme-color" content="#f6f6f1">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<link rel="canonical" href="https://pogo-obaksa.github.io/promptlab/">
+<link rel="alternate" hreflang="ko" href="https://pogo-obaksa.github.io/promptlab/">
+<link rel="alternate" hreflang="en" href="https://pogo-obaksa.github.io/promptlab/en/">
+<link rel="alternate" hreflang="x-default" href="https://pogo-obaksa.github.io/promptlab/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="프롬프트랩">
+<meta property="og:title" content="프롬프트랩 — Suno·Kling 프롬프트 조립기">
+<meta property="og:description" content="고르기만 하면 Suno 스타일·가사 틀과 Kling 영상·네거티브 프롬프트가 영어로 완성됩니다.">
+<meta property="og:url" content="https://pogo-obaksa.github.io/promptlab/">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234a3cc9'/%3E%3Cpath d='M18 20v24M32 20v24M46 20v24' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/style.css?v=20261203-1">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "프롬프트랩 (PromptLab)",
+  "alternateName": "Suno·Kling 프롬프트 조립기",
+  "url": "https://pogo-obaksa.github.io/promptlab/",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "웹 브라우저",
+  "inLanguage": "ko-KR",
+  "isAccessibleForFree": true,
+  "description": "장르·보컬·분위기·악기·템포를 고르면 Suno AI의 Style of Music 프롬프트와 가사 구조 템플릿을, 장면·카메라·조명·화풍·비율을 고르면 Kling AI 영상 프롬프트와 네거티브 프롬프트를 영어로 조립합니다."
+}
+</script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap header-in">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5v14M12 5v14M19 5v14"/></svg></span>
+      <span class="brand-text"><span class="brand-name">프롬프트랩</span><span class="brand-sub">Suno·Kling 프롬프트 조립기</span></span>
+    </a>
+    <nav class="header-nav" aria-label="주요 메뉴">
+      <a href="#suno">Suno</a>
+      <a href="#kling">Kling</a>
+      <a href="about.html">소개</a>
+    </nav>
+    <div class="lang-switch" role="group" aria-label="언어 선택">
+      <a class="lang-btn is-on" href="index.html" hreflang="ko" aria-current="page">KO</a>
+      <a class="lang-btn" href="en/index.html" hreflang="en" lang="en">EN</a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap">
+
+    <section class="hero">
+      <p class="eyebrow">무료 · 로그인 없이 바로</p>
+      <h1>Suno·Kling 프롬프트,<br><em>고르기만 하면</em> 완성</h1>
+      <p class="hero-lede">장르와 분위기, 장면과 카메라만 고르면 붙여 넣을 수 있는 영어 프롬프트가 바로 나옵니다. 가사 틀과 네거티브 프롬프트까지 함께요.</p>
+      <div class="quick">
+        <a class="quick-card quick-suno" href="#suno">
+          <span class="qc-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="3"/><circle cx="16.5" cy="16" r="3"/></svg></span>
+          <span><span class="qc-name">Suno 음악 조립기</span><span class="qc-desc">장르·보컬·분위기 → 스타일 + 가사 틀</span></span>
+          <span class="qc-go" aria-hidden="true">→</span>
+        </a>
+        <a class="quick-card quick-kling" href="#kling">
+          <span class="qc-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="2.4"/><path d="M15.5 11.2l5.2-3v7.6l-5.2-3Z"/></svg></span>
+          <span><span class="qc-name">Kling 영상 조립기</span><span class="qc-desc">장면·카메라·조명 → 영상 + 네거티브</span></span>
+          <span class="qc-go" aria-hidden="true">→</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- ============================ SUNO ============================ -->
+    <section class="tool tool-suno" id="suno" aria-labelledby="suno-title">
+      <div class="tool-head">
+        <span class="tool-badge">Suno AI</span>
+        <h2 id="suno-title">음악 프롬프트 조립기</h2>
+        <p>원하는 음악을 고르면 Suno의 스타일 칸에 그대로 넣을 영어 문장과, 가사 칸에 붙일 구조 틀을 만들어 드립니다.</p>
+      </div>
+
+      <div class="builder">
+        <form class="panel" id="sunoForm" aria-label="Suno 음악 설정">
+          <div class="panel-head">
+            <h3>음악 고르기</h3>
+            <span>5가지</span>
+          </div>
+
+          <div class="field">
+            <span class="field-label">빠른 프리셋 <span class="opt">누르면 한 번에 채워져요</span></span>
+            <div class="presets" id="sunoPresets">
+              <button class="preset" type="button" data-preset="kballad"><span class="p-emoji" aria-hidden="true">🎤</span>감성 K-POP 발라드</button>
+              <button class="preset" type="button" data-preset="lofi"><span class="p-emoji" aria-hidden="true">🎧</span>로파이 작업용</button>
+              <button class="preset" type="button" data-preset="lullaby"><span class="p-emoji" aria-hidden="true">🍼</span>아기 자장가·동요</button>
+              <button class="preset" type="button" data-preset="dance"><span class="p-emoji" aria-hidden="true">💃</span>신나는 팝·댄스</button>
+              <button class="preset" type="button" data-preset="cinematic"><span class="p-emoji" aria-hidden="true">🎬</span>시네마틱 BGM</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">장르</span>
+            <div class="seg">
+              <label><input type="radio" name="sunoGenre" value="pop">팝</label>
+              <label><input type="radio" name="sunoGenre" value="ballad" checked>발라드</label>
+              <label><input type="radio" name="sunoGenre" value="lofi">로파이</label>
+              <label><input type="radio" name="sunoGenre" value="rnb">알앤비</label>
+              <label><input type="radio" name="sunoGenre" value="hiphop">힙합</label>
+              <label><input type="radio" name="sunoGenre" value="acoustic">어쿠스틱</label>
+              <label><input type="radio" name="sunoGenre" value="indie">인디</label>
+              <label><input type="radio" name="sunoGenre" value="edm">EDM</label>
+              <label><input type="radio" name="sunoGenre" value="jazz">재즈</label>
+              <label><input type="radio" name="sunoGenre" value="cinematic">시네마틱</label>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">보컬</span>
+            <div class="seg">
+              <label><input type="radio" name="sunoVocal" value="female">여성</label>
+              <label><input type="radio" name="sunoVocal" value="male">남성</label>
+              <label><input type="radio" name="sunoVocal" value="duet">듀엣</label>
+              <label><input type="radio" name="sunoVocal" value="soft" checked>부드러운</label>
+              <label><input type="radio" name="sunoVocal" value="powerful">파워풀</label>
+              <label><input type="radio" name="sunoVocal" value="instrumental">연주곡</label>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">분위기</span>
+            <div class="seg">
+              <label><input type="radio" name="sunoMood" value="warm">따뜻한</label>
+              <label><input type="radio" name="sunoMood" value="emotional" checked>감성적인</label>
+              <label><input type="radio" name="sunoMood" value="upbeat">신나는</label>
+              <label><input type="radio" name="sunoMood" value="dreamy">몽환적인</label>
+              <label><input type="radio" name="sunoMood" value="energetic">에너지</label>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">악기 <span class="opt">여러 개 선택</span></span>
+            <div class="seg">
+              <label><input type="checkbox" name="sunoInst" value="piano" checked>피아노</label>
+              <label><input type="checkbox" name="sunoInst" value="guitar">어쿠스틱 기타</label>
+              <label><input type="checkbox" name="sunoInst" value="synth">신스</label>
+              <label><input type="checkbox" name="sunoInst" value="strings" checked>스트링</label>
+              <label><input type="checkbox" name="sunoInst" value="lofi">로파이 비트</label>
+            </div>
+            <p class="field-help">두세 개를 고르면 소리가 더 풍성해집니다.</p>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="sunoBpm">템포 <span class="opt">느리게 60 · 보통 100 · 빠르게 160</span></label>
+            <div class="range-row">
+              <input type="range" id="sunoBpm" name="sunoBpm" min="60" max="160" step="2" value="74">
+              <output class="bpm-value" id="bpmValue" for="sunoBpm">74 BPM</output>
+            </div>
+            <div class="range-scale" aria-hidden="true"><span>60 · 느리게</span><span>110</span><span>160 · 빠르게</span></div>
+          </div>
+        </form>
+
+        <div class="outputs">
+          <article class="output">
+            <div class="output-head">
+              <h3 class="output-title"><span class="dot" aria-hidden="true"></span>Style of Music<span class="tag">STYLE</span></h3>
+              <div class="output-actions">
+                <button class="icon-btn" type="button" data-copy="sunoStyleText" data-copy-msg="스타일 프롬프트를 복사했어요">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+                  복사
+                </button>
+                <button class="icon-btn" type="button" data-share="sunoStyleText" data-share-title="Suno 스타일 프롬프트 — 프롬프트랩">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>
+                  공유
+                </button>
+              </div>
+            </div>
+            <div class="output-body">
+              <p class="prompt" id="sunoStyleText" aria-live="polite"></p>
+            </div>
+            <p class="output-foot">Suno의 <strong>Style of Music</strong> 칸에 그대로 붙여 넣으세요. 결과물은 영어로 나옵니다.</p>
+          </article>
+
+          <article class="output">
+            <div class="output-head">
+              <h3 class="output-title"><span class="dot" aria-hidden="true"></span>가사 구조 템플릿<span class="tag">LYRICS</span></h3>
+              <div class="output-actions">
+                <button class="icon-btn" type="button" data-copy="sunoLyricsText" data-copy-msg="가사 틀을 복사했어요">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+                  복사
+                </button>
+                <button class="icon-btn" type="button" data-share="sunoLyricsText" data-share-title="Suno 가사 구조 틀 — 프롬프트랩">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>
+                  공유
+                </button>
+              </div>
+            </div>
+            <div class="output-body">
+              <p class="prompt" id="sunoLyricsText" aria-live="polite"></p>
+            </div>
+            <p class="output-foot">[ ] 태그는 그대로 두고, 괄호 안 안내 문구를 내 가사로 바꿔 넣으세요. Suno의 <strong>Custom → Lyrics</strong> 칸에 붙여 넣습니다.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ KLING ============================ -->
+    <section class="tool tool-kling" id="kling" aria-labelledby="kling-title">
+      <div class="tool-head">
+        <span class="tool-badge">Kling AI</span>
+        <h2 id="kling-title">영상 프롬프트 조립기</h2>
+        <p>장면과 카메라, 조명, 화풍만 정하면 Kling에 넣을 영어 영상 프롬프트와 네거티브 프롬프트가 함께 나옵니다.</p>
+      </div>
+
+      <div class="builder">
+        <form class="panel" id="klingForm" aria-label="Kling 영상 설정">
+          <div class="panel-head">
+            <h3>장면 고르기</h3>
+            <span>5가지</span>
+          </div>
+
+          <div class="field">
+            <span class="field-label">빠른 프리셋 <span class="opt">누르면 한 번에 채워져요</span></span>
+            <div class="presets" id="klingPresets">
+              <button class="preset" type="button" data-preset="baby"><span class="p-emoji" aria-hidden="true">👶</span>아기·가족 감성 릴스</button>
+              <button class="preset" type="button" data-preset="cafe"><span class="p-emoji" aria-hidden="true">☕</span>카페·제품 홍보</button>
+              <button class="preset" type="button" data-preset="drone"><span class="p-emoji" aria-hidden="true">🏔️</span>자연 드론 시네마틱</button>
+              <button class="preset" type="button" data-preset="anime"><span class="p-emoji" aria-hidden="true">🌸</span>감성 애니메이션풍</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="klingSubject">피사체·장면 <span class="opt">영문 권장</span></label>
+            <textarea class="text-input" id="klingSubject" name="klingSubject" rows="2" placeholder="예: a baby laughing on a soft blanket">a baby laughing on a soft blanket in a warm living room</textarea>
+            <p class="field-help">영문으로 적으면 인식률이 높아요. 아래 칩을 누르면 채워집니다.</p>
+            <div class="kw-chips" id="klingChips">
+              <button class="kw-chip" type="button" data-kw="a baby laughing on a blanket"><span class="kw-plus" aria-hidden="true">+</span>아기 웃음</button>
+              <button class="kw-chip" type="button" data-kw="milk poured into a latte on a wooden table"><span class="kw-plus" aria-hidden="true">+</span>라떼 붓기</button>
+              <button class="kw-chip" type="button" data-kw="a neon-lit street at night after rain"><span class="kw-plus" aria-hidden="true">+</span>네온 밤거리</button>
+              <button class="kw-chip" type="button" data-kw="a couple walking on a beach at sunset"><span class="kw-plus" aria-hidden="true">+</span>해변 산책</button>
+              <button class="kw-chip" type="button" data-kw="a cat sitting by a sunny window"><span class="kw-plus" aria-hidden="true">+</span>창가 고양이</button>
+              <button class="kw-chip" type="button" data-kw="misty mountain ridges at sunrise"><span class="kw-plus" aria-hidden="true">+</span>일출 산맥</button>
+              <button class="kw-chip" type="button" data-kw="rain running down a window pane"><span class="kw-plus" aria-hidden="true">+</span>비 내리는 창</button>
+              <button class="kw-chip" type="button" data-kw="cherry blossom petals drifting in the air"><span class="kw-plus" aria-hidden="true">+</span>꽃잎 날리는 길</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">카메라 무빙</span>
+            <div class="seg">
+              <label><input type="radio" name="klingCamera" value="zoom" checked>천천히 줌인</label>
+              <label><input type="radio" name="klingCamera" value="pan">부드러운 팬</label>
+              <label><input type="radio" name="klingCamera" value="drone">드론 풀백</label>
+              <label><input type="radio" name="klingCamera" value="orbit">궤도 회전</label>
+              <label><input type="radio" name="klingCamera" value="static">고정 화면</label>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">조명</span>
+            <div class="seg">
+              <label><input type="radio" name="klingLight" value="golden">골든아워</label>
+              <label><input type="radio" name="klingLight" value="morning" checked>아침 빛</label>
+              <label><input type="radio" name="klingLight" value="neon">네온 밤</label>
+              <label><input type="radio" name="klingLight" value="studio">스튜디오</label>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">화풍</span>
+            <div class="seg">
+              <label><input type="radio" name="klingLook" value="photo" checked>실사 4K</label>
+              <label><input type="radio" name="klingLook" value="film">35mm 필름</label>
+              <label><input type="radio" name="klingLook" value="cinematic">시네마틱</label>
+              <label><input type="radio" name="klingLook" value="anime">애니·수채화</label>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">비율</span>
+            <div class="seg seg-3">
+              <label><input type="radio" name="klingRatio" value="16:9">16:9 <span class="opt">가로</span></label>
+              <label><input type="radio" name="klingRatio" value="9:16" checked>9:16 <span class="opt">세로</span></label>
+              <label><input type="radio" name="klingRatio" value="1:1">1:1 <span class="opt">정사각</span></label>
+            </div>
+          </div>
+        </form>
+
+        <div class="outputs">
+          <article class="output">
+            <div class="output-head">
+              <h3 class="output-title"><span class="dot" aria-hidden="true"></span>영상 프롬프트<span class="tag">PROMPT</span></h3>
+              <div class="output-actions">
+                <button class="icon-btn" type="button" data-copy="klingPromptText" data-copy-msg="영상 프롬프트를 복사했어요">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+                  복사
+                </button>
+                <button class="icon-btn" type="button" data-share="klingPromptText" data-share-title="Kling 영상 프롬프트 — 프롬프트랩">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>
+                  공유
+                </button>
+              </div>
+            </div>
+            <div class="output-body">
+              <p class="prompt" id="klingPromptText" aria-live="polite"></p>
+            </div>
+            <p class="output-foot">Kling의 프롬프트 칸에 붙여 넣고 비율을 같은 값으로 맞춰 주세요.</p>
+          </article>
+
+          <article class="output">
+            <div class="output-head">
+              <h3 class="output-title"><span class="dot" aria-hidden="true"></span>Negative Prompt<span class="tag">NEGATIVE</span></h3>
+              <div class="output-actions">
+                <button class="icon-btn" type="button" data-copy="klingNegText" data-copy-msg="네거티브 프롬프트를 복사했어요">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+                  복사
+                </button>
+                <button class="icon-btn" type="button" data-share="klingNegText" data-share-title="Kling 네거티브 프롬프트 — 프롬프트랩">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>
+                  공유
+                </button>
+              </div>
+            </div>
+            <div class="output-body">
+              <p class="prompt" id="klingNegText" aria-live="polite"></p>
+            </div>
+            <p class="output-foot">선택한 화풍에 맞춰 금지 요소가 자동으로 바뀝니다. Kling의 네거티브 프롬프트 칸에 넣으세요.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <noscript>
+      <p class="note is-warn" style="margin-top:18px">프롬프트 조립은 브라우저에서 자바스크립트로 동작합니다. 스크립트를 켜면 바로 사용할 수 있습니다.</p>
+    </noscript>
+
+    <section class="section" aria-labelledby="method-title">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title" id="method-title">프롬프트가 만들어지는 방식</h2>
+          <p class="section-desc">고른 값만 조합합니다. 없는 가사나 장면을 지어내지 않습니다.</p>
+        </div>
+        <span class="section-count">3단계</span>
+      </div>
+      <div class="method">
+        <div class="method-item">
+          <div class="method-k">01 · 고르기</div>
+          <h3>프리셋 → 세부 조정</h3>
+          <p>프리셋 하나로 시작하고, 장르·분위기·카메라만 바꿔도 문장이 바로 따라 바뀝니다.</p>
+        </div>
+        <div class="method-item">
+          <div class="method-k">02 · 영어로</div>
+          <h3>Suno·Kling은 영어에서 안정적</h3>
+          <p>화면 언어와 상관없이 결과물은 영어로 나옵니다. 두 서비스 모두 영어 지시문에서 결과 편차가 작습니다.</p>
+        </div>
+        <div class="method-item">
+          <div class="method-k">03 · 복사</div>
+          <h3>붙여 넣고 바로 생성</h3>
+          <p>복사 버튼 한 번으로 스타일·가사·영상·네거티브를 각 칸에 넣습니다. 입력값은 서버로 보내지 않습니다.</p>
+        </div>
+      </div>
+      <div class="notes">
+        <p class="note"><strong>Suno 팁:</strong> Style of Music에는 장르와 악기, 분위기, BPM을 함께 적을수록 결과가 원하는 쪽에 가깝습니다. 같은 문장을 그대로 다시 생성하면 다른 곡이 나옵니다.</p>
+        <p class="note"><strong>Kling 팁:</strong> 피사체를 구체적으로 적을수록 좋습니다. “아기”보다 “담요 위에서 웃는 아기, 따뜻한 거실”처럼 장소와 상태를 붙여 주세요. 비율은 프롬프트와 화면 설정을 같게 맞춥니다.</p>
+      </div>
+    </section>
+
+    <section class="family" aria-labelledby="family-title">
+      <div class="family-head">
+        <h3 id="family-title">함께 쓰는 패밀리 서비스</h3>
+        <p>같은 사람이 만든 생활 도구입니다. 필요할 때 옆 사이트도 들러 보세요.</p>
+      </div>
+      <div class="family-grid">
+        <a class="family-card" href="https://pogo-obaksa.github.io/bongtu/">
+          <span class="family-icon" aria-hidden="true">封</span>
+          <span><span class="family-name">봉투각</span><span class="family-desc">경조사비·호칭·봉투</span></span>
+        </a>
+        <a class="family-card" href="https://pogo-obaksa.github.io/phonetool/">
+          <span class="family-icon" aria-hidden="true">通</span>
+          <span><span class="family-name">폰셈</span><span class="family-desc">자급제·약정 통신비</span></span>
+        </a>
+        <a class="family-card" href="https://pogo-obaksa.github.io/damoatool/">
+          <span class="family-icon" aria-hidden="true">多</span>
+          <span><span class="family-name">다모아툴</span><span class="family-desc">특수기호·한자·계산 17종</span></span>
+        </a>
+        <a class="family-card" href="https://pogo-obaksa.github.io/sempan/">
+          <span class="family-icon" aria-hidden="true">算</span>
+          <span><span class="family-name">셈판</span><span class="family-desc">부동산·세무·육아 계산</span></span>
+        </a>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-in">
+      <div class="footer-brand">
+        <a class="brand" href="index.html">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5v14M12 5v14M19 5v14"/></svg></span>
+          <span class="brand-text"><span class="brand-name">프롬프트랩</span><span class="brand-sub">Suno·Kling 프롬프트 조립기</span></span>
+        </a>
+        <p>Suno AI와 Kling AI에 넣을 프롬프트를 브라우저 안에서 조립하는 무료 도구입니다. Suno·Kling과 제휴하거나 운영 주체가 같은 사이트가 아닙니다.</p>
+      </div>
+      <div class="footer-col">
+        <h4>도구</h4>
+        <a href="#suno">Suno 음악 조립기</a>
+        <a href="#kling">Kling 영상 조립기</a>
+      </div>
+      <div class="footer-col">
+        <h4>안내</h4>
+        <a href="about.html">사이트 소개</a>
+        <a href="privacy.html">개인정보처리방침</a>
+        <a href="terms.html">이용약관</a>
+        <a href="sitemap.xml">사이트맵</a>
+      </div>
+      <div class="footer-col">
+        <h4>언어</h4>
+        <a href="index.html" hreflang="ko">한국어</a>
+        <a href="en/index.html" hreflang="en" lang="en">English</a>
+      </div>
+    </div>
+    <p class="footer-note">프롬프트랩은 Suno AI·Kling AI가 요구하는 영어 지시문을 조립해 주는 참고 도구이며, 생성 결과와 서비스 정책은 각 서비스의 기준을 따릅니다. 입력한 내용은 서버로 전송되지 않고 브라우저 안에서만 조립됩니다.</p>
+    <p class="copyright">© 2026 프롬프트랩 · 기준일 2026.12.03</p>
+  </div>
+</footer>
+
+<script src="js/data.js?v=20261203-1"></script>
+<script src="js/app.js?v=20261203-1"></script>
+</body>
+</html>
