@@ -586,11 +586,21 @@
         '잡기 XP 2배'
       ]
     }),
-    E('hatch-day-dec26', '해치 데이 (알 부화)', '2026-12-26T11:00:00+09:00', '2026-12-26T17:00:00+09:00', 'event', {
-      badge: '해치 데이', icon: 'egg', priority: 50,
-      desc: '12/26 11:00~17:00 알 부화 이벤트가 열린단다.\n어떤 알이 나오는지는 아직 공지되지 않았구나.',
-      tip: '알 칸을 비워 두고 부화기를 챙겨 두렴.\n공지가 나오면 이 카드에 채우겠단다.',
-      source: 'https://leekduck.com/events/hatch-day-december-2026/'
+    E('hatch-day-dec26', '랑딸랑 해치 데이 (알 부화)', '2026-12-26T11:00:00+09:00', '2026-12-26T17:00:00+09:00', 'event', {
+      badge: '해치 데이', pokemonId: 433, priority: 55,
+      desc: '12/26 11:00~17:00 2km 알에서 랑딸랑이 쏟아지고, 이로치 부화 확률도 크게 오른단다.\n포켓스톱을 돌리면 2km 알이 평소보다 잘 나오구나.',
+      tip: '알 부화 거리 1/2과 부화 사탕 2배 보너스가 열린단다.\n무료 타임드 리서치에서 부화장치도 주니 11시 전에 알 칸을 비워 두렴.',
+      source: 'https://leekduck.com/events/chingling-hatch-day-2026/',
+      featuredMons: [
+        { dex: 433, name: '랑딸랑', shiny: true, role: '2km 알 · 이로치 확률 상승' },
+        { dex: 358, name: '치렁', shiny: true, role: '진화형' }
+      ],
+      bonuses: [
+        '2km 알 랑딸랑 부화 확률 및 이로치 확률 상승',
+        '알 부화 거리 1/2 (유료 티켓 구매 시 1/4)',
+        '알 부화 사탕 2배 · 무료 타임드 리서치(부화장치 지급)'
+      ],
+      blogUrl: 'https://blog.naver.com/seopp/224495585811'
     }),
     E('max-monday-magikarp', '다이맥스 잉어킹 맥스 먼데이', '2026-12-28T06:00:00+09:00', '2026-12-28T21:00:00+09:00', 'max', {
       badge: '맥스 먼데이', pokemonId: 129, priority: 45, boss: 'dmax-magikarp',
@@ -709,7 +719,7 @@
   global.HUB_EVENTS = EVENTS;
 
   global.HUB_META = {
-    verifiedAt: '2026-12-02',
+    verifiedAt: '2026-12-04',
     verifiedFrom: 'leekduck.com/events/ · GO 배틀리그 시즌 공지 (한국 시간 기준으로 변환)',
     disclaimer: '일정은 해외 공지 기반을 한국 시간으로 정리한 값이란다. 게임 내 공지와 다르면 게임이 우선이니, 게임 안 공지를 믿으렴.'
   };
