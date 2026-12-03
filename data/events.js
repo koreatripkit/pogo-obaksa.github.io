@@ -287,7 +287,7 @@
       ]
     }),
     E('max-battle-day', '거다이맥스 인텔리레온 맥스배틀 데이', '2026-12-05T14:00:00+09:00', '2026-12-05T17:00:00+09:00', 'max', {
-      badge: '맥스배틀 데이', emoji: '💥', thumb: 'assets/events/max-battle-day.jpg', priority: 60, boss: 'gmax-inteleon',
+      badge: '맥스배틀 데이', emoji: '💥', pokemonId: 818, thumb: 'assets/events/max-battle-day.jpg', priority: 60, boss: 'gmax-inteleon',
       searchPreset: { base: 'low', species: '인텔리레온', label: '인텔리레온 0~2성' },
       desc: '14:00~17:00 모든 파워스팟이 거다이맥스 배틀로 바뀐단다.\n6성 거다이맥스 인텔리레온(물 단일)이 이로치로 처음 나온다니 놓치지 보렴.',
       tip: '물 단일이라 풀·전기 맥스무브가 1.6배로 꽂힌단다.\n풀 타입은 물 공격도 반감하니까 다이맥스 풀 딜러 3마리로 가고, 이날 맥스파티클 한도는 1,600까지 열린단다.',
