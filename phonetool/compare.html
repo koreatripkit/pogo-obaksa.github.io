@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>자급제+알뜰폰 vs 통신사 24개월 총액 비교기 | 폰셈</title>
+<meta name="description" content="단말기 출고가, 자급제 구매가, 공통지원금·추가지원금, 통신사와 알뜰폰 월 요금을 넣으면 24개월 총 지출을 나란히 비교합니다. 어느 쪽이 얼마 더 저렴한지 월 환산 차액과 손익분기 요금까지 보여 줍니다.">
+<meta name="theme-color" content="#f6f8fb">
+<link rel="canonical" href="https://pogo-obaksa.github.io/phonetool/compare.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="폰셈">
+<meta property="og:title" content="자급제+알뜰폰 vs 통신사 24개월 총액 비교기 — 폰셈">
+<meta property="og:description" content="지원금 받고 통신사 약정 vs 자급제+알뜰폰, 24개월 총액으로 비교하세요.">
+<meta property="og:url" content="https://pogo-obaksa.github.io/phonetool/compare.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d4ed8'/%3E%3Crect x='20' y='13' width='24' height='38' rx='5' fill='none' stroke='white' stroke-width='3.6'/%3E%3Cpath d='M28 44h8' stroke='white' stroke-width='3.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/style.css?v=20261203-1">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "자급제+알뜰폰 vs 통신사 24개월 총액 비교기",
+  "url": "https://pogo-obaksa.github.io/phonetool/compare.html",
+  "applicationCategory": "FinanceApplication",
+  "operatingSystem": "웹 브라우저",
+  "inLanguage": "ko-KR",
+  "isAccessibleForFree": true,
+  "description": "자급제 단말기와 알뜰폰 요금제, 통신사 지원금 약정의 24개월 총 지출을 비교합니다."
+}
+</script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap header-in">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M10.5 18.6h3"/></svg></span>
+      <span class="brand-text"><span class="brand-name">폰셈</span><span class="brand-sub">통신비 계산 노트</span></span>
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mainNav">메뉴</button>
+    <nav class="header-nav" id="mainNav" aria-label="주요 메뉴">
+      <a href="index.html">홈</a>
+      <a class="is-current" href="compare.html">자급제 vs 통신사</a>
+      <a href="subsidy.html">공시 vs 선택약정</a>
+      <a href="penalty.html">위약금·기변</a>
+      <a href="about.html">소개</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <nav class="crumb" aria-label="현재 위치"><a href="index.html">홈</a><span aria-hidden="true">/</span><span>자급제 vs 통신사</span></nav>
+
+    <div class="page-head">
+      <h1>자급제+알뜰폰, 정말 더 쌀까</h1>
+      <p>단말기값과 24개월 요금을 한 표에 놓고 비교합니다. 지원금을 받아도 요금 차이가 더 클 수 있습니다.</p>
+    </div>
+
+    <div class="calc">
+      <form class="panel" id="compareForm" aria-label="비교 조건 입력">
+        <div class="panel-head"><h2>조건 입력</h2><span>24개월 기준</span></div>
+
+        <div class="field">
+          <span class="field-label">빠른 선택</span>
+          <div class="seg seg-3">
+            <label><input type="radio" name="preset" value="flagship" checked>플래그십</label>
+            <label><input type="radio" name="preset" value="budget">보급형</label>
+            <label><input type="radio" name="preset" value="custom">직접 입력</label>
+          </div>
+          <p class="field-help">플래그십은 출고가 169만 원·월 11만 원 요금제, 보급형은 69만 원·월 5.5만 원 요금제 예시입니다. 값을 고치면 직접 입력으로 바뀝니다.</p>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="devicePrice">단말기 출고가</label>
+          <div class="input-unit"><input id="devicePrice" type="text" inputmode="numeric" data-money value="1,690,000"><span class="unit">원</span></div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="ownPrice">자급제 구매가<span class="opt">실구매가</span></label>
+          <div class="input-unit"><input id="ownPrice" type="text" inputmode="numeric" data-money value="1,390,000"><span class="unit">원</span></div>
+          <p class="field-help">자급제·중고·해외직구로 사는 실제 가격입니다. 카드 할인·쿠폰이 있으면 반영한 금액을 넣으세요.</p>
+        </div>
+
+        <div class="field">
+          <span class="field-label">통신사 지원금</span>
+          <div class="row-2">
+            <div>
+              <label class="sr-only" for="subsidy">공통지원금</label>
+              <div class="input-unit"><input id="subsidy" type="text" inputmode="numeric" data-money value="500,000"><span class="unit">공통</span></div>
+            </div>
+            <div>
+              <label class="sr-only" for="extra">추가지원금</label>
+              <div class="input-unit"><input id="extra" type="text" inputmode="numeric" data-money value="150,000"><span class="unit">추가</span></div>
+            </div>
+          </div>
+          <p class="field-help">단통법 폐지(2025.7.22) 이후 공통지원금과 유통점 추가지원금을 합쳐 출고가를 넘지 않게 받을 수 있습니다.</p>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="planPrice">통신사 월 요금제</label>
+          <div class="input-unit"><input id="planPrice" type="text" inputmode="numeric" data-money value="110,000"><span class="unit">원/월</span></div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="mvnoPrice">알뜰폰 월 요금제</label>
+          <div class="input-unit"><input id="mvnoPrice" type="text" inputmode="numeric" data-money value="33,000"><span class="unit">원/월</span></div>
+          <p class="field-help">같은 데이터 구간의 알뜰폰 요금을 넣으세요. 유심비(보통 8,800원)는 총액에 넣지 않았습니다.</p>
+        </div>
+
+        <button class="btn" type="submit">24개월 총액 비교하기</button>
+      </form>
+
+      <section class="result" id="result" aria-label="비교 결과" aria-live="polite">
+        <div class="result-head">
+          <span class="result-tag">24개월 비교</span>
+          <div class="result-actions">
+            <button class="btn-ghost" type="button" data-copy-target="copyText" data-copy-message="비교 결과를 복사했어요">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+              결과 복사
+            </button>
+            <button class="btn-ghost" type="button" id="shareBtn" data-share-trigger data-share-title="자급제 vs 통신사 24개월 비교 — 폰셈" data-share-text="24개월 통신비를 비교해 보세요">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>
+              공유하기
+            </button>
+          </div>
+        </div>
+        <div class="result-body">
+          <span class="win-badge" id="winnerBadge">계산 중</span>
+          <p class="reason" id="reason" style="margin-top:14px"></p>
+
+          <div class="table-wrap">
+            <table class="cmp">
+              <thead>
+                <tr><th scope="col">항목</th><th scope="col" id="ownHead">자급제+알뜰폰</th><th scope="col" id="telHead">통신사 약정</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>단말기 구매가</td><td id="ownDevice">-</td><td id="telDevice">-</td></tr>
+                <tr><td>24개월 요금 합계</td><td id="ownPlan">-</td><td id="telPlan">-</td></tr>
+                <tr class="is-total"><td>24개월 총액</td><td id="ownTotal">-</td><td id="telTotal">-</td></tr>
+                <tr><td>월 환산</td><td id="ownMonthly">-</td><td id="telMonthly">-</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="field-help" id="telSupport" style="margin-top:10px"></p>
+
+          <div class="bars" aria-hidden="true" style="margin-top:16px">
+            <div class="bar-row"><span class="bar-label">자급제+알뜰</span><span class="bar-track"><span class="bar-fill is-win" id="barOwn" style="width:0"></span></span><span class="bar-value" id="barOwnV">-</span></div>
+            <div class="bar-row"><span class="bar-label">통신사 약정</span><span class="bar-track"><span class="bar-fill" id="barTel" style="width:0"></span></span><span class="bar-value" id="barTelV">-</span></div>
+          </div>
+
+          <p class="result-foot">
+            24개월 총액은 단말기 구매가 + 요금제 × 24개월입니다. 선택약정 25% 할인, 결합할인, 멤버십·사은품,
+            부가서비스, 유심비는 넣지 않았습니다. 실제 청구액과 다를 수 있으니 계약서와 통신사 조회로 확인하세요.
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <textarea id="copyText" class="sr-only" readonly aria-hidden="true"></textarea>
+
+    <section class="section" aria-labelledby="why-title">
+      <div class="section-head">
+        <h2 class="section-title" id="why-title">숫자가 뒤집히는 지점</h2>
+        <span class="section-count">판단 기준</span>
+      </div>
+      <div class="method">
+        <div class="method-item">
+          <div class="method-k">01 · 요금 차이</div>
+          <h3>월 요금 차액 × 24개월</h3>
+          <p>통신사 11만 원, 알뜰폰 3.3만 원이면 24개월에 184만 원 차이입니다. 지원금 65만 원으로는 메우기 어렵습니다.</p>
+        </div>
+        <div class="method-item">
+          <div class="method-k">02 · 지원금</div>
+          <h3>지원금은 한 번, 요금은 매달</h3>
+          <p>공통지원금과 추가지원금이 클수록 통신사 쪽이 유리해집니다. 두 지원금을 합쳐 출고가를 넘지 않습니다.</p>
+        </div>
+        <div class="method-item">
+          <div class="method-k">03 · 단말기 가격</div>
+          <h3>자급제 할인 폭을 확인</h3>
+          <p>자급제는 출고가보다 싸게 사는 경우가 많지만, 통신사 지원금만큼 떨어지지 않을 수도 있습니다.</p>
+        </div>
+        <div class="method-item">
+          <div class="method-k">04 · 손익분기</div>
+          <h3>알뜰폰 요금이 얼마 이하여야</h3>
+          <p>결과에 적힌 손익분기 요금보다 알뜰폰 요금이 낮으면 자급제+알뜰폰이 유리합니다. 데이터를 적게 쓰면 더 벌어집니다.</p>
+        </div>
+      </div>
+
+      <div class="notes">
+        <p class="note"><strong>통신사 약정에 선택약정 25%를 고르면</strong> 지원금을 받지 않는 대신 요금이 매달 25% 할인됩니다. 그 조건은 <a href="subsidy.html">공시지원금 vs 선택약정 계산기</a>에서 따로 비교하세요.</p>
+        <p class="note"><strong>가족 결합·인터넷 결합</strong>이 있다면 통신사 요금이 실제로는 더 낮아질 수 있습니다. 결합 후 월 요금으로 다시 계산해 보세요.</p>
+        <p class="note is-warn"><strong>알뜰폰의 데이터 품질·고객센터·로밍</strong>은 통신사와 다를 수 있습니다. 가격만으로 정하기 어렵다면 이 차이도 함께 보세요.</p>
+      </div>
+
+      <div class="related">
+        <a href="subsidy.html">공시지원금 vs 선택약정 25% <span>비교하기 →</span></a>
+        <a href="penalty.html">약정 위약금·기변 타이밍 <span>계산하기 →</span></a>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="family">
+      <div class="family-head"><h3>함께 쓰는 패밀리 서비스</h3><p>같은 사람이 만든 생활 도구입니다.</p></div>
+      <div class="family-grid">
+        <a class="family-card" href="https://pogo-obaksa.github.io/damoatool/"><span class="family-icon" aria-hidden="true">多</span><span><span class="family-name">다모아툴</span><span class="family-desc">특수기호·한자·글자수·대출이자 웹툴 17종</span></span></a>
+        <a class="family-card" href="https://pogo-obaksa.github.io/sempan/"><span class="family-icon" aria-hidden="true">算</span><span><span class="family-name">셈판</span><span class="family-desc">전월세·연말정산·육아지원금 계산노트</span></span></a>
+        <a class="family-card" href="https://pogo-obaksa.github.io/bongtu/"><span class="family-icon" aria-hidden="true">祝</span><span><span class="family-name">봉투각</span><span class="family-desc">축의금·부의금·가족 호칭·봉투 백과</span></span></a>
+      </div>
+    </div>
+    <div class="footer-in">
+      <div class="footer-brand">
+        <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M10.5 18.6h3"/></svg></span><span class="brand-text"><span class="brand-name">폰셈</span><span class="brand-sub">통신비 계산 노트</span></span></a>
+        <p>단말기 지원금과 요금제를 같은 기준으로 놓고 24개월 총액을 계산하는 참고 도구입니다.</p>
+      </div>
+      <div class="footer-col"><h4>계산기</h4><a href="compare.html">자급제 vs 통신사</a><a href="subsidy.html">공시 vs 선택약정</a><a href="penalty.html">위약금·기변 타이밍</a></div>
+      <div class="footer-col"><h4>안내</h4><a href="about.html">사이트 소개</a><a href="privacy.html">개인정보처리방침</a><a href="terms.html">이용약관</a><a href="sitemap.xml">사이트맵</a></div>
+      <div class="footer-col"><h4>기준·출처</h4><a href="https://www.msit.go.kr/" target="_blank" rel="noopener">과학기술정보통신부</a><a href="https://www.kcc.go.kr/" target="_blank" rel="noopener">방송통신위원회</a><a href="https://www.smartchoice.or.kr/" target="_blank" rel="noopener">스마트초이스</a></div>
+    </div>
+    <p class="footer-note">모든 결과는 입력값과 공개된 요금 구조를 바탕으로 한 모의 계산입니다. 실제 청구액은 통신사 약관·결합할인·부가서비스에 따라 달라질 수 있습니다. 입력한 값은 브라우저 밖으로 전송되지 않습니다.</p>
+    <p class="copyright">© 2026 폰셈 · 기준일 2026.12.03</p>
+  </div>
+</footer>
+
+<script src="js/common.js?v=20261203-1"></script>
+<script src="js/compare.js?v=20261203-1"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+# 폰셈 (자급제·알뜰폰·선택약정 통신비 계산기)
+# https://pogo-obaksa.github.io/phonetool/
+# 사이트 루트의 robots.txt는 포켓몬 백과사전이 사용하므로 이 파일은 개별 참고용입니다.
+
+User-agent: *
+Allow: /
+
+Sitemap: https://pogo-obaksa.github.io/phonetool/sitemap.xml

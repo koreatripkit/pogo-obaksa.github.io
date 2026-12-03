@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>약정 위약금·기변 타이밍 계산기 — 공시지원금·선택약정 반환금 | 폰셈</title>
+<meta name="description" content="공시지원금 약정과 선택약정 25%의 중도 해지 반환금을 통신사 표준 산식으로 계산합니다. 지금 해지하면 얼마인지, 3·6개월 뒤에는 얼마인지와 기기변경·번호이동 타이밍을 함께 보여 줍니다.">
+<meta name="theme-color" content="#f6f8fb">
+<link rel="canonical" href="https://pogo-obaksa.github.io/phonetool/penalty.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="폰셈">
+<meta property="og:title" content="약정 위약금·기변 타이밍 계산기 — 폰셈">
+<meta property="og:description" content="지금 해지하면 위약금이 얼마인지, 언제 바꾸는 게 유리한지 계산하세요.">
+<meta property="og:url" content="https://pogo-obaksa.github.io/phonetool/penalty.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d4ed8'/%3E%3Crect x='20' y='13' width='24' height='38' rx='5' fill='none' stroke='white' stroke-width='3.6'/%3E%3Cpath d='M28 44h8' stroke='white' stroke-width='3.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/style.css?v=20261203-1">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "약정 위약금·기변 타이밍 계산기",
+  "url": "https://pogo-obaksa.github.io/phonetool/penalty.html",
+  "applicationCategory": "FinanceApplication",
+  "operatingSystem": "웹 브라우저",
+  "inLanguage": "ko-KR",
+  "isAccessibleForFree": true,
+  "description": "공시지원금 반환금과 선택약정 할인반환금을 통신사 표준 산식으로 계산합니다."
+}
+</script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap header-in">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M10.5 18.6h3"/></svg></span>
+      <span class="brand-text"><span class="brand-name">폰셈</span><span class="brand-sub">통신비 계산 노트</span></span>
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mainNav">메뉴</button>
+    <nav class="header-nav" id="mainNav" aria-label="주요 메뉴">
+      <a href="index.html">홈</a>
+      <a href="compare.html">자급제 vs 통신사</a>
+      <a href="subsidy.html">공시 vs 선택약정</a>
+      <a class="is-current" href="penalty.html">위약금·기변</a>
+      <a href="about.html">소개</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <nav class="crumb" aria-label="현재 위치"><a href="index.html">홈</a><span aria-hidden="true">/</span><span>위약금·기변 타이밍</span></nav>
+
+    <div class="page-head">
+      <h1>지금 바꾸면 위약금 얼마일까</h1>
+      <p>약정 종류와 사용한 개월 수를 넣으면 예상 반환금과, 몇 개월 더 쓰면 얼마나 줄어드는지 보여 드립니다.</p>
+    </div>
+
+    <div class="calc">
+      <form class="panel" id="penaltyForm" aria-label="약정 조건 입력">
+        <div class="panel-head"><h2>약정 조건</h2><span>표준 산식</span></div>
+
+        <div class="field">
+          <span class="field-label">약정 종류</span>
+          <div class="seg">
+            <label><input type="radio" name="contractType" value="subsidy" checked>공시지원금</label>
+            <label><input type="radio" name="contractType" value="choice">선택약정 25%</label>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">약정 기간</span>
+          <div class="seg">
+            <label><input type="radio" name="months" value="24" checked>24개월</label>
+            <label><input type="radio" name="months" value="12">12개월</label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="elapsed">사용한 개월<span class="opt">0 ~ <span id="elapsedMax">24</span></span></label>
+          <div class="input-unit"><input id="elapsed" type="number" inputmode="numeric" min="0" max="24" step="1" value="9"><span class="unit">개월</span></div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="amount" id="amountLabel">받은 지원금 (공통+추가)</label>
+          <div class="input-unit"><input id="amount" type="text" inputmode="numeric" data-money value="400,000"><span class="unit">원</span></div>
+          <p class="field-help" id="amountHelp">단말기를 살 때 받은 공통지원금과 추가지원금의 합계입니다.</p>
+        </div>
+
+        <button class="btn" type="submit">위약금 계산하기</button>
+      </form>
+
+      <section class="result" id="result" aria-label="계산 결과" aria-live="polite">
+        <div class="result-head">
+          <span class="result-tag">예상 반환금</span>
+          <div class="result-actions">
+            <button class="btn-ghost" type="button" data-copy-target="copyText" data-copy-message="계산 결과를 복사했어요">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+              결과 복사
+            </button>
+            <button class="btn-ghost" type="button" id="shareBtn" data-share-trigger data-share-title="약정 위약금 계산 — 폰셈" data-share-text="예상 위약금을 계산해 보세요">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>
+              공유하기
+            </button>
+          </div>
+        </div>
+        <div class="result-body">
+          <span class="verdict-badge" id="verdictBadge">계산 중</span>
+          <p class="amount-line">
+            <span class="amount" id="penaltyAmount">0<small>원</small></span>
+            <span class="range" id="penaltyCap"></span>
+          </p>
+          <p class="reason" id="reason"></p>
+
+          <div class="table-wrap">
+            <table class="cmp">
+              <thead><tr><th scope="col">해지 시점</th><th scope="col">예상 반환금</th></tr></thead>
+              <tbody>
+                <tr><td id="nowLabel">지금 (9개월 사용)</td><td id="nowVal">-</td></tr>
+                <tr><td id="m3Label">12개월 사용</td><td id="m3Val">-</td></tr>
+                <tr><td id="m6Label">15개월 사용</td><td id="m6Val">-</td></tr>
+                <tr><td>약정 만료</td><td id="endVal">0원</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 style="font-size:15.5px;margin:20px 0 8px">해지 시점별 반환금</h3>
+          <div class="mini-chart" id="miniChart" aria-hidden="true"></div>
+          <div class="chart-meta"><span>0개월 → 약정 만료</span><span id="chartScale"></span></div>
+          <p class="field-help" id="peakNote" style="margin-top:8px"></p>
+
+          <p class="note" id="timingTip" style="margin-top:14px"></p>
+
+          <p class="result-foot">
+            통신사 표준 산식을 단순화한 모의 계산입니다. 실제 반환금은 통신사·가입 시점·요금제·약정 조건에 따라 다르며,
+            통신사 앱이나 고객센터(114) 조회 금액이 우선합니다.
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <textarea id="copyText" class="sr-only" readonly aria-hidden="true"></textarea>
+
+    <section class="section" aria-labelledby="formula-title">
+      <div class="section-head">
+        <h2 class="section-title" id="formula-title">산식과 예시</h2>
+        <span class="section-count">통신사 안내 기준</span>
+      </div>
+      <div class="table-wrap">
+        <table class="cmp">
+          <thead><tr><th scope="col">약정</th><th scope="col">사용 구간</th><th scope="col">반환금</th></tr></thead>
+          <tbody>
+            <tr><td>공시지원금 (24개월)</td><td>6개월 이하</td><td>지원금 전액</td></tr>
+            <tr><td>공시지원금 (24개월)</td><td>7개월 이상</td><td>지원금 × 잔여개월 ÷ 18</td></tr>
+            <tr><td>선택약정 (24개월)</td><td>6개월 이하</td><td>누적 할인액 전액</td></tr>
+            <tr><td>선택약정 (24개월)</td><td>7개월 이상</td><td>누적 할인액 × 잔여개월 ÷ 18</td></tr>
+            <tr><td>선택약정 (12개월)</td><td>3개월 이하</td><td>누적 할인액 전액</td></tr>
+            <tr><td>선택약정 (12개월)</td><td>4개월 이상</td><td>누적 할인액 × 잔여개월 ÷ 9</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="prose" style="padding-top:6px">
+        <h3>계산 예시</h3>
+        <p>월 17,250원을 할인받는 24개월 선택약정을 15개월 쓰고 해지하면, 누적 할인액 258,750원 × 9개월 ÷ 18 = <strong>129,375원</strong>입니다(KT 안내 예시). 남은 기간을 그대로 곱하는 것이 아니라, 누적 할인액에 잔여 기간 비율을 곱한다는 점이 중요합니다.</p>
+      </div>
+
+      <div class="notes">
+        <p class="note"><strong>같은 통신사 기기변경</strong>은 약정이 승계되거나 위약금이 유예될 수 있습니다. 보통 18개월 이후 기변부터 적용하는 경우가 많지만 통신사 정책을 확인해야 합니다.</p>
+        <p class="note"><strong>번호이동</strong>은 기변과 달리 반환금이 청구되는 경우가 많습니다. 바꾸기 전에 통신사 앱에서 해지 예상 금액을 조회하세요.</p>
+        <p class="note"><strong>면제 사유</strong>로는 통화품질 불량을 14일 이내에 알린 경우, 가입자 사망·이민·해외 장기체류, 실종선고 등이 있습니다.</p>
+        <p class="note is-warn"><strong>단통법 폐지(2025.7.22) 이후</strong>에도 기존 약정의 반환금이 사라지지는 않았습니다. 가입 시점의 약관이 적용되므로 계약서와 통신사 조회가 기준입니다.</p>
+      </div>
+
+      <div class="related">
+        <a href="subsidy.html">공시 vs 선택약정, 어느 쪽이 유리한지 <span>비교하기 →</span></a>
+        <a href="compare.html">자급제+알뜰폰 24개월 총액 <span>계산하기 →</span></a>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="family">
+      <div class="family-head"><h3>함께 쓰는 패밀리 서비스</h3><p>같은 사람이 만든 생활 도구입니다.</p></div>
+      <div class="family-grid">
+        <a class="family-card" href="https://pogo-obaksa.github.io/damoatool/"><span class="family-icon" aria-hidden="true">多</span><span><span class="family-name">다모아툴</span><span class="family-desc">특수기호·한자·글자수·대출이자 웹툴 17종</span></span></a>
+        <a class="family-card" href="https://pogo-obaksa.github.io/sempan/"><span class="family-icon" aria-hidden="true">算</span><span><span class="family-name">셈판</span><span class="family-desc">전월세·연말정산·육아지원금 계산노트</span></span></a>
+        <a class="family-card" href="https://pogo-obaksa.github.io/bongtu/"><span class="family-icon" aria-hidden="true">祝</span><span><span class="family-name">봉투각</span><span class="family-desc">축의금·부의금·가족 호칭·봉투 백과</span></span></a>
+      </div>
+    </div>
+    <div class="footer-in">
+      <div class="footer-brand">
+        <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M10.5 18.6h3"/></svg></span><span class="brand-text"><span class="brand-name">폰셈</span><span class="brand-sub">통신비 계산 노트</span></span></a>
+        <p>단말기 지원금과 요금제를 같은 기준으로 놓고 24개월 총액을 계산하는 참고 도구입니다.</p>
+      </div>
+      <div class="footer-col"><h4>계산기</h4><a href="compare.html">자급제 vs 통신사</a><a href="subsidy.html">공시 vs 선택약정</a><a href="penalty.html">위약금·기변 타이밍</a></div>
+      <div class="footer-col"><h4>안내</h4><a href="about.html">사이트 소개</a><a href="privacy.html">개인정보처리방침</a><a href="terms.html">이용약관</a><a href="sitemap.xml">사이트맵</a></div>
+      <div class="footer-col"><h4>기준·출처</h4><a href="https://www.msit.go.kr/" target="_blank" rel="noopener">과학기술정보통신부</a><a href="https://www.kcc.go.kr/" target="_blank" rel="noopener">방송통신위원회</a><a href="https://www.smartchoice.or.kr/" target="_blank" rel="noopener">스마트초이스</a></div>
+    </div>
+    <p class="footer-note">모든 결과는 입력값과 공개된 요금 구조를 바탕으로 한 모의 계산입니다. 실제 청구액은 통신사 약관과 가입 시점에 따라 달라질 수 있습니다. 입력한 값은 브라우저 밖으로 전송되지 않습니다.</p>
+    <p class="copyright">© 2026 폰셈 · 기준일 2026.12.03</p>
+  </div>
+</footer>
+
+<script src="js/common.js?v=20261203-1"></script>
+<script src="js/penalty.js?v=20261203-1"></script>
+</body>
+</html>
