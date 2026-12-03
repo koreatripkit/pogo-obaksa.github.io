@@ -79,13 +79,13 @@
 
     if (r.winner === "own") {
       badge.textContent = "자급제+알뜰폰이 24개월에 " + PT.comma(diffAbs) + "원 저렴 (월 " + PT.comma(diffAbs / MONTHS) + "원)";
-      reason.textContent = "통신사 지원금 " + PT.comma(r.subsidy + r.extra) + "원을 받아도, 월 요금 차이 " +
-        PT.comma((r.planPrice - r.mvnoPrice) * MONTHS) + "원(24개월)이 더 큽니다. 알뜰폰 월 요금이 " +
+      reason.textContent = "통신사 지원금 " + PT.comma(r.subsidy + r.extra) + "원을 받아도, 24개월 요금 차이 " +
+        PT.comma((r.planPrice - r.mvnoPrice) * MONTHS) + "원이 더 큽니다. 알뜰폰 월 요금이 " +
         PT.comma(r.mvnoMax) + "원 이하면 자급제+알뜰폰 쪽이 유리합니다.";
     } else if (r.winner === "tel") {
       badge.textContent = "통신사 약정이 24개월에 " + PT.comma(diffAbs) + "원 저렴 (월 " + PT.comma(diffAbs / MONTHS) + "원)";
-      reason.textContent = "통신사 지원금 " + PT.comma(r.subsidy + r.extra) + "원이 월 요금 차이(" +
-        PT.comma((r.planPrice - r.mvnoPrice) * MONTHS) + "원/24개월)보다 큽니다. 요금제를 낮출 수 있다면 다시 계산해 보세요.";
+      reason.textContent = "통신사 지원금 " + PT.comma(r.subsidy + r.extra) + "원이 24개월 요금 차이(" +
+        PT.comma((r.planPrice - r.mvnoPrice) * MONTHS) + "원)보다 큽니다. 요금제를 낮출 수 있다면 다시 계산해 보세요.";
     } else {
       badge.textContent = "두 방법의 24개월 총액이 같습니다";
       reason.textContent = "단말기 가격 차이와 24개월 요금 차이가 정확히 상쇄됩니다. 데이터 사용량과 결합할인을 함께 보세요.";

@@ -15,6 +15,7 @@
   };
   var CLOSE_LABEL = { low: "인사만 하는 사이", mid: "가끔 연락하는 사이", high: "자주 만나는 절친" };
   var ATTEND_LABEL = { yes: "직접 참석(식사)", envelope: "봉투만 전달", mobile: "모바일 송금" };
+  var ATTEND_LABEL_FUNERAL = { yes: "직접 조문", envelope: "봉투만 전달", mobile: "모바일 송금" };
   var VENUE_LABEL = { standard: "일반 예식장·생활홀", hotel: "호텔·고급 예식장" };
 
   /* 관계 × 친밀도 기본 금액 (결혼식 참석·일반 예식장 / 장례식 조문) */
@@ -142,7 +143,7 @@
       "[봉투각] " + eventName + " 진단 결과",
       "· 경조사: " + (r.event === "wedding" ? "결혼식" : "장례식"),
       "· 관계: " + REL_LABEL[r.rel] + " / 친밀도: " + CLOSE_LABEL[r.close],
-      "· 참석: " + ATTEND_LABEL[r.attend] + (r.event === "wedding" ? " / 장소: " + VENUE_LABEL[r.venue] : ""),
+      "· 참석: " + (r.event === "wedding" ? ATTEND_LABEL[r.attend] : ATTEND_LABEL_FUNERAL[r.attend]) + (r.event === "wedding" ? " / 장소: " + VENUE_LABEL[r.venue] : ""),
       "· 추천: " + BT.moneyText(r.amount) + " (" + BT.moneyText(r.range.low) + "~" + BT.moneyText(r.range.high) + " 사이)",
       "· 이유: " + reasonText(r),
       "· 기준: 2026년 공개 조사·관례 참고 (pogo-obaksa.github.io/bongtu/gift.html)"
