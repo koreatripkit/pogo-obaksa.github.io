@@ -991,8 +991,10 @@
     '같이 레이드하러 갈까?',
     '오늘도 만나서 반가워!'
   ];
+  var HERO_MON_MASCOT = 25;   /* 일정에 주인공이 하나도 없을 때 띄우는 기본 마스코트(피카츄) */
   var heroMonDex = null, heroMonEventId = null;
   var heroMonTaps = 0, heroMonLastLine = '', heroMonShinySeen = false;
+  var heroMonEngaged = false;  /* 한 번이라도 눌렀으면 '나를 눌러봐' 힌트는 다시 띄우지 않는다 */
   var heroMonClassTimer = 0, heroMonBubbleTimer = 0, heroMonShinyTimer = 0, heroMonFxTimer = 0;
 
   function heroMonName(dex) {
@@ -1031,10 +1033,34 @@
     }
   }
 
+  /* 어떤 일정이 히어로 배너에 올라오든(새 이벤트 추가·업데이트 포함) 옆 포켓몬이 비지 않게
+     도감번호를 정한다. 1) pokemonId 2) featuredMons 첫 마리 3) boss 의 도감번호 4) 기본 마스코트(피카츄). */
+  function heroMonDexFor(ev) {
+    if (!ev) return 0;
+    var dex = Number(ev.pokemonId) || 0;
+    if (dex) return dex;
+    var fm = ev.featuredMons;
+    if (fm && fm.length) {
+      for (var i = 0; i < fm.length; i++) {
+        var fd = fm[i] ? Number(fm[i].dex) || 0 : 0;
+        if (fd) return fd;
+      }
+    }
+    if (ev.boss) {
+      for (var j = 0; j < BOSSES.length; j++) {
+        if (BOSSES[j].id === ev.boss) {
+          var bd = Number(BOSSES[j].dex) || 0;
+          if (bd) return bd;
+        }
+      }
+    }
+    return HERO_MON_MASCOT;
+  }
+
   function renderHeroMon(ev) {
     var card = $('#hero-card'), box = $('#hero-mon');
     if (!box) return;
-    var dex = ev && ev.pokemonId ? Number(ev.pokemonId) : 0;
+    var dex = heroMonDexFor(ev);
     if (dex === heroMonDex) return;
     heroMonDex = dex;
     heroMonEventId = ev ? ev.id : null;
@@ -1047,6 +1073,7 @@
       return;
     }
     box.hidden = false;
+    box.classList.toggle('is-engaged', heroMonEngaged);
     box.setAttribute('aria-label', heroMonName(dex) + ' — 눌러보면 반응한단다');
     box.innerHTML =
       '<span class="hero-mon-glow"></span>' +
@@ -1056,6 +1083,7 @@
         'onerror="__spriteFallback(this)||(this.style.visibility=\'hidden\')">' +
       '<span class="hero-mon-sparkles" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' +
       '<span class="hero-mon-fx" aria-hidden="true"></span>' +
+      '<span class="hero-mon-hint" aria-hidden="true">나를 눌러봐!</span>' +
       '<span class="hero-mon-bubble" aria-hidden="true"></span>';
     track('hero_mon_view', { event_id: ev.id, dex_id: dex });
   }
@@ -1173,6 +1201,10 @@
     box = box || $('#hero-mon');
     if (!box) return;
     heroMonTaps++;
+    if (!heroMonEngaged) {
+      heroMonEngaged = true;
+      box.classList.add('is-engaged');
+    }
 
     var reaction = heroMonTaps % 2 ? 'attack' : 'charm';
     heroMonAnimate(box, reaction === 'attack' ? 'is-attack' : 'is-charm', 820);
