@@ -240,6 +240,13 @@ python3 tools/build_raid_pages.py --check
 3. 심사 전 확인: `개인정보처리방침` · `이용약관` · `면책조항` 이 각각 독립 URL로 열려야 하고,
    문의처에는 운영자 이메일(redfilm24@gmail.com)과 블로그·인스타그램 채널이 함께 적혀 있습니다.
 
+## 홈 대표 제목 (GA4)
+
+- 홈(첫 화면)의 제목은 `index.html`의 `<title>` **한 곳에서만** 정합니다. `app.js`는 이 값을 `HOME_TITLE`로 읽어 홈 화면 제목에 그대로 씁니다.
+- 새 기능 이름을 홈 제목 뒤에 덧붙이지 마세요. 11-30 배포 뒤 PR #6·#7이 기능 이름을 덧붙이면서 GA4 '페이지 제목'에서 홈 조회수가 여러 줄로 갈라졌습니다(2026-12-03 통일). 새 기능은 `description`·`keywords`·해당 탭 제목·개별 페이지(`/guide/*`, `/raid/*`) 제목에 적습니다.
+- 첫 `page_view`의 제목은 `gtag('config', 'G-HXJPTGF30R', { page_title: document.title })`로 고정합니다. 공략을 열며 `document.title`이 바뀌어도 홈 조회수가 다른 제목으로 새지 않습니다.
+- 탭·공략 가상 `page_view`의 제목은 그대로 탭별로 나뉩니다(`레이드 카운터 | …`, `GUIDE 02 · …`).
+
 ## 검증
 
 ```bash

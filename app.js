@@ -238,6 +238,11 @@
   /* ─────────────── 탭 ─────────────── */
   var TABS = ['events', 'raids', 'pokedex', 'tier', 'powerup', 'guide'];
 
+  /* 홈(첫 화면)의 대표 제목 — index.html <title> 한 곳에서만 정한다.
+     앱이 공략을 열며 document.title 을 바꾸더라도 홈으로 돌아오면 이 값으로 되돌린다.
+     GA4 홈 제목이 여러 줄로 갈라지지 않게, 기능 이름은 이 제목에 덧붙이지 않는다. */
+  var HOME_TITLE = document.title || '오박사의 포켓몬 백과사전';
+
   /* ─────────────── GA4 가상 페이지뷰 ───────────────
      이 사이트는 해시로 탭을 바꾸기 때문에 GA4 는 첫 로드에서 page_view 를 한 번만 센다.
      그래서 탭·공략 글 전환 때 바뀐 주소를 page_view 로 한 번 더 보낸다.
@@ -330,6 +335,12 @@
       if (history.replaceState) history.replaceState(null, '', hash);
       track('tab_switch', { tab_name: name });
       virtualPageView(hash, pageTitleOf(name, name === 'guide' ? guideState.slug : null));
+    }
+    /* 브라우저 탭 제목도 지금 보는 화면에 맞춘다. 공략을 읽다가 탭으로 나왔는데
+       공략 제목이 그대로 남으면 그 화면의 GA4 제목도 엉뚱한 줄로 잡힌다.
+       홈(일정 탭)은 대표 제목 하나로 되돌린다. */
+    if (name !== 'guide') {
+      document.title = name === 'events' ? HOME_TITLE : pageTitleOf(name, null);
     }
     if (name === 'events') renderEvents();
     if (name === 'pokedex') renderDex();
@@ -3353,7 +3364,6 @@
      #guide/<slug>     → 개별 글 (뒤로가기·공유 가능)
      ?guide=<slug>     → 첫 진입 시 #guide/<slug> 로 바꿔 준다 */
   var guideState = { slug: null };
-  var BASE_TITLE = document.title;
 
   function guideBySlug(slug) {
     for (var i = 0; i < GUIDES.length; i++) if (GUIDES[i].slug === slug) return GUIDES[i];
@@ -3542,7 +3552,7 @@
     artEl.hidden = true;
     artEl.innerHTML = '';
     idxEl.hidden = false;
-    document.title = BASE_TITLE;
+    document.title = pageTitleOf('guide', null);
     virtualPageView('#guide', pageTitleOf('guide', null));
     if (!opts || opts.nav !== 'none') {
       if (history.replaceState) history.replaceState(null, '', '#guide');
