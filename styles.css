@@ -3161,3 +3161,5 @@ body{word-break:keep-all;overflow-wrap:break-word;}
 .tml-text b{font-size:13.5px;font-weight:800;color:#3B2FA8;}
 .tml-text span{font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.5;word-break:keep-all;}
 .tml-go{font-size:15px;font-weight:800;color:#6D5EE8;}
+/* 홈 '바로 쓰는 도구'에서 다른 페이지로 가는 카드 */
+a.hub-quick-card{text-decoration:none;color:inherit;}
