@@ -23,6 +23,8 @@
      - 배경  : Images/LocationCards/sb_*(스페셜 배경) · lc_*(로케이션 카드) */
   var ICON_CDN = 'https://cdn.jsdelivr.net/gh/PokeMiners/pogo_assets@master/Images/Pokemon/Addressable%20Assets/';
   var ICON_RAW = 'https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon/Addressable%20Assets/';
+  /* 같은 아이콘의 256×256 판 — 위 폴더에 아직 없는 종(예: pm824)이 여기에 더 있다 */
+  var ICON2_RAW = 'https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon%20-%20256x256/Addressable%20Assets/';
   var BG_CDN = 'https://cdn.jsdelivr.net/gh/PokeMiners/pogo_assets@master/Images/LocationCards/';
   var BG_RAW = 'https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/LocationCards/';
 
@@ -219,8 +221,8 @@
 
   function pushIcon(urls, file) {
     /* raw.githubusercontent 가 이 저장소에서는 더 안정적이다 — jsDelivr 는 저장소가 커서
-       (50MB 제한) 파일에 따라 403 을 돌려주므로 뒤에 둔다. */
-    urls.push(ICON_RAW + file, ICON_CDN + file);
+       (50MB 제한) 파일에 따라 403 을 돌려주므로 맨 뒤에 둔다. */
+    urls.push(ICON_RAW + file, ICON2_RAW + file, ICON_CDN + file);
   }
 
   /* 포켓몬고 인게임 아이콘 → (없으면) 3D home → 공식 일러스트 순서.
@@ -454,12 +456,13 @@
     if (fs) {
       if (shiny) out.push(ICON_RAW + 'pm' + b + '.' + fs + '.s.icon.png');
       out.push(ICON_RAW + 'pm' + b + '.' + fs + '.icon.png');
+      out.push(ICON2_RAW + 'pm' + b + '.' + fs + '.icon.png');
       out.push(ICON_RAW + 'pm' + b + (shiny ? '.s' : '') + '.icon.png');
-      out.push(ICON_CDN + 'pm' + b + '.' + fs + '.icon.png');
     } else {
       if (shiny) out.push(ICON_RAW + 'pm' + b + '.s.icon.png');
       out.push(ICON_RAW + 'pm' + b + '.icon.png');
-      out.push(ICON_CDN + 'pm' + b + (shiny ? '.s' : '') + '.icon.png');
+      out.push(ICON2_RAW + 'pm' + b + (shiny ? '.s' : '') + '.icon.png');
+      out.push(ICON2_RAW + 'pm' + b + '.icon.png');
     }
     out.push(CDN + homePath(dex, !!shiny));
     out.push(CDN + artPath(dex, !!shiny));
@@ -797,6 +800,49 @@
   }
 
 
+  /* 아이콘마다 캔버스 여백이 달라서(어떤 건 꽉 차 있고, 256×256 판은 여백이 크다)
+     알파가 있는 부분만 잘라 낸다. 그러면 어느 출처에서 왔든 카드 안에서 크기가 같아진다.
+     결과는 그림에 붙여 두고(CORS 로 받았으니 getImageData 가 열린다) 화면마다 다시 재지 않는다. */
+  function artBox(img) {
+    if (img._tlBoxDone) return img._tlBox;
+    var w = img.naturalWidth || img.width;
+    var h = img.naturalHeight || img.height;
+    if (!w || !h) return null;                 /* 아직 안 풀린 그림 — 다음에 다시 */
+    img._tlBoxDone = true;
+    img._tlBox = null;
+    if (w > 600 || h > 600) return null;
+    try {
+      var c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      var cx = c.getContext('2d');
+      cx.drawImage(img, 0, 0);
+      var d = cx.getImageData(0, 0, w, h).data;
+      var x0 = w, y0 = h, x1 = 0, y1 = 0, found = false;
+      for (var y = 0; y < h; y++) {
+        var row = y * w * 4;
+        for (var x = 0; x < w; x++) {
+          if (d[row + x * 4 + 3] > 10) {
+            found = true;
+            if (x < x0) x0 = x;
+            if (x > x1) x1 = x;
+            if (y < y0) y0 = y;
+            if (y > y1) y1 = y;
+          }
+        }
+      }
+      if (!found) return null;
+      x1 += 1;
+      y1 += 1;
+      /* 여백이 거의 없는 그림은 그대로 쓰는 편이 깔끔하다 */
+      if ((x1 - x0) > w * 0.92 && (y1 - y0) > h * 0.92) return null;
+      img._tlBox = [x0, y0, x1 - x0, y1 - y0];
+    } catch (e) {
+      img._tlBox = null;
+    }
+    return img._tlBox;
+  }
+
   function drawArt(ctx, img, x, y, w, h) {
     if (!img) {
       /* 그림을 못 받았을 때 — 사이트와 같은 몬스터볼 자리 */
@@ -813,13 +859,16 @@
       ctx.restore();
       return;
     }
-    var iw = img.naturalWidth || img.width;
-    var ih = img.naturalHeight || img.height;
+    var box = artBox(img);
+    var sx = box ? box[0] : 0;
+    var sy = box ? box[1] : 0;
+    var iw = box ? box[2] : (img.naturalWidth || img.width);
+    var ih = box ? box[3] : (img.naturalHeight || img.height);
     if (!iw || !ih) return;
     var s = Math.min(w / iw, h / ih);
     var dw = iw * s;
     var dh = ih * s;
-    ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+    ctx.drawImage(img, sx, sy, iw, ih, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
   }
 
   /* 카드 왼쪽 위 미니 배지 — 오른쪽 위 이로치 ✨ 와 겹치지 않게 폭을 제한한다 */
