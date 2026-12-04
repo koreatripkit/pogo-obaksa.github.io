@@ -4,7 +4,9 @@
    - 목록은 localStorage 에 자동 저장
    - 출력은 브라우저 <canvas> 로 직접 그려 PNG(toBlob) 로 저장·복사·공유
    - 그림은 CORS 를 열어 둔 jsDelivr·raw.githubusercontent 에서 crossOrigin='anonymous'
-     로 받는다. 그림을 못 받으면 몬스터볼 자리로 그리고, 그래도 내보내기는 막히지 않는다.
+     로 받는다. 포켓몬고처럼 입체(3D)로 보이는 PokeAPI other/home 렌더를 먼저 쓰고,
+     이로치는 other/home/shiny 로 색까지 바꾼다. home 그림이 없는 폼만 공식 일러스트로
+     넘어간다. 그림을 못 받으면 몬스터볼 자리로 그리고, 그래도 내보내기는 막히지 않는다.
    ========================================================= */
 (function () {
   'use strict';
@@ -104,20 +106,36 @@
   /* ─────────────── 그림 불러오기 (canvas 용 CORS) ─────────────── */
   var imgCache = {};
 
-  function artUrls(dex) {
-    return [
-      CDN + 'sprites/pokemon/other/official-artwork/' + dex + '.png',
-      RAW + 'sprites/pokemon/other/official-artwork/' + dex + '.png',
-      CDN + 'sprites/pokemon/' + dex + '.png',
-      RAW + 'sprites/pokemon/' + dex + '.png'
+  /* 포켓몬고 모델처럼 입체로 보이는 home 렌더 — 이로치는 home/shiny */
+  function homePath(dex, shiny) {
+    return 'sprites/pokemon/other/home/' + (shiny ? 'shiny/' : '') + dex + '.png';
+  }
+  function artPath(dex, shiny) {
+    return 'sprites/pokemon/other/official-artwork/' + (shiny ? 'shiny/' : '') + dex + '.png';
+  }
+  function imgKey(dex, shiny) { return String(dex) + (shiny ? 's' : ''); }
+
+  function artUrls(dex, shiny) {
+    var urls = [
+      CDN + homePath(dex, shiny),
+      RAW + homePath(dex, shiny),
+      /* home 그림이 아직 없는 폼(일부 거다이맥스 등)은 공식 일러스트로 넘어간다 */
+      CDN + artPath(dex, shiny),
+      RAW + artPath(dex, shiny)
     ];
+    if (shiny) {
+      urls.push(CDN + artPath(dex, false), RAW + artPath(dex, false));
+    }
+    urls.push(CDN + 'sprites/pokemon/' + dex + '.png', RAW + 'sprites/pokemon/' + dex + '.png');
+    return urls;
   }
 
-  function loadArt(dex) {
-    if (imgCache[dex]) return imgCache[dex];
+  function loadArt(dex, shiny) {
+    var key = imgKey(dex, shiny);
+    if (imgCache[key]) return imgCache[key];
     var rec = { img: null, done: false, waiters: [] };
-    imgCache[dex] = rec;
-    var urls = artUrls(dex);
+    imgCache[key] = rec;
+    var urls = artUrls(dex, !!shiny);
     var i = 0;
     function next() {
       if (i >= urls.length) {
@@ -161,9 +179,9 @@
     scheduleDraw();
   }
 
-  function whenImage(dex) {
+  function whenImage(dex, shiny) {
     return new Promise(function (resolve) {
-      var rec = loadArt(dex);
+      var rec = loadArt(dex, !!shiny);
       if (rec.done) { resolve(rec.img); return; }
       rec.waiters.push(function () { resolve(rec.img); });
       /* 느린 회선에서도 내보내기가 멈추지 않게 하는 안전장치 */
@@ -234,8 +252,38 @@
   }
 
   /* ─────────────── 화면: 목록 ─────────────── */
-  function thumbSrc(dex) {
-    return CDN + 'sprites/pokemon/other/official-artwork/' + dex + '.png';
+  /* 목록·검색 썸네일도 같은 3D(home) 그림을 쓴다 — 이로치면 이로치 색.
+     캔버스와 같은 순서(jsDelivr home → raw home → 공식 일러스트)로 넘긴다. */
+  function thumbSrcs(dex, shiny) {
+    return [
+      CDN + homePath(dex, !!shiny),
+      RAW + homePath(dex, !!shiny),
+      CDN + artPath(dex, !!shiny),
+      RAW + artPath(dex, !!shiny)
+    ];
+  }
+
+  function thumbTag(dex, shiny, size, cls) {
+    var urls = thumbSrcs(dex, !!shiny);
+    return '<img' + (cls ? ' class="' + cls + '"' : '') +
+      ' src="' + urls[0] + '" data-tl-thumb="' + urls.join('|') + '" data-i="0"' +
+      ' alt="" width="' + size + '" height="' + size + '" loading="lazy">';
+  }
+
+  /* 그림이 막히면 다음 주소로 — 이미지 error 는 버블하지 않아 캡처 단계에서 받는다 */
+  function bindThumbFallback() {
+    document.addEventListener('error', function (e) {
+      var img = e.target;
+      if (!img || img.tagName !== 'IMG' || !img.hasAttribute('data-tl-thumb')) return;
+      var urls = img.getAttribute('data-tl-thumb').split('|');
+      var i = Number(img.getAttribute('data-i') || 0) + 1;
+      if (i < urls.length) {
+        img.setAttribute('data-i', String(i));
+        img.src = urls[i];
+      } else {
+        img.style.visibility = 'hidden';
+      }
+    }, true);
   }
 
   function themeOptions(selected) {
@@ -249,8 +297,7 @@
     var badge = it.form ? '<span class="tl-badge is-' + it.form + '">' + esc(FORM_LABEL[it.form] || '') + '</span>' : '';
     return '' +
       '<li class="tl-row" data-uid="' + it.uid + '">' +
-        '<img class="tl-thumb" src="' + thumbSrc(it.dex) + '" alt="" width="44" height="44" loading="lazy"' +
-          ' onerror="this.style.visibility=\'hidden\'">' +
+        thumbTag(it.dex, it.shiny, 44, 'tl-thumb') +
         '<div class="tl-row-main">' +
           '<p class="tl-name">' + esc(it.name) + ' ' + badge + '</p>' +
           '<div class="tl-row-tools">' +
@@ -324,7 +371,7 @@
       var badge = e.form ? '<span class="tl-badge is-' + e.form + '">' + esc(FORM_LABEL[e.form] || '') + '</span>' : '';
       return '<li class="tl-suggest-item" role="option" id="tl-opt-' + i + '" data-i="' + i + '"' +
         ' aria-selected="' + (i === 0 ? 'true' : 'false') + '">' +
-        '<img src="' + thumbSrc(e.dex) + '" alt="" width="34" height="34" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
+        thumbTag(e.dex, false, 34, '') +
         '<span class="tl-suggest-name">' + esc(e.name) + '</span>' + badge +
         '<span class="tl-suggest-no">#' + e.dex + '</span>' +
         '</li>';
@@ -732,7 +779,8 @@
 
     /* 그림 — 카드 안쪽에 여백을 두고 꽉 채운다 */
     var pad = dark ? 11 : 7;
-    var img = imgCache[it.dex] && imgCache[it.dex].img;
+    var rec = imgCache[imgKey(it.dex, it.shiny)];
+    var img = rec && rec.img;
     if (dark && img) {
       var halo = ctx.createRadialGradient(x + CARD / 2, y + CARD / 2, 6, x + CARD / 2, y + CARD / 2, CARD * 0.55);
       halo.addColorStop(0, 'rgba(255,255,255,.18)');
@@ -1006,7 +1054,7 @@
   }
 
   function readyCanvas() {
-    return Promise.all(state.items.map(function (it) { return whenImage(it.dex); }))
+    return Promise.all(state.items.map(function (it) { return whenImage(it.dex, it.shiny); }))
       .then(function () { return makeCanvas(); });
   }
 
@@ -1199,6 +1247,16 @@
         item.shiny = !item.shiny;
         btn.classList.toggle('is-on', item.shiny);
         btn.setAttribute('aria-pressed', item.shiny ? 'true' : 'false');
+        /* 목록 썸네일도 이로치 3D 그림으로 바꾸고, 캔버스용 그림을 미리 받아 둔다 */
+        var thumb = row.querySelector('.tl-thumb');
+        if (thumb) {
+          var srcs = thumbSrcs(item.dex, item.shiny);
+          thumb.setAttribute('data-tl-thumb', srcs.join('|'));
+          thumb.setAttribute('data-i', '0');
+          thumb.style.visibility = '';
+          thumb.src = srcs[0];
+        }
+        loadArt(item.dex, item.shiny);
         scheduleDraw();
         saveSoon();
         track('trade_shiny', { on: item.shiny, pokemon: item.name });
@@ -1284,6 +1342,7 @@
   function init() {
     restore();
     bind();
+    bindThumbFallback();
 
     if (window.HUB_POKEDEX) {
       $('#tl-add-hint').textContent =
@@ -1304,7 +1363,7 @@
     }
 
     /* 목록에 있는 그림은 미리 받아 둔다 */
-    state.items.forEach(function (it) { loadArt(it.dex); });
+    state.items.forEach(function (it) { loadArt(it.dex, it.shiny); });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
