@@ -1107,6 +1107,70 @@ main{
 .cp-card .cp-label{font-size:11px;font-weight:800;color:var(--muted);}
 .cp-card strong{font-size:20px;font-weight:900;color:#0F172A;font-variant-numeric:tabular-nums;letter-spacing:-.02em;}
 .cp-card.is-max strong{color:#047857;}
+.dex-cp-note{margin:0 0 2px;font-size:11px;font-weight:600;color:var(--muted);}
+.dex-cp-note b{font-weight:800;color:#0F172A;}
+
+/* ── 도감 상세 · CP → 개체값 역산 ── */
+.dex-iv{margin:0;}
+.ivx-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
+.ivx-preset{
+  display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;
+  padding:7px 3px;border-radius:11px;background:#FFFFFF;border:1px solid var(--line-strong);
+  font-family:var(--font);font-size:11.5px;font-weight:800;color:var(--text-dim);line-height:1.2;
+}
+.ivx-preset small{font-size:9.5px;font-weight:700;color:var(--muted-2);}
+.ivx-preset:hover{border-color:#7DD3FC;}
+.ivx-preset[aria-pressed="true"]{background:#F0F9FF;border-color:#7DD3FC;color:#0369A1;box-shadow:inset 0 0 0 1px #BAE6FD;}
+.ivx-preset[aria-pressed="true"] small{color:#0369A1;opacity:.75;}
+.ivx-controls{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px;}
+.ivx-field{display:flex;flex-direction:column;gap:3px;min-width:0;}
+.ivx-field>span,.ivx-cpfield>span{font-size:10.5px;font-weight:800;color:var(--muted);}
+.ivx-field select{
+  width:100%;padding:8px 9px;border-radius:10px;border:1px solid var(--line-strong);
+  background:#FFFFFF;font-family:var(--font);font-size:12.5px;font-weight:700;color:#0F172A;
+}
+.ivx-field select:disabled{color:var(--text-dim);background:#F8FAFC;}
+.ivx-cpfield{display:flex;flex-direction:column;gap:3px;margin-top:7px;}
+.ivx-cpfield input{
+  width:100%;padding:10px 12px;border-radius:11px;border:1px solid var(--line-strong);
+  background:#FFFFFF;font-family:var(--font);font-size:16px;font-weight:800;color:#0F172A;
+  font-variant-numeric:tabular-nums;
+}
+.ivx-cpfield input::placeholder{font-size:13px;font-weight:600;color:var(--muted-2);}
+.ivx-cpfield input::-webkit-outer-spin-button,
+.ivx-cpfield input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+.ivx-cpfield input{-moz-appearance:textfield;appearance:textfield;}
+.ivx-cpfield input:focus{outline:none;border-color:#7DD3FC;box-shadow:0 0 0 3px rgba(125,211,252,.25);}
+.ivx-empty{margin:8px 0 0;padding:12px;border-radius:12px;background:#F8FAFC;border:1px dashed var(--line-strong);font-size:12px;font-weight:600;color:var(--muted);line-height:1.5;}
+.ivx-empty b{color:#0F172A;font-weight:800;}
+.ivx-miss{margin:8px 0 0;padding:11px 12px;border-radius:12px;background:#FFFBEB;border:1px solid #FDE68A;font-size:12px;font-weight:600;color:#92400E;line-height:1.5;}
+.ivx-miss b{display:block;font-weight:800;color:#78350F;margin-bottom:2px;}
+.ivx-miss span{color:#92400E;opacity:.9;}
+.ivx-sum{margin-top:8px;padding:11px 12px;border-radius:13px;background:linear-gradient(180deg,#F0F9FF,#EAF6FF);border:1px solid #D6ECFB;}
+.ivx-sum-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.ivx-count{font-size:12px;font-weight:800;color:#0369A1;}
+.ivx-count b{font-size:17px;font-weight:900;color:#0F172A;margin:0 2px;}
+.ivx-range{font-size:12.5px;font-weight:900;color:#0F172A;font-variant-numeric:tabular-nums;}
+.ivx-meta{margin:3px 0 0;font-size:11px;font-weight:600;color:var(--muted);}
+.ivx-one{margin:7px 0 0;padding-top:7px;border-top:1px solid #D6ECFB;font-size:12px;font-weight:700;color:#065F46;}
+.ivx-one b{font-weight:900;color:#047857;}
+.ivx-rows{list-style:none;margin:7px 0 0;padding:0;display:grid;gap:4px;}
+.ivx-row{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;
+  padding:7px 11px;border-radius:10px;background:#FFFFFF;border:1px solid var(--line-soft);
+  font-size:12px;
+}
+.ivx-row.is-perfect{background:linear-gradient(180deg,#F0FDF9,#E6FBF3);border-color:#A7F3D0;}
+.ivx-iv{font-weight:900;color:#0F172A;font-variant-numeric:tabular-nums;}
+.ivx-pct{font-weight:800;color:#0369A1;text-align:right;font-variant-numeric:tabular-nums;}
+.ivx-row.is-perfect .ivx-pct{color:#047857;}
+.ivx-lv{font-size:10.5px;font-weight:700;color:var(--muted-2);font-variant-numeric:tabular-nums;}
+.ivx-more{
+  display:block;width:100%;margin-top:6px;padding:8px;border-radius:10px;cursor:pointer;
+  background:#FFFFFF;border:1px dashed var(--line-strong);
+  font-family:var(--font);font-size:11.5px;font-weight:800;color:#0369A1;
+}
+.ivx-foot{margin:7px 0 0;font-size:10.5px;font-weight:600;color:var(--muted-2);line-height:1.5;}
 
 .dex-mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;}
 .dex-mini-item{padding:9px 10px;border-radius:12px;background:#F8FAFC;border:1px solid var(--line-soft);min-width:0;}
