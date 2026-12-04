@@ -15,7 +15,7 @@
   var STORE_KEY = 'pgoTradeList.v1';
   var CDN = 'https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/';
   var RAW = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/';
-  var WATERMARK = 'pogo-obaksa.github.io';
+  var WATERMARK = 'pogo-obaksa.github.io/trade.html';
 
   var FONT = "'Pretendard Variable',Pretendard,-apple-system,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR','Noto Sans CJK KR','Segoe UI',sans-serif";
   function font(size, weight) { return (weight || 700) + ' ' + size + 'px ' + FONT; }
@@ -33,6 +33,38 @@
     { id: 'aurora', label: '고페스트 오로라' },
     { id: 'primal', label: '원시 레드' }
   ];
+
+  /* 카드 왼쪽 위 미니 배지 — 그림만 보고도 바로 구분되게 */
+  var MARKS = [
+    { id: '', label: '배지 없음' },
+    { id: 'gmax', label: '거다이맥스' },
+    { id: 'sig', label: '전용기' },
+    { id: 'guar', label: '반짝확정' }
+  ];
+
+  var MARK_STYLE = {
+    gmax: { label: '거다이맥스', c1: '#FF5F7E', c2: '#E23157', ink: '#FFFFFF', glyph: 'cloud' },
+    sig: { label: '전용기', c1: '#8B5CF6', c2: '#4F46E5', ink: '#FFFFFF', glyph: 'diamond' },
+    guar: { label: '반짝확정', c1: '#FFD86B', c2: '#F0A81B', ink: '#4A2B00', glyph: 'spark' }
+  };
+
+  function isMark(id) {
+    return MARKS.some(function (m) { return m.id === id; });
+  }
+
+  /* 교환 조건 칩 — 목록 설정에서 켜고 끈다 */
+  var CHIPS = [
+    { id: 'remote', label: '비대면 가능', color: '#2563EB' },
+    { id: 'now', label: '즉시교환', color: '#059669' },
+    { id: 'd30', label: '30일작', color: '#D97706' },
+    { id: 'd90', label: '90일작', color: '#DC2626' },
+    { id: 'nodex', label: '미도등 가능', color: '#7C3AED' },
+    { id: 'area', label: '직거래', color: '#0D9488' }
+  ];
+
+  function isChip(id) {
+    return CHIPS.some(function (c) { return c.id === id; });
+  }
 
   var FORM_LABEL = { alola: '알로라', galar: '가라르', hisui: '히스이', paldea: '팔데아', gmax: '거다이맥스' };
 
@@ -190,7 +222,7 @@
   }
 
   /* ─────────────── 상태 ─────────────── */
-  var state = { title: '교환 목록', comment: '', dir: 'want', items: [] };
+  var state = { title: '교환 목록', comment: '', dir: 'want', chips: [], area: '', items: [] };
   var uidSeq = 1;
 
   function newItem(entry) {
@@ -202,6 +234,8 @@
       dir: state.dir,
       shiny: false,
       theme: '',
+      /* 거다이맥스 폼은 넣을 때 배지도 자동으로 — 사용자가 바꿀 수 있다 */
+      mark: entry.form === 'gmax' ? 'gmax' : '',
       memo: ''
     };
   }
@@ -213,7 +247,8 @@
   function save() {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({
-        v: 1, title: state.title, comment: state.comment, dir: state.dir, items: state.items
+        v: 1, title: state.title, comment: state.comment, dir: state.dir,
+        chips: state.chips, area: state.area, items: state.items
       }));
     } catch (e) { /* 저장 공간이 막혀도 화면은 계속 쓴다 */ }
   }
@@ -234,6 +269,11 @@
       state.title = typeof data.title === 'string' ? data.title : state.title;
       state.comment = typeof data.comment === 'string' ? data.comment : '';
       state.dir = data.dir === 'offer' ? 'offer' : 'want';
+      /* 칩·지역은 새로 더한 항목 — 예전 저장값에는 없어도 그냥 빈 값으로 시작한다 */
+      state.chips = Array.isArray(data.chips)
+        ? data.chips.filter(function (id, i, arr) { return isChip(id) && arr.indexOf(id) === i; })
+        : [];
+      state.area = typeof data.area === 'string' ? data.area.slice(0, 10) : '';
       state.items = data.items.filter(function (it) {
         return it && it.dex && typeof it.name === 'string';
       }).map(function (it) {
@@ -245,6 +285,10 @@
           dir: it.dir === 'offer' ? 'offer' : 'want',
           shiny: !!it.shiny,
           theme: THEMES.some(function (t) { return t.id === it.theme; }) ? it.theme : '',
+          /* 배지를 고른 적이 있으면 그 값을 그대로(없음 포함), 예전 저장값이면 거다이맥스 폼만 자동 */
+          mark: Object.prototype.hasOwnProperty.call(it, 'mark') && isMark(it.mark)
+            ? (it.mark || '')
+            : (it.form === 'gmax' ? 'gmax' : ''),
           memo: typeof it.memo === 'string' ? it.memo.slice(0, 40) : ''
         };
       });
@@ -293,6 +337,13 @@
     }).join('');
   }
 
+  function markOptions(selected) {
+    return MARKS.map(function (m) {
+      return '<option value="' + m.id + '"' + (m.id === selected ? ' selected' : '') + '>' +
+        esc(m.label) + '</option>';
+    }).join('');
+  }
+
   function rowHtml(it) {
     var badge = it.form ? '<span class="tl-badge is-' + it.form + '">' + esc(FORM_LABEL[it.form] || '') + '</span>' : '';
     return '' +
@@ -303,6 +354,8 @@
           '<div class="tl-row-tools">' +
             '<button class="tl-shiny' + (it.shiny ? ' is-on' : '') + '" type="button" data-act="shiny"' +
               ' aria-pressed="' + (it.shiny ? 'true' : 'false') + '" title="이로치 표시">✨ 이로치</button>' +
+            '<select class="tl-mark" data-act="mark" aria-label="' + esc(it.name) + ' 그림 위 배지">' +
+              markOptions(it.mark) + '</select>' +
             '<select class="tl-theme" data-act="theme" aria-label="' + esc(it.name) + ' 배경 테마">' +
               themeOptions(it.theme) + '</select>' +
             '<input class="tl-memo" data-act="memo" type="text" maxlength="24" autocomplete="off"' +
@@ -712,6 +765,86 @@
     ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
   }
 
+  /* 카드 왼쪽 위 미니 배지 — 오른쪽 위 이로치 ✨ 와 겹치지 않게 폭을 제한한다 */
+  function drawMark(ctx, id, x, y) {
+    var s = MARK_STYLE[id];
+    if (!s) return;
+
+    var sizes = [13, 12, 11, 10];
+    var h = 25;
+    var padX = 8;
+    var iconW = 15;
+    var maxW = CARD - 36;
+    var label = s.label;
+    var tw = 0;
+    var w = 0;
+    var fs = sizes[sizes.length - 1];
+    for (var i = 0; i < sizes.length; i++) {
+      fs = sizes[i];
+      ctx.font = font(fs, 800);
+      tw = ctx.measureText(label).width;
+      w = padX * 2 + iconW + tw;
+      if (w <= maxW) break;
+    }
+    if (w > maxW) {
+      label = fitText(ctx, label, maxW - padX * 2 - iconW);
+      tw = ctx.measureText(label).width;
+      w = padX * 2 + iconW + tw;
+    }
+
+    var px = x + 8;
+    var py = y + 8;
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(20,16,50,.22)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 2;
+    var g = ctx.createLinearGradient(px, py, px + w, py + h);
+    g.addColorStop(0, s.c1);
+    g.addColorStop(1, s.c2);
+    ctx.fillStyle = g;
+    roundRect(ctx, px, py, w, h, h / 2);
+    ctx.fill();
+    ctx.restore();
+
+    /* 어두운 스페셜 배경에서도 경계가 서게 얇은 흰 테두리 */
+    ctx.strokeStyle = 'rgba(255,255,255,.7)';
+    ctx.lineWidth = 1.1;
+    roundRect(ctx, px + 0.55, py + 0.55, w - 1.1, h - 1.1, h / 2);
+    ctx.stroke();
+
+    var ix = px + padX + 6;
+    var iy = py + h / 2;
+    ctx.fillStyle = s.ink;
+    if (s.glyph === 'cloud') {
+      ctx.beginPath();
+      ctx.arc(ix - 2.6, iy + 0.6, 2.5, 0, Math.PI * 2);
+      ctx.arc(ix + 1.6, iy - 1.4, 3.2, 0, Math.PI * 2);
+      ctx.arc(ix + 5.4, iy + 0.4, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      roundRect(ctx, ix - 3.6, iy + 0.4, 10.4, 3, 1.5);
+      ctx.fill();
+    } else if (s.glyph === 'diamond') {
+      ctx.beginPath();
+      ctx.moveTo(ix + 0.6, iy - 4.6);
+      ctx.lineTo(ix + 4, iy);
+      ctx.lineTo(ix + 0.6, iy + 4.6);
+      ctx.lineTo(ix - 2.8, iy);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      sparkle(ctx, ix + 0.6, iy, 4.8, s.ink);
+    }
+
+    ctx.font = font(fs, 800);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = s.ink;
+    ctx.fillText(label, px + padX + iconW, py + h / 2 + 0.5);
+    ctx.textBaseline = 'alphabetic';
+  }
+
   function drawPill(ctx, label, x, y, color) {
     ctx.font = font(22, 800);
     var tw = ctx.measureText(label).width;
@@ -790,6 +923,9 @@
     }
     drawArt(ctx, img, x + pad, y + pad, CARD - pad * 2, CARD - pad * 2);
 
+    /* 카드 왼쪽 위 미니 배지 (이로치 별은 오른쪽 위) */
+    drawMark(ctx, it.mark, x, y);
+
     /* 이로치 별 — 카드 오른쪽 위 */
     if (it.shiny) {
       var sx = x + CARD - 19;
@@ -823,6 +959,61 @@
       ctx.fillText(fitText(ctx, memo, CARD + 8), x + CARD / 2, nameY + MEMO_GAP);
     }
     ctx.textAlign = 'left';
+  }
+
+  /* 제목 아래 교환 조건 칩 — 하나도 안 켜면 통째로 빠진다 */
+  function chipLabels() {
+    return CHIPS.filter(function (c) { return state.chips.indexOf(c.id) >= 0; })
+      .map(function (c) {
+        if (c.id === 'area') {
+          var area = String(state.area || '').trim();
+          return { label: area ? '직거래 · ' + area : '직거래', color: c.color };
+        }
+        return { label: c.label, color: c.color };
+      });
+  }
+
+  function drawChips(ctx, top) {
+    var list = chipLabels();
+    if (!list.length) return top;
+
+    var h = 38;
+    var padX = 17;
+    var dot = 7.5;
+    var gap = 10;
+    var lineGap = 10;
+    var x = PAD;
+    var y = top;
+
+    ctx.font = font(16, 700);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    list.forEach(function (c) {
+      var tw = ctx.measureText(c.label).width;
+      var w = padX * 2 + dot + 9 + tw;
+      if (x > PAD && x + w > W - PAD) { x = PAD; y += h + lineGap; }
+      ctx.save();
+      ctx.shadowColor = 'rgba(86,74,160,.13)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 2;
+      ctx.fillStyle = '#FFFFFF';
+      roundRect(ctx, x, y, w, h, h / 2);
+      ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(199,193,235,.95)';
+      ctx.lineWidth = 1.3;
+      roundRect(ctx, x + 0.65, y + 0.65, w - 1.3, h - 1.3, h / 2);
+      ctx.stroke();
+      ctx.fillStyle = c.color;
+      ctx.beginPath();
+      ctx.arc(x + padX + dot / 2, y + h / 2, dot / 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#2B2A52';
+      ctx.fillText(c.label, x + padX + dot + 9, y + h / 2 + 0.5);
+      x += w + gap;
+    });
+    ctx.textBaseline = 'alphabetic';
+    return y + h;
   }
 
   function drawBoard(ctx, st, W_, H) {
@@ -865,6 +1056,10 @@
     ctx.textAlign = 'left';
 
     y += 52 + 44;
+
+    /* 교환 조건 칩 — 켜 둔 게 있을 때만 제목 밑에 */
+    var chipsEnd = drawChips(ctx, y);
+    if (chipsEnd > y) y = chipsEnd + 30;
 
     /* 섹션 — 0마리인 쪽은 통째로 빠진다 */
     var any = want + offer > 0;
@@ -1121,7 +1316,7 @@
         return navigator.share({
           files: [file],
           title: (state.title || '교환 목록'),
-          text: '포켓몬고 교환 목록이란다 — pogo-obaksa.github.io'
+          text: '포켓몬고 교환 목록이란다 — pogo-obaksa.github.io/trade.html'
         }).then(function () {
           setStatus('공유 창을 열었단다.', 'ok');
           track('trade_share', { count: state.items.length });
@@ -1144,6 +1339,17 @@
     });
   }
 
+  /* 교환 조건 칩 토글 상태 */
+  function renderChips() {
+    $$('#tl-chips .tl-chip').forEach(function (b) {
+      var on = state.chips.indexOf(b.getAttribute('data-chip')) >= 0;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var areaWrap = $('.tl-area');
+    if (areaWrap) areaWrap.classList.toggle('is-muted', state.chips.indexOf('area') < 0);
+  }
+
   function bind() {
     /* 제목·코멘트 */
     var titleEl = $('#tl-title');
@@ -1157,6 +1363,34 @@
     commentEl.value = state.comment;
     commentEl.addEventListener('input', function () {
       state.comment = commentEl.value.slice(0, 80);
+      scheduleDraw();
+      saveSoon();
+    });
+
+    /* 교환 조건 칩 + 직거래 지역 */
+    $('#tl-chips').addEventListener('click', function (e) {
+      var btn = e.target.closest('.tl-chip');
+      if (!btn) return;
+      var id = btn.getAttribute('data-chip');
+      if (!isChip(id)) return;
+      var at = state.chips.indexOf(id);
+      if (at >= 0) state.chips.splice(at, 1);
+      else state.chips.push(id);
+      renderChips();
+      scheduleDraw();
+      saveSoon();
+      track('trade_chip', { chip: id, on: at < 0 });
+    });
+
+    var areaEl = $('#tl-area');
+    areaEl.value = state.area;
+    areaEl.addEventListener('input', function () {
+      state.area = areaEl.value.slice(0, 10);
+      /* 지역을 적기 시작하면 직거래 칩도 자동으로 켜 준다 */
+      if (state.area.trim() && state.chips.indexOf('area') < 0) {
+        state.chips.push('area');
+        renderChips();
+      }
       scheduleDraw();
       saveSoon();
     });
@@ -1264,14 +1498,19 @@
     });
 
     document.addEventListener('change', function (e) {
-      var sel = e.target.closest('[data-act="theme"]');
+      var sel = e.target.closest('[data-act="theme"],[data-act="mark"]');
       if (!sel) return;
       var row = sel.closest('.tl-row');
       var uid = row.getAttribute('data-uid');
+      var act = sel.getAttribute('data-act');
       state.items.forEach(function (it) {
-        if (it.uid === uid) {
+        if (it.uid !== uid) return;
+        if (act === 'theme') {
           it.theme = THEMES.some(function (t) { return t.id === sel.value; }) ? sel.value : '';
           track('trade_theme', { theme: it.theme || 'none', pokemon: it.name });
+        } else {
+          it.mark = isMark(sel.value) ? sel.value : '';
+          track('trade_mark', { mark: it.mark || 'none', pokemon: it.name });
         }
       });
       scheduleDraw();
@@ -1351,6 +1590,7 @@
     }
 
     syncDir();
+    renderChips();
     renderRows();
     render();
 

@@ -15,8 +15,8 @@
 <!-- Google AdSense — 사이트 소유권 확인 · 광고 게재 (게시자 ID pub-2879207392914466) -->
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2879207392914466" crossorigin="anonymous"></script>
 <title>포켓몬고 교환 목록 이미지 만들기 — 원해요·드려요 한 장 | 오박사의 포켓몬 백과사전</title>
-<meta name="description" content="포켓몬고 교환 목록을 이미지 한 장으로 만든다. 도감 1,114종(지역 폼·거다이맥스 포함)에서 골라 이로치 표시·스페셜 배경·한 줄 메모를 넣고 PNG로 저장·복사·공유까지 무료로. 단톡방·카페에 바로 올리렴.">
-<meta name="keywords" content="포켓몬고 교환 목록, 포켓몬고 교환 이미지, 교환 목록 만들기, 포켓몬고 원해요 드려요, 이로치 교환 목록, 포켓몬고 교환 카드">
+<meta name="description" content="포켓몬고 교환 목록을 이미지 한 장으로 만든다. 도감 1,114종(지역 폼·거다이맥스 포함)에서 골라 이로치 표시·거다이맥스/전용기/반짝확정 배지·교환 조건 칩·스페셜 배경·한 줄 메모를 넣고 PNG로 저장·복사·공유까지 무료로. 단톡방·카페에 바로 올리렴.">
+<meta name="keywords" content="포켓몬고 교환 목록, 포켓몬고 교환 이미지, 교환 목록 만들기, 포켓몬고 원해요 드려요, 이로치 교환 목록, 교환 조건 칩, 포켓몬고 교환 카드">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#F4F7FA">
 <meta property="og:type" content="website">
@@ -39,7 +39,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=20261204t8">
+<link rel="stylesheet" href="styles.css?v=20261204t9">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -100,7 +100,7 @@
     <!-- ── 1. 목록 설정 ── -->
     <section class="panel tl-settings" aria-labelledby="tl-set-title">
       <h2 class="panel-title" id="tl-set-title">목록 설정</h2>
-      <p class="panel-desc">제목과 맨 아래 한 줄 코멘트는 비워 두면 이미지에서 빠진단다.</p>
+      <p class="panel-desc">제목과 맨 아래 한 줄 코멘트는 비워 두면 이미지에서 빠진단다. 교환 조건은 켜 둔 칩만 이미지에 나온단다.</p>
 
       <label class="tl-field" for="tl-title">
         <span>제목 <em>이미지 맨 위에 크게 나온단다</em></span>
@@ -109,7 +109,21 @@
 
       <label class="tl-field" for="tl-comment">
         <span>맨 아래 한 줄 코멘트 <em>비우면 이미지에서 사라진단다</em></span>
-        <input id="tl-comment" type="text" maxlength="80" autocomplete="off" placeholder="예: 비대면 가능 · 도감등록 우대 · 찔러주세요">
+        <input id="tl-comment" type="text" maxlength="80" autocomplete="off" placeholder="예: 도감등록 우대 · 찔러주세요">
+      </label>
+
+      <p class="tl-label" id="tl-chips-label">교환 조건 <em>켜 둔 것만 이미지 위쪽에 알약 칩으로 나온단다</em></p>
+      <div class="tl-chips" id="tl-chips" role="group" aria-labelledby="tl-chips-label">
+        <button class="tl-chip" type="button" data-chip="remote" aria-pressed="false">비대면 가능</button>
+        <button class="tl-chip" type="button" data-chip="now" aria-pressed="false">즉시교환</button>
+        <button class="tl-chip" type="button" data-chip="d30" aria-pressed="false">30일작</button>
+        <button class="tl-chip" type="button" data-chip="d90" aria-pressed="false">90일작</button>
+        <button class="tl-chip" type="button" data-chip="nodex" aria-pressed="false">미도등 가능</button>
+        <button class="tl-chip" type="button" data-chip="area" aria-pressed="false">직거래 지역</button>
+      </div>
+      <label class="tl-field tl-area" for="tl-area">
+        <span>직거래 지역 <em>10자까지 · 비우면 ‘직거래’만 나온단다</em></span>
+        <input id="tl-area" type="text" maxlength="10" autocomplete="off" placeholder="예: 검단·김포">
       </label>
     </section>
 
@@ -186,12 +200,14 @@
   <section class="panel tl-help" aria-labelledby="tl-help-title">
     <h2 class="panel-title" id="tl-help-title">쓰는 법과 알아 둘 점</h2>
     <ol class="tl-help-list">
-      <li><strong>1,024종 + 폼 90종</strong> — 한글 이름으로 찾고, 목록에 넣은 뒤 카드마다 <strong>이로치 ✨ · 스페셜 배경 · 한 줄 메모</strong>를 고르면 된단다.</li>
+      <li><strong>1,024종 + 폼 90종</strong> — 한글 이름으로 찾고, 목록에 넣은 뒤 카드마다 <strong>이로치 ✨ · 스페셜 배경 · 배지 · 한 줄 메모</strong>를 고르면 된단다.</li>
+      <li><strong>카드 배지</strong> — 그림 왼쪽 위에 <strong>거다이맥스·전용기·반짝확정</strong> 중 하나를 작은 알약으로 붙인단다. 거다이맥스 폼은 넣는 순간 자동으로 골라지고, 원하면 ‘배지 없음’으로 바꿀 수 있지. 이로치 ✨ 별은 오른쪽 위에 그대로라 서로 겹치지 않아.</li>
+      <li><strong>교환 조건 칩</strong> — 목록 설정에서 켠 조건(비대면 가능·즉시교환·30일작·90일작·미도등 가능·직거래 지역)이 이미지 제목 밑에 알약으로 나온단다. 하나도 안 켜면 칩 줄이 통째로 빠지니, 매번 코멘트에 붙여 넣지 않아도 된단다.</li>
       <li><strong>스페셜 배경 5종</strong>은 게임 이미지를 쓰지 않고 이 사이트에서 직접 그린 무늬란다(반짝 골드·다이맥스 핑크·울트라홀 보라·고페스트 오로라·원시 레드). 카드 안쪽에만 깔린단다.</li>
       <li><strong>자동 임시저장</strong> — 목록은 이 브라우저(localStorage)에 남아서 창을 닫았다 열어도 그대로란다. 다른 기기와는 저절로 넘어가지 않으니, 남에게 보여 줄 때는 PNG로 저장하렴.</li>
       <li><strong>빈 곳은 빠진단다</strong> — 코멘트를 비우면 아래 상자도, 한쪽 목록이 0마리면 그 알약과 줄도 이미지에서 사라진단다.</li>
       <li>포켓몬 그림은 포켓몬고처럼 입체로 보이는 <strong>3D 모델 그림</strong>(PokeAPI home)을 불러온단다. 이로치를 켜면 그 포켓몬의 <strong>이로치 색 3D 그림</strong>으로 바뀌고, 그 그림이 없는 폼만 공식 일러스트로 대신한단다. 네트워크가 느리면 그림이 조금 늦게 채워질 수 있어.</li>
-      <li>이 도구는 Niantic과 관계없는 팬 도구란다. 교환 약속·계정 거래는 게임 안 규칙을 지키고, 모르는 사람과는 각별히 조심하렴.</li>
+      <li>이 도구는 Niantic과 관계없는 팬 도구란다. 교환 약속·계정 거래는 게임 안 규칙을 지키고, 모르는 사람과는 각별히 조심하렴. 이미지 맨 아래에는 <strong>pogo-obaksa.github.io/trade.html</strong> 주소가 박혀서, 캡처가 단톡방에 퍼져도 누구나 바로 찾아올 수 있단다.</li>
     </ol>
   </section>
 
@@ -236,6 +252,6 @@
 
 <script src="data/pokedex.js"></script>
 <script src="data/trade-forms.js?v=20261204a"></script>
-<script src="js/trade.js?v=20261204i"></script>
+<script src="js/trade.js?v=20261204j"></script>
 </body>
 </html>
