@@ -1626,8 +1626,9 @@
     if (info && info.isMega) lines.push('• 잡히는 포켓몬: ' + info.caught + ' (기본 폼)');
     if (dealers.length) lines.push('• 추천 딜러: ' + dealers.join(' / '));
     /* 단톡방에서 눌러 들어온 유입을 GA4 에서 kakao / share 로 구분한다.
-       ?tab=raids 는 boot 의 라우팅이 레이드 탭을 바로 열고, 나머지 쿼리(utm_*)는 주소에 남는다. */
-    lines.push('👉 상세 카운터·인원 계산: https://pogo-obaksa.github.io/?utm_source=kakao&utm_medium=share&tab=raids');
+       ?tab=raids 는 boot 의 라우팅이 레이드 탭을 바로 열고, 나머지 쿼리(utm_* · boss)는 주소에 남는다.
+       &boss=<id> 는 그 보스의 약점·카운터·인원 계산을 바로 띄운다(첫 보스가 아니라). */
+    lines.push('👉 상세 카운터·인원 계산: https://pogo-obaksa.github.io/?utm_source=kakao&utm_medium=share&tab=raids&boss=' + encodeURIComponent(boss.id));
     return lines.join('\n');
   }
 
@@ -2164,6 +2165,15 @@
     }
   }
 
+  /* 공유 링크의 ?boss=<id> — 그 보스가 있으면 그 보스를, 없거나 오타면 null(기본 보스로 폴백) */
+  function bossFromQuery() {
+    try {
+      var id = new URLSearchParams(location.search).get('boss');
+      if (!id) return null;
+      return BOSSES.filter(function (b) { return b.id === id; })[0] || null;
+    } catch (e) { return null; }
+  }
+
   function initBossGrid() {
     var root = $('#tab-raids');
     if (!root) return;
@@ -2178,6 +2188,11 @@
       selectBoss(chip.getAttribute('data-boss'));
     });
     renderBossGrid();
+
+    /* 단톡방 공유 링크(?tab=raids&boss=<id>)로 들어오면 그 보스를 바로 연다.
+       칩·상세 패널(약점·카운터·인원 계산)이 그 보스 상태로 그려진다. */
+    var linked = bossFromQuery();
+    if (linked) { selectBoss(linked.id, { silent: true }); return; }
 
     // 첫 화면: 지금 진행 중인 보스 우선, 없으면 곧 시작하는 보스
     var active = BOSSES.filter(function (b) { return bossPhase(b) === 'now'; });
@@ -6051,6 +6066,12 @@
     } catch (e) { qTab = null; qGuide = null; }
     if (qGuide) qTab = 'guide';
     else if (qTab && qTab.indexOf('guide/') === 0) { qGuide = qTab.slice(6).split('/')[0]; qTab = 'guide'; }
+    /* ?boss=<id> 만 붙은 공유 링크도 그 보스 화면(레이드 탭)을 연다.
+       해시가 다른 탭을 가리키면 해시를 그대로 따른다. */
+    if (!qTab && !qGuide) {
+      var hashTab = (location.hash || '').replace(/^#/, '');
+      if (TABS.indexOf(hashTab) < 0 && hashTab.indexOf('guide/') !== 0 && bossFromQuery()) qTab = 'raids';
+    }
     if (qTab && TABS.indexOf(qTab) >= 0) {
       var tabHash = '#' + qTab;
       if (qTab === 'guide' && qGuide && guideBySlug(qGuide)) tabHash = '#guide/' + qGuide;
