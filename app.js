@@ -1625,7 +1625,9 @@
     ];
     if (info && info.isMega) lines.push('• 잡히는 포켓몬: ' + info.caught + ' (기본 폼)');
     if (dealers.length) lines.push('• 추천 딜러: ' + dealers.join(' / '));
-    lines.push('👉 상세 카운터·인원 계산: https://pogo-obaksa.github.io/#raids');
+    /* 단톡방에서 눌러 들어온 유입을 GA4 에서 kakao / share 로 구분한다.
+       ?tab=raids 는 boot 의 라우팅이 레이드 탭을 바로 열고, 나머지 쿼리(utm_*)는 주소에 남는다. */
+    lines.push('👉 상세 카운터·인원 계산: https://pogo-obaksa.github.io/?utm_source=kakao&utm_medium=share&tab=raids');
     return lines.join('\n');
   }
 
@@ -1643,6 +1645,463 @@
       }, 1800);
     }, '복사가 막혔구나. 브라우저 클립보드 권한을 확인해 보렴');
     track('raid_share_copy', { boss_id: boss.id, boss_name: boss.kr });
+  }
+
+  /* ─────────────── 레이드 카드 이미지 저장 (단톡방 공유용 PNG) ───────────────
+     외부 라이브러리 없이 <canvas> 로만 그린다.
+     보스 스프라이트는 CORS 를 열어 둔 jsDelivr 에서 crossOrigin='anonymous' 로 받아 그리고,
+     로드가 실패하거나 캔버스가 오염(SecurityError)되면 그림 없이 같은 카드를 다시 그려
+     toBlob 저장이 어떤 브라우저에서도 막히지 않게 한다. */
+  var CARD_W = 1080;
+  var CARD_FONT = "'Pretendard Variable',Pretendard,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR','Noto Sans CJK KR','Segoe UI',sans-serif";
+  var CARD_C = {
+    bg: '#EDF4FC', panel: '#FFFFFF', line: '#D9E6F3',
+    ink: '#0F172A', dim: '#3F4E63', muted: '#5B6B7F',
+    sky: '#0284C7', skySoft: '#E8F5FE', skyLine: '#BAE6FD',
+    mint: '#047857', mintSoft: '#ECFDF5', mintLine: '#A7F3D0',
+    danger: '#B91C1C', dangerSoft: '#FEF2F2',
+    gold: '#92400E', goldSoft: '#FEF9C3'
+  };
+
+  function cardFont(size, weight) { return (weight || 700) + ' ' + size + 'px ' + CARD_FONT; }
+
+  function cardRoundRect(ctx, x, y, w, h, r) {
+    r = Math.min(typeof r === 'number' ? r : 0, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  /* 한 줄에 들어가게 줄이고, 넘치면 … 로 자른다 */
+  function cardFit(ctx, text, maxW) {
+    text = String(text == null ? '' : text);
+    if (ctx.measureText(text).width <= maxW) return text;
+    var s = text;
+    while (s.length > 1 && ctx.measureText(s + '…').width > maxW) s = s.slice(0, -1);
+    return s + '…';
+  }
+
+  function cardWrap(ctx, text, maxW, maxLines) {
+    var words = String(text || '').split(/\s+/).filter(Boolean);
+    var lines = [], cur = '';
+    words.forEach(function (w) {
+      var next = cur ? cur + ' ' + w : w;
+      if (ctx.measureText(next).width <= maxW || !cur) { cur = next; return; }
+      lines.push(cur);
+      cur = w;
+    });
+    if (cur) lines.push(cur);
+    if (!lines.length) lines = [''];
+    if (maxLines && lines.length > maxLines) {
+      lines = lines.slice(0, maxLines);
+      lines[maxLines - 1] = cardFit(ctx, lines[maxLines - 1] + '…', maxW);
+    }
+    return lines.map(function (ln) { return cardFit(ctx, ln, maxW); });
+  }
+
+  function cardSectionLabel(ctx, text, x, y) {
+    ctx.fillStyle = CARD_C.sky;
+    cardRoundRect(ctx, x, y + 2, 8, 34, 4);
+    ctx.fill();
+    ctx.font = cardFont(31, 800);
+    ctx.fillStyle = CARD_C.ink;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(text, x + 24, y + 30);
+    return y + 34 + 24;
+  }
+
+  /* 이미지가 없을 때 자리 — 사이트의 몬스터볼과 같은 모양 */
+  function cardBallIcon(ctx, cx, cy, r) {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, 0); ctx.closePath();
+    ctx.fillStyle = '#E9534C'; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI); ctx.closePath();
+    ctx.fillStyle = '#F8FBFF'; ctx.fill();
+    ctx.strokeStyle = '#1E293B'; ctx.lineWidth = Math.max(6, r * 0.09);
+    ctx.beginPath(); ctx.arc(cx, cy, r - ctx.lineWidth / 2, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - r + 8, cy); ctx.lineTo(cx + r - 8, cy); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.32, 0, Math.PI * 2);
+    ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
+  /* 카드 한 장을 그리고, 내용이 끝난 y 를 돌려준다(높이를 내용에 맞춰 정하는 데 쓴다) */
+  function drawRaidCard(ctx, boss, info, sprite, H) {
+    var W = CARD_W;
+    var PX = 36, PY = 36, PAD = 52;
+    var pw = W - PX * 2, ph = H - PY * 2;
+    var left = PX + PAD, right = W - PX - PAD, cw = right - left;
+
+    /* 바탕 · 패널 */
+    ctx.save();
+    ctx.fillStyle = CARD_C.bg;
+    ctx.fillRect(0, 0, W, H);
+    ctx.shadowColor = 'rgba(15,23,42,.10)';
+    ctx.shadowBlur = 26;
+    ctx.shadowOffsetY = 12;
+    ctx.fillStyle = CARD_C.panel;
+    cardRoundRect(ctx, PX, PY, pw, ph, 32);
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = CARD_C.line;
+    ctx.lineWidth = 2;
+    cardRoundRect(ctx, PX + 1, PY + 1, pw - 2, ph - 2, 31);
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+
+    /* 머리글 */
+    var y = PY + 44;
+    ctx.font = cardFont(28, 800);
+    ctx.fillStyle = CARD_C.sky;
+    ctx.fillText('오박사의 포켓몬 백과사전', left, y + 26);
+    ctx.font = cardFont(24, 800);
+    ctx.fillStyle = CARD_C.muted;
+    ctx.textAlign = 'right';
+    /* '참고 (출시 정보 미확정)' 같은 데이터 표시용 문구는 카드에선 쓰지 않는다 */
+    ctx.fillText(boss.tier && boss.tier.indexOf('참고') !== 0 ? boss.tier : '레이드 요약', right, y + 26);
+    ctx.textAlign = 'left';
+    y += 26 + 24;
+    ctx.strokeStyle = CARD_C.line;
+    ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
+    y += 42;
+
+    /* ── 보스 이름 · 영문 · 타입 · 등장 기간 + 스프라이트 ── */
+    var heroTop = y;
+    var spr = 216;
+    var nameW = cw - spr - 36;
+    var nameLH = 70;
+    ctx.font = cardFont(60, 900);
+    var nameLines = cardWrap(ctx, boss.kr, nameW, 2);
+    var nb = heroTop + 54;
+    ctx.fillStyle = CARD_C.ink;
+    nameLines.forEach(function (ln, i) { ctx.fillText(ln, left, nb + i * nameLH); });
+    var cur = nb + (nameLines.length - 1) * nameLH;
+
+    cur += 40;
+    ctx.font = cardFont(26, 700);
+    ctx.fillStyle = CARD_C.muted;
+    ctx.fillText(cardFit(ctx, boss.en || '', nameW), left, cur);
+
+    var chipTop = cur + 20;
+    var chipH = 54;
+    var cx = left;
+    (boss.types || []).forEach(function (t) {
+      ctx.font = cardFont(28, 800);
+      var label = PGO.typeKo(t);
+      var chipW = Math.round(ctx.measureText(label).width + 42);
+      if (cx > left && cx + chipW > left + nameW) { cx = left; chipTop += chipH + 10; }
+      ctx.fillStyle = PGO.typeColor(t);
+      cardRoundRect(ctx, cx, chipTop, chipW, chipH, chipH / 2);
+      ctx.fill();
+      ctx.fillStyle = PGO.typeText(t);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, cx + chipW / 2, chipTop + chipH / 2 + 1);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      cx += chipW + 10;
+    });
+    var blockBottom = chipTop + chipH;
+
+    if (boss.avail) {
+      blockBottom += 40;
+      ctx.font = cardFont(23, 700);
+      ctx.fillStyle = CARD_C.muted;
+      ctx.fillText(cardFit(ctx, '등장 기간 ' + boss.avail, nameW), left, blockBottom);
+    }
+
+    var scx = right - spr / 2;
+    var scy = heroTop + Math.max(blockBottom - heroTop, spr) / 2;
+    ctx.fillStyle = '#F1F8FF';
+    ctx.beginPath();
+    ctx.arc(scx, scy, spr / 2 + 8, 0, Math.PI * 2);
+    ctx.fill();
+    if (sprite && sprite.width) {
+      var k = Math.min(spr / sprite.width, spr / sprite.height);
+      ctx.drawImage(sprite, scx - (sprite.width * k) / 2, scy - (sprite.height * k) / 2, sprite.width * k, sprite.height * k);
+    } else {
+      cardBallIcon(ctx, scx, scy, spr * 0.32);
+    }
+
+    y = heroTop + Math.max(blockBottom - heroTop, spr) + 34;
+
+    /* ── 약점 ── */
+    y = cardSectionLabel(ctx, '약점', left, y);
+    var weak = PGO.weaknesses(boss.types || []);
+    if (!weak.length) {
+      ctx.font = cardFont(28, 700);
+      ctx.fillStyle = CARD_C.muted;
+      ctx.fillText('약점이 없단다. 어떤 타입으로 때려도 반감이란다.', left, y + 34);
+      y += 34 + 34;
+    } else {
+      var rowY = y, hgt = 56, gap = 10;
+      var ux = left;
+      weak.forEach(function (w) {
+        var isDbl = w.mult > 2.5;
+        var multTxt = isDbl ? '×2.56' : '×' + w.mult.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+        ctx.font = cardFont(28, 800);
+        var chipW = Math.round(ctx.measureText(w.ko).width + 38);
+        ctx.font = cardFont(25, 900);
+        var pillW = Math.round(ctx.measureText(multTxt).width + 28);
+        var unitW = chipW + 8 + pillW;
+        if (ux > left && ux + unitW > right) { ux = left; rowY += hgt + gap; }
+
+        ctx.fillStyle = w.color;
+        cardRoundRect(ctx, ux, rowY, chipW, hgt, hgt / 2);
+        ctx.fill();
+        ctx.fillStyle = PGO.typeText(w.type);
+        ctx.font = cardFont(28, 800);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(w.ko, ux + chipW / 2, rowY + hgt / 2 + 1);
+
+        ctx.fillStyle = isDbl ? CARD_C.dangerSoft : CARD_C.goldSoft;
+        cardRoundRect(ctx, ux + chipW + 8, rowY, pillW, hgt, hgt / 2);
+        ctx.fill();
+        ctx.fillStyle = isDbl ? CARD_C.danger : CARD_C.gold;
+        ctx.font = cardFont(25, 900);
+        ctx.fillText(multTxt, ux + chipW + 8 + pillW / 2, rowY + hgt / 2 + 1);
+
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+        ux += unitW + gap;
+      });
+      y = rowY + hgt + 32;
+    }
+
+    /* ── 포획 100% CP ── */
+    y = cardSectionLabel(ctx, '포획 100% CP', left, y);
+    if (info) {
+      var boxW = Math.floor((cw - 18) / 2), boxH = 166;
+      var boxes = [
+        { label: 'Lv.20 (기본)', max: info.lv20.max, min: info.lv20.min, boost: false },
+        { label: 'Lv.25 (날씨 부스트)', max: info.lv25.max, min: info.lv25.min, boost: true }
+      ];
+      boxes.forEach(function (b, i) {
+        var bx = left + i * (boxW + 18);
+        ctx.fillStyle = b.boost ? CARD_C.mintSoft : CARD_C.skySoft;
+        cardRoundRect(ctx, bx, y, boxW, boxH, 22);
+        ctx.fill();
+        ctx.strokeStyle = b.boost ? CARD_C.mintLine : CARD_C.skyLine;
+        ctx.lineWidth = 2;
+        cardRoundRect(ctx, bx + 1, y + 1, boxW - 2, boxH - 2, 21);
+        ctx.stroke();
+
+        ctx.font = cardFont(23, 800);
+        ctx.fillStyle = b.boost ? CARD_C.mint : CARD_C.sky;
+        ctx.fillText(b.label, bx + 24, y + 42);
+        ctx.font = cardFont(54, 900);
+        ctx.fillStyle = CARD_C.ink;
+        ctx.fillText(num(b.max), bx + 24, y + 104);
+        ctx.font = cardFont(22, 700);
+        ctx.fillStyle = CARD_C.muted;
+        ctx.fillText('최저 ' + num(b.min) + ' (' + info.minIV + '/' + info.minIV + '/' + info.minIV + ')', bx + 24, y + 142);
+      });
+      y += boxH + 24;
+    } else {
+      ctx.font = cardFont(28, 700);
+      ctx.fillStyle = CARD_C.muted;
+      ctx.fillText('포획 CP 자료가 없단다.', left, y + 34);
+      y += 34 + 30;
+    }
+
+    /* ── 짧은 안내(그림자 최저 개체값 · 메가 · 맥스) ── */
+    var notes = [];
+    if (info && info.isMega) notes.push('메가 레이드에서 잡히는 건 기본 폼 — ' + info.caught + ' 종족값으로 계산했단다.');
+    if (info && info.isShadow) notes.push('그림자 레이드는 최저 개체값이 6/6/6 — 최저 CP가 일반보다 낮단다.');
+    if (info && info.isMax) notes.push('맥스배틀 포획은 Lv.20이 기본 — 날씨 부스트는 자료가 갈린단다.');
+    if (notes.length) {
+      ctx.font = cardFont(23, 700);
+      ctx.fillStyle = CARD_C.muted;
+      notes.forEach(function (note) {
+        cardWrap(ctx, note, cw, 2).forEach(function (ln) {
+          ctx.fillText(ln, left, y + 24);
+          y += 32;
+        });
+      });
+      y += 24;
+    }
+
+    /* ── 추천 딜러 TOP 3 ── */
+    var dealers = bossDealers(boss, 3);
+    if (dealers.length) {
+      y = cardSectionLabel(ctx, '추천 딜러 TOP ' + dealers.length, left, y);
+      var rowH = 66;
+      dealers.forEach(function (nm, i) {
+        ctx.fillStyle = CARD_C.skySoft;
+        ctx.beginPath();
+        ctx.arc(left + 26, y + 28, 26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = CARD_C.sky;
+        ctx.font = cardFont(25, 900);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(i + 1), left + 26, y + 29);
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+
+        ctx.font = cardFont(34, 800);
+        ctx.fillStyle = CARD_C.ink;
+        ctx.fillText(cardFit(ctx, nm, cw - 80), left + 70, y + 40);
+        if (i < dealers.length - 1) {
+          ctx.strokeStyle = '#EDF3F9';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(left + 70, y + rowH - 5);
+          ctx.lineTo(right, y + rowH - 5);
+          ctx.stroke();
+        }
+        y += rowH;
+      });
+      y += 4;
+    }
+
+    /* ── 출처 ── */
+    y += 10;
+    ctx.strokeStyle = CARD_C.line;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
+    y += 42;
+    ctx.textAlign = 'center';
+    ctx.font = cardFont(30, 900);
+    ctx.fillStyle = CARD_C.sky;
+    ctx.fillText('pogo-obaksa.github.io', W / 2, y);
+    ctx.font = cardFont(22, 700);
+    ctx.fillStyle = CARD_C.muted;
+    ctx.fillText('약점 · 포획 CP · 추천 딜러 · 인원 계산', W / 2, y + 34);
+    ctx.textAlign = 'left';
+    return y + 34 + 10;
+  }
+
+  /* 스프라이트(공식 일러스트 → 픽셀 스프라이트 순) — 모두 CORS 허용 CDN 이다 */
+  function loadCardSprite(boss, cb) {
+    var urls = [
+      ART_BASE + boss.dex + '.png',
+      SPRITE(boss.dex)
+    ];
+    var i = 0;
+    var next = function () {
+      if (i >= urls.length) { cb(null); return; }
+      var img = new Image();
+      var settled = false;
+      var timer = setTimeout(function () { if (!settled) { settled = true; next(); } }, 4000);
+      img.crossOrigin = 'anonymous';
+      img.onload = function () {
+        if (settled) return;
+        settled = true; clearTimeout(timer);
+        cb(img);
+      };
+      img.onerror = function () {
+        if (settled) return;
+        settled = true; clearTimeout(timer);
+        next();
+      };
+      img.src = urls[i++];
+    };
+    next();
+  }
+
+  /* canvas → PNG Blob. 오염된 캔버스면 SecurityError 가 나므로 그것도 결과로 돌려준다 */
+  function cardToPng(canvas, cb) {
+    var done = false;
+    var finish = function (blob, err) { if (done) return; done = true; cb(blob, err); };
+    try {
+      if (canvas.toBlob) {
+        canvas.toBlob(function (blob) { blob ? finish(blob) : finish(null, 'empty'); }, 'image/png');
+        return;
+      }
+      var data = canvas.toDataURL('image/png');
+      var bin = atob(data.split(',')[1]);
+      var arr = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      finish(new Blob([arr], { type: 'image/png' }));
+    } catch (e) { finish(null, 'error'); }
+  }
+
+  function buildRaidCard(boss, opts, cb) {
+    var info = bossCatchInfo(boss);
+    loadCardSprite(boss, function (sprite) {
+      if (opts && opts.noSprite) sprite = null;
+      /* 먼저 긴 캔버스에 그려 내용이 끝나는 높이를 재고, 그 높이에 맞춰 다시 그린다(글자 잘림 방지) */
+      var scratch = document.createElement('canvas');
+      scratch.width = CARD_W;
+      scratch.height = 2400;
+      var endY = drawRaidCard(scratch.getContext('2d'), boss, info, sprite, 2400);
+      var H = Math.max(1080, Math.round((endY + 40) / 20) * 20);
+      var canvas = document.createElement('canvas');
+      canvas.width = CARD_W;
+      canvas.height = H;
+      drawRaidCard(canvas.getContext('2d'), boss, info, sprite, H);
+      cb(canvas, { height: H, sprite: !!sprite });
+    });
+  }
+
+  function saveCardBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.rel = 'noopener';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () {
+      if (a.parentNode) a.parentNode.removeChild(a);
+      try { URL.revokeObjectURL(url); } catch (e) { /* 이미 해제됨 */ }
+    }, 10000);
+  }
+
+  function saveBossCard(btn) {
+    var boss = BOSSES.filter(function (b) { return b.id === activeBossId; })[0];
+    if (!boss) return;
+    if (btn && btn.getAttribute('aria-busy') === 'true') return;
+    var before = btn ? btn.innerHTML : '';
+    var setBusy = function (busy, label) {
+      if (!btn) return;
+      if (busy) {
+        btn.setAttribute('aria-busy', 'true');
+        btn.classList.add('is-busy');
+        btn.innerHTML = label;
+      } else {
+        btn.removeAttribute('aria-busy');
+        btn.classList.remove('is-busy');
+        btn.innerHTML = before;
+      }
+    };
+    var reset = function () { setBusy(false); };
+    var fail = function () {
+      toast('카드를 만들지 못했구나. 잠시 뒤 다시 눌러 보렴');
+      reset();
+    };
+    var deliver = function (blob) {
+      if (!blob) { fail(); return; }
+      saveCardBlob(blob, 'pogo-' + boss.id + '-raid.png');
+      if (btn) {
+        btn.classList.add('is-done');
+        setTimeout(function () { btn.classList.remove('is-done'); }, 1800);
+      }
+      toast('‘' + boss.kr + '’ 레이드 카드를 저장했단다! 단톡방에 바로 보내렴');
+      track('raid_card_save', { boss_id: boss.id, boss_name: boss.kr });
+      reset();
+    };
+
+    setBusy(true, '카드 그리는 중…');
+    buildRaidCard(boss, {}, function (canvas) {
+      cardToPng(canvas, function (blob, err) {
+        if (blob) { deliver(blob); return; }
+        /* 이미지 CORS·캔버스 오염으로 저장이 막히면 그림 없이 한 번 더 */
+        buildRaidCard(boss, { noSprite: true }, function (canvas2) {
+          cardToPng(canvas2, function (blob2) { deliver(blob2); });
+        });
+      });
+    });
   }
 
   function selectBoss(id, opts) {
@@ -1712,6 +2171,8 @@
     root.addEventListener('click', function (e) {
       var share = e.target.closest('#boss-share');
       if (share) { shareBoss(share); return; }
+      var card = e.target.closest('#boss-save-card');
+      if (card) { saveBossCard(card); return; }
       var chip = e.target.closest('.boss-chip');
       if (!chip) return;
       selectBoss(chip.getAttribute('data-boss'));
@@ -5685,6 +6146,8 @@
     bossCatchInfo: bossCatchInfo,
     bossShareText: bossShareText,
     shareBoss: shareBoss,
+    saveBossCard: saveBossCard,
+    raidCard: { build: buildRaidCard, draw: drawRaidCard },
     goDexAction: goDexAction,
     goHome: goHome,
     events: EVENTS,

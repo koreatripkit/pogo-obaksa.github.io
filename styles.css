@@ -511,7 +511,17 @@ main{
 .boss-share .ui-ico{font-size:13px;}
 .boss-share:hover{border-color:#7DD3FC;background:#F8FCFF;}
 .boss-share.is-copied{background:var(--mint-soft);border-color:#A7F3D0;color:#047857;}
+.boss-card-save{background:#EEF9FF;border-color:#BAE6FD;color:#0369A1;}
+.boss-card-save:hover{border-color:#7DD3FC;background:#E0F2FE;}
+.boss-card-save.is-done{background:var(--mint-soft);border-color:#A7F3D0;color:#047857;}
+.boss-card-save.is-busy{opacity:.7;cursor:progress;}
+.boss-card-save:disabled{opacity:.7;cursor:progress;}
 .boss-actions-hint{font-size:11px;font-weight:600;color:var(--muted-2);word-break:keep-all;}
+@media(max-width:470px){
+  .boss-actions{gap:8px;}
+  .boss-actions .boss-share{flex:1 1 0;justify-content:center;padding:9px 10px;font-size:12px;min-width:0;}
+  .boss-actions-hint{flex:1 1 100%;}
+}
 @media(max-width:359px){ .boss-catch{grid-template-columns:1fr;} }
 /* 계산기 패널로 이동했을 때 한 번 반짝 (도감 → IV·육성 바로가기) */
 .is-flash{animation:panelFlash 1.1s ease-out 1;}
