@@ -47,7 +47,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23f5f7ff' stroke='%230b1020' stroke-width='8'/%3E%3Cpath d='M6 50h88' stroke='%230b1020' stroke-width='8'/%3E%3Ccircle cx='50' cy='50' r='14' fill='%230b1020'/%3E%3Ccircle cx='50' cy='50' r='6' fill='%23f5f7ff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-<link rel="stylesheet" href="styles.css?v=20261204e">
+<link rel="stylesheet" href="styles.css?v=20261204f">
 </head>
 <body>
 
@@ -370,12 +370,14 @@
         <div class="weather-row" id="boss-weather"></div>
       </div>
 
-      <h4 class="sub-head">추천 카운터 TOP 6</h4>
+      <h4 class="sub-head" id="counter-head">추천 카운터 TOP 6</h4>
       <div class="counter-list" id="boss-counters"></div>
 
+      <div class="max-guide" id="max-guide" hidden></div>
+
       <div class="rc-block" id="raid-count">
-        <h4 class="sub-head">몇 명이면 깰까? — 인원별 클리어 계산</h4>
-        <div class="rc-form">
+        <h4 class="sub-head" id="rc-heading">몇 명이면 깰까? — 인원별 클리어 계산</h4>
+        <div class="rc-form" id="rc-form">
           <label class="field">
             <span>참여 인원</span>
             <select id="rc-people">
@@ -411,19 +413,54 @@
             </select>
           </label>
         </div>
+        <div class="rc-form" id="rc-max-form" hidden>
+          <label class="field">
+            <span>참여 인원 (4인 1팀)</span>
+            <select id="rc-max-people">
+              <option value="4">4명 (1팀)</option>
+              <option value="8">8명 (2팀)</option>
+              <option value="10" selected>10명</option>
+              <option value="15">15명</option>
+              <option value="20">20명</option>
+              <option value="40">40명</option>
+              <option value="100">100명 (로비 최대)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>맥스무브 레벨</span>
+            <select id="rc-max-level">
+              <option value="1">Lv.1 (거다이맥스 350 · 다이맥스 250)</option>
+              <option value="2">Lv.2 (400 · 300)</option>
+              <option value="3" selected>Lv.3 MAX! (450 · 350)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>날씨 부스트</span>
+            <select id="rc-max-weather">
+              <option value="0" selected>없음</option>
+              <option value="1">있음 (+20%)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>프렌드 보너스</span>
+            <select id="rc-max-friend">
+              <option value="none" selected>없음</option>
+              <option value="ultra">울트라 (+7%)</option>
+              <option value="best">베스트 (+10%)</option>
+            </select>
+          </label>
+        </div>
         <div class="rc-verdict" id="rc-verdict" aria-live="polite"></div>
         <div class="rc-table" id="rc-table"></div>
         <p class="rc-note" id="rc-note"></p>
       </div>
-      <p class="fineprint" style="margin-top:10px">
+      <p class="fineprint" id="raid-fineprint" style="margin-top:10px">
         <strong>졸업 스킬</strong>은 그 포켓몬이 쓸 수 있는 조합 중 사이클 DPS가 가장 높은 노말·스페셜 기술이고,
         <span class="elite">ⓔ</span>는 엘리트 기술(기술머신·이벤트 한정)이란다. 순위는 40레벨·개체값 15 기준
         사이클 딜량과 내구를 합친 종합 지수라서, 실제 레이드에서는 보스의 기술과 파티 구성에 따라 달라질 수 있단다.
         메가진화 포켓몬의 같은 타입 파티 버프(1.3배)는 넣지 않고 각자 단독 화력만 계산했단다.
         기술 위력·상성은 pogoapi.net 공개 데이터(2026-11)를 썼고, 게임 업데이트로 수치가 바뀌면 순위도 달라진단다.
       </p>
-
-      <div class="max-tip" id="max-tip" hidden></div>
     </article>
 
     <!-- 제휴 배너 자리 2 — app.js 의 ENABLE_AFFILIATE_BANNERS 가 true 일 때만 채워진다 -->
@@ -1285,7 +1322,7 @@
 
 <script src="data/types.js"></script>
 <script src="data/events.js?v=20261204a"></script>
-<script src="data/raids.js?v=20261130r1"></script>
+<script src="data/raids.js?v=20261204r1"></script>
 <script src="data/pokedex.js"></script>
 <script src="data/cpm.js"></script>
 <script src="data/catch-cp.js?v=20261201r1"></script>
@@ -1295,6 +1332,6 @@
 <script src="data/sprites.js"></script>
 <script src="data/guides.js?v=20261130r1"></script>
 <script src="data/evolutions.js?v=20261128r1"></script>
-<script src="app.js?v=20261204f"></script>
+<script src="app.js?v=20261204g"></script>
 </body>
 </html>

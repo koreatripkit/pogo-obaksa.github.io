@@ -53,7 +53,7 @@ SITE = 'https://pogo-obaksa.github.io'
 SITE_NAME = '오박사의 포켓몬 백과사전'
 GA_ID = 'G-HXJPTGF30R'
 ADSENSE_ID = 'pub-2879207392914466'
-STYLES_V = '20261202r1'
+STYLES_V = '20261204f'
 KST = timezone(timedelta(hours=9))
 
 # 레이드 페이지만의 작은 보정 — 보스 칩(.boss-chip)은 허브에서 한 줄 말줄임으로 쓰지만,
@@ -163,6 +163,7 @@ class Data:
         self.root = root
         self.bosses = read_literal(self._src('data/raids.js'), 'BOSSES')
         self.counters = self._normalize_counters(read_literal(self._src('data/raids.js'), 'COUNTERS'))
+        self.max_counters = read_literal(self._src('data/raids.js'), 'MAX_COUNTERS')
         self.max_tips = read_literal(self._src('data/raids.js'), 'MAX_TIPS')
         self.raid_top = read_literal(self._src('data/raid-counters.js'), 'HUB_RAID_TOP')
         self.dex = read_literal(self._src('data/pokedex.js'), 'HUB_POKEDEX')
@@ -174,8 +175,10 @@ class Data:
 
         self.by_type = {t['id']: t for t in self.types}
         self.dex_by_en = {}
+        self.dex_by_id = {}
         for e in self.dex:
             self.dex_by_en.setdefault(e['e'], e)
+            self.dex_by_id.setdefault(e['id'], e)
         self.guides = self._load_guides()
 
     def _src(self, rel):
@@ -425,7 +428,48 @@ def compute_counters(data, boss, limit=6):
     } for p in picks]
 
 
+MAX_DMG_DIV = 336          # 40레벨·맥스무브 MAX 기준 공개 시뮬레이터 수치와 맞춘 계수
+def max_move_power(form, level=3):
+    arr = (350, 400, 450) if form in ('gmax', 'special') else (250, 300, 350)
+    return arr[max(0, min(2, level - 1))]
+
+
+def compute_max_counters(data, boss, limit=6):
+    """app.js 의 computeMaxCounters() 이식 — 맥스배틀은 다이맥스·거다이맥스만 출전한다."""
+    defs = boss['types']
+    scored = []
+    for c in data.max_counters:
+        e = data.dex_by_id.get(c.get('dex'))
+        if not e:
+            continue
+        mv = c['mv']
+        form = c.get('form', 'dmax')
+        power = max_move_power(form)
+        stab = 1.2 if mv['type'] in (c.get('types') or []) else 1
+        eff = data.multi(mv['type'], defs)
+        dmg = e['a'] * power * stab * eff / MAX_DMG_DIV
+        scored.append({
+            'n': c['n'], 'tag': '거다이맥스' if form == 'gmax' else ('특수' if form == 'special' else '다이맥스'),
+            't': list(c.get('types') or []), 'dex': c.get('dex'),
+            'f': (c.get('fast') or {}).get('kr', ''), 'fEn': (c.get('fast') or {}).get('en', ''),
+            'c': mv.get('en') or ('맥스무브(' + data.type_ko(mv['type']) + ')'),
+            'cEn': '' if mv.get('en') else '', 'mvType': mv['type'], 'power': power,
+            'eff': eff, 'dps': int(dmg), 'score': dmg,
+        })
+    scored.sort(key=lambda x: -x['score'])
+    picks = [x for x in scored if x['eff'] >= 1.5]
+    if len(picks) < limit:
+        for x in scored:
+            if len(picks) >= limit:
+                break
+            if x['eff'] < 1.5 and x not in picks:
+                picks.append(x)
+    return picks[:limit]
+
+
 def boss_counters(data, boss):
+    if boss.get('max'):
+        return compute_max_counters(data, boss), 'max'
     rows = data.raid_top.get(boss['id'])
     if rows:
         return [dict(r) for r in rows], 'raid-counters'
@@ -433,6 +477,8 @@ def boss_counters(data, boss):
 
 
 def counter_sprite(data, row):
+    if row.get('dex'):
+        return row['dex']
     for key in (row['n'], row.get('en', '')):
         if key in data.sprite_map:
             return data.sprite_map[key]
@@ -679,6 +725,19 @@ def weakness_sentence(data, boss, weak, resist):
 def counter_note(data, boss, rows, source):
     if not rows:
         return '이 보스의 카운터 표가 아직 없단다. 허브 카운터 탭에서 직접 확인하렴.'
+    if source == 'max':
+        top = rows[0]
+        type_txt = data.type_ko(top['mvType'])
+        first = (f'1순위는 <strong>{esc(top["n"])}</strong>{josa(top["n"], "이란다", "란다")}. '
+                 f'{esc(top["c"])}({esc(type_txt)} · 위력 {top["power"]})로 보스에게 ×{top["eff"]:g} 배율로 꽂히고, '
+                 f'40레벨·맥스무브 Lv.3 기준 1회 데미지가 약 {fmt_num(top["dps"])}란다.')
+        others = ' · '.join(esc(r['n']) for r in rows[1:4])
+        tail = ''
+        if others:
+            tail = f' 이어서 {others}도 같은 약점을 찌르니 맥스 파티에 섞어 두면 안정적이란다.'
+        tail += (' 맥스배틀에는 <strong>다이맥스·거다이맥스만</strong> 나갈 수 있어서, 일반 레이드에서 쓰는 메가·전설 카운터는 파티에 넣을 수 없단다. '
+                 '4인 1팀은 딜러 2·탱커 1·힐러 1로 나누고, 탱커는 Max Guard·힐러는 Max Spirit을 맡기렴.')
+        return first + tail
     top = rows[0]
     types = counter_types(data, top)
     type_txt = '/'.join(data.type_ko(t) for t in types)
@@ -747,7 +806,7 @@ def build_boss_page(data, boss, now, build_date, neighbors):
               f'날씨 부스트 Lv.25 {fmt_num(cp["l25_min"])}~{fmt_num(cp["l25_max"])}란다.') if cp \
         else '포획 CP는 도감 종족값으로 확인한단다.'
     desc = (f'{kr} {boss["tier"]} 약점은 {weak_short}. {cp_txt} '
-            f'추천 카운터 TOP 6의 졸업 기술·DPS와 레이드 팁까지 한 장에 정리했단다.')
+            f'{("다이맥스·거다이맥스 전용 맥스 딜러 TOP 6와 1회 데미지" if boss.get("max") else "추천 카운터 TOP 6의 졸업 기술·DPS")}와 레이드 팁까지 한 장에 정리했단다.')
     if len(desc) > 165:
         desc = f'{kr} {boss["tier"]} 약점은 {weak_short}. {cp_txt} 추천 카운터 TOP 6도 같이 정리했단다.'
     if len(desc) > 165:
@@ -781,7 +840,26 @@ def build_boss_page(data, boss, now, build_date, neighbors):
         for w in weathers) if weathers else '<span class="fineprint">약점 타입을 부스트하는 날씨가 없단다.</span>'
 
     # 카운터 표 — 모바일 390px 에서도 가로 스크롤 없이 읽히도록 5열로 줄인다
-    if rows:
+    if rows and source == 'max':
+        body = []
+        for i, r in enumerate(rows, 1):
+            tag_html = ''
+            type_txt = ' · '.join(data.type_ko(t) for t in r.get('t', []))
+            body.append(
+                f'<tr><td>{i}</td>'
+                f'<td><span class="ct-name">{sprite(r.get("dex"), "", "counter-sprite", 34)}'
+                f'<span class="ct-body"><span><b>{esc(r["n"])}</b>{tag_html}</span>'
+                f'<span class="gsub">{esc(type_txt)}</span></span></span></td>'
+                f'<td>{esc(r["c"])}'
+                f'<span class="gsub">위력 {r["power"]}</span></td>'
+                f'<td>×{r["eff"]:g}</td><td>{fmt_num(r["dps"])}</td></tr>')
+        counter_table = ('<figure class="gtable-fig"><div class="gtable-wrap"><table class="gtable">'
+                         f'<caption>{esc(kr)} 추천 맥스 딜러 TOP {len(rows)} — 맥스무브·1회 데미지</caption>'
+                         '<thead><tr><th scope="col">순위</th><th scope="col">포켓몬</th>'
+                         '<th scope="col">맥스무브 (위력)</th>'
+                         '<th scope="col">배율</th><th scope="col">1회 데미지</th></tr></thead>'
+                         f'<tbody>{"".join(body)}</tbody></table></div></figure>')
+    elif rows:
         body = []
         for i, r in enumerate(rows, 1):
             types = counter_types(data, r)
@@ -841,8 +919,9 @@ def build_boss_page(data, boss, now, build_date, neighbors):
         tips = [data.max_tips[t] for t in boss['types'] if t in data.max_tips]
         tip = ' '.join(tips) if tips else ('맥스무브는 다이맥스 포켓몬의 타입을 따라간단다. '
                                            '같은 타입 다이맥스를 3마리 준비해 보렴.')
-        note_html += (f'<div class="gtip"><strong>다이맥스(맥스배틀) 안내</strong>'
-                      f'<p>{esc(tip)}<br>이 페이지의 카운터 표는 일반 레이드 기준이니 맥스배틀에서는 참고만 하렴.</p></div>')
+        note_html += (f'<div class="gtip"><strong>맥스배틀 안내</strong>'
+                      f'<p>{esc(tip)}<br>맥스배틀에는 다이맥스·거다이맥스만 나갈 수 있단다. '
+                      f'4인 1팀으로 딜러 2·탱커 1·힐러 1을 맡기고, 탱커는 Max Guard·힐러는 Max Spirit을 쓰렴.</p></div>')
 
     tools = tool_grid([
         ('/#raids', '레이드 카운터 열기', f'{esc(kr)} 약점과 카운터를 허브에서 다시 보기'),
@@ -902,10 +981,10 @@ def build_boss_page(data, boss, now, build_date, neighbors):
 </section>
 
 <section class="guide-sec" id="raid-counters">
-<h2>{esc(kr)} 추천 카운터 TOP {len(rows) if rows else 6}</h2>
+<h2>{esc(kr)} {('추천 맥스 딜러' if boss.get('max') else '추천 카운터')} TOP {len(rows) if rows else 6}</h2>
 <p>{counter_note(data, boss, rows, source)}</p>
 {counter_table}
-<p>파티는 <strong>메가(또는 원시) 1마리 + 딜러 5마리</strong>가 기본형이란다. 레이드 방에 이미 메가가 있으면 내 메가는 버프가 겹치지 않으니 그림자 딜러를 넣는 편이 낫단다.</p>
+{('<p>맥스배틀 파티는 <strong>다이맥스·거다이맥스 3마리</strong>이고, 4인 1팀은 <strong>딜러 2·탱커 1·힐러 1</strong>이 기본형이란다. 탱커는 Max Guard로 보스의 단일 공격을 끌어오고, 힐러는 Max Spirit으로 팀을 살린단다. 로비는 4인 1팀으로 나뉘고 최대 100명까지 들어간단다.</p>' if boss.get('max') else '<p>파티는 <strong>메가(또는 원시) 1마리 + 딜러 5마리</strong>가 기본형이란다. 레이드 방에 이미 메가가 있으면 내 메가는 버프가 겹치지 않으니 그림자 딜러를 넣는 편이 낫단다.</p>')}
 </section>
 
 <section class="guide-sec" id="raid-cp">
