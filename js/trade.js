@@ -4,9 +4,11 @@
    - 목록은 localStorage 에 자동 저장
    - 출력은 브라우저 <canvas> 로 직접 그려 PNG(toBlob) 로 저장·복사·공유
    - 그림은 CORS 를 열어 둔 jsDelivr·raw.githubusercontent 에서 crossOrigin='anonymous'
-     로 받는다. 포켓몬고처럼 입체(3D)로 보이는 PokeAPI other/home 렌더를 먼저 쓰고,
-     이로치는 other/home/shiny 로 색까지 바꾼다. home 그림이 없는 폼만 공식 일러스트로
-     넘어간다. 그림을 못 받으면 몬스터볼 자리로 그리고, 그래도 내보내기는 막히지 않는다.
+     로 받는다. 포켓몬은 포켓몬고 인게임 3D 아이콘(PokeMiners/pogo_assets 의 pm{도감}.icon.png ·
+     .s.icon.png(이로치) · .f{폼}.icon.png(지역 폼) · .fGIGANTAMAX.icon.png)을 먼저 쓰고,
+     그 아이콘이 아직 없는 종·폼은 PokeAPI other/home, 그다음 공식 일러스트로 넘어간다.
+   - 배경도 포켓몬고 인게임 스페셜/로케이션 배경(pogo_assets 의 sb_*.png · lc_*.png)을 그대로
+     쓴다. 그림을 못 받으면 카드에 옅은 색 그라데이션으로 대신하고, 그래도 내보내기는 막히지 않는다.
    ========================================================= */
 (function () {
   'use strict';
@@ -15,6 +17,15 @@
   var STORE_KEY = 'pgoTradeList.v1';
   var CDN = 'https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/';
   var RAW = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/';
+
+  /* 포켓몬고 인게임 에셋 (PokeMiners/pogo_assets · CORS 열려 있음)
+     - 아이콘: Images/Pokemon/Addressable Assets/pm{도감}.{f폼.}{s.}icon.png
+     - 배경  : Images/LocationCards/sb_*(스페셜 배경) · lc_*(로케이션 카드) */
+  var ICON_CDN = 'https://cdn.jsdelivr.net/gh/PokeMiners/pogo_assets@master/Images/Pokemon/Addressable%20Assets/';
+  var ICON_RAW = 'https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon/Addressable%20Assets/';
+  var BG_CDN = 'https://cdn.jsdelivr.net/gh/PokeMiners/pogo_assets@master/Images/LocationCards/';
+  var BG_RAW = 'https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/LocationCards/';
+
   var WATERMARK = 'pogo-obaksa.github.io/trade.html';
 
   var FONT = "'Pretendard Variable',Pretendard,-apple-system,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR','Noto Sans CJK KR','Segoe UI',sans-serif";
@@ -25,14 +36,53 @@
     offer: { key: 'offer', label: '드려요', color: '#F2683C' }
   };
 
+  /* 카드 배경 — 실제 포켓몬고 인게임 스페셜 배경(sb_*)과 로케이션 카드(lc_*).
+     ch  : 그림에서 실제로 그림이 있는 높이 비율(아래는 게임에서 잘려 나가는 여백이라 잘라 낸다)
+     dark: 어두운 배경이라 포켓몬 뒤에 빛무리를 깔아야 하는지
+     tint: 그림을 못 받았을 때 대신 까는 색 */
   var THEMES = [
     { id: '', label: '배경 없음' },
-    { id: 'gold', label: '반짝 골드' },
-    { id: 'pink', label: '다이맥스 핑크' },
-    { id: 'ultra', label: '울트라홀 보라' },
-    { id: 'aurora', label: '고페스트 오로라' },
-    { id: 'primal', label: '원시 레드' }
+
+    { id: 'wormhole', label: '울트라홀', g: '고페스트 · GO투어', file: 'sb_GoFest2024_wormhole.png', ch: 0.87, dark: true, tint: '#36204C' },
+    { id: 'wormhole_moon', label: '울트라홀 · 달', g: '고페스트 · GO투어', file: 'sb_GoFest2024_wormhole_moon.png', ch: 0.87, dark: true, tint: '#233673' },
+    { id: 'wormhole_sun', label: '울트라홀 · 해', g: '고페스트 · GO투어', file: 'sb_GoFest2024_wormhole_sun.png', ch: 0.87, dark: true, tint: '#3B2741' },
+    { id: 'radiance', label: '고페스트 2024 · 빛', g: '고페스트 · GO투어', file: 'sb_GoFest2024_radiance.png', ch: 1, dark: false, tint: '#E69850' },
+    { id: 'umbra', label: '고페스트 2024 · 어둠', g: '고페스트 · GO투어', file: 'sb_GoFest2024_umbra.png', ch: 0.85, dark: true, tint: '#2B5F9E' },
+    { id: 'go_fest25', label: '고페스트 2025', g: '고페스트 · GO투어', file: 'sb_GoFest2025.png', ch: 0.72, dark: true, tint: '#4A3328' },
+    { id: 'dmax', label: '다이맥스 · 에터나투스', g: '고페스트 · GO투어', file: 'sb_GoFest2025_Eternatus.png', ch: 0.79, dark: true, tint: '#3E1494' },
+    { id: 'wild', label: '와일드에어리어', g: '고페스트 · GO투어', file: 'sb_GOWA2025_Global.png', ch: 0.82, dark: true, tint: '#533559' },
+    { id: 'black', label: '블랙 (GO투어 2025)', g: '고페스트 · GO투어', file: 'sb_GoTour2025_black.png', ch: 0.87, dark: true, tint: '#121212' },
+    { id: 'white', label: '화이트 (GO투어 2025)', g: '고페스트 · GO투어', file: 'sb_GoTour2025_white.png', ch: 0.94, dark: false, tint: '#B1B1B1' },
+    { id: 'gold', label: '골드 (GO투어 2026)', g: '고페스트 · GO투어', file: 'sb_GoTour2026_gold.png', ch: 1, dark: false, tint: '#A5893B' },
+    { id: 'silver', label: '실버 (GO투어 2026)', g: '고페스트 · GO투어', file: 'sb_GoTour2026_silver.png', ch: 1, dark: false, tint: '#6F767B' },
+    { id: 'ruby', label: '루비 (GO투어 2026)', g: '고페스트 · GO투어', file: 'sb_GoTour2026_ruby.png', ch: 1, dark: false, tint: '#B37D6A' },
+    { id: 'sapphire', label: '사파이어 (GO투어 2026)', g: '고페스트 · GO투어', file: 'sb_GoTour2026_sapphire.png', ch: 0.75, dark: true, tint: '#2E4DA0' },
+    { id: 'midautumn', label: '한가위', g: '고페스트 · GO투어', file: 'sb_MidAutumn.png', ch: 1, dark: true, tint: '#2034B4' },
+    { id: 'colors', label: '축제의 색', g: '고페스트 · GO투어', file: 'sb_FestivalofColors_2026.png', ch: 1, dark: true, tint: '#4B4576' },
+    { id: 'anniv9', label: '9주년', g: '고페스트 · GO투어', file: 'sb_9thAnniversary.png', ch: 1, dark: true, tint: '#65360E' },
+    { id: 'season20', label: '시즌 20 (변신)', g: '고페스트 · GO투어', file: 'sb_Season20_TalesOfTransformation.png', ch: 0.83, dark: true, tint: '#602F5D' },
+
+    { id: 'seoul', label: '서울 (시티사파리 2023)', g: '로케이션', file: 'lc_CitySafari2023_seoul_2023.png', ch: 0.85, dark: false, tint: '#6D8191' },
+    { id: 'incheon', label: '인천 (시티사파리 2024)', g: '로케이션', file: 'lc_CitySafari2024_incheon.png', ch: 0.85, dark: false, tint: '#92A2B3' },
+    { id: 'busan', label: '부산 (불꽃축제 2025)', g: '로케이션', file: 'lc_busanFireworksFestival_2025.png', ch: 0.79, dark: false, tint: '#80AEC7' },
+    { id: 'yeouido', label: '여의도 벚꽃 (2025)', g: '로케이션', file: 'lc_CherryBlossomFest2025_yeouido.png', ch: 0.77, dark: false, tint: '#B59AA2' },
+    { id: 'osaka', label: '오사카 (고페스트 2025)', g: '로케이션', file: 'lc_GoFest2025_osaka.png', ch: 0.93, dark: false, tint: '#8B9EB8' },
+    { id: 'paris', label: '파리 (고페스트 2025)', g: '로케이션', file: 'lc_GoFest2025_paris.png', ch: 0.86, dark: false, tint: '#949FA7' }
   ];
+
+  /* 예전 저장값의 배경 이름은 지금 배경으로 옮겨 준다 */
+  var THEME_ALIAS = { pink: 'ruby', ultra: 'wormhole', aurora: 'umbra', primal: 'radiance' };
+
+  function themeById(id) {
+    for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i];
+    return null;
+  }
+
+  function normTheme(id) {
+    var key = String(id == null ? '' : id);
+    if (THEME_ALIAS[key]) key = THEME_ALIAS[key];
+    return themeById(key) ? key : '';
+  }
 
   /* 카드 왼쪽 위 미니 배지 — 그림만 보고도 바로 구분되게 */
   var MARKS = [
@@ -99,6 +149,7 @@
 
   /* ─────────────── 검색 색인 ─────────────── */
   var INDEX = [];
+  var FORM_BY_ID = {};
   (function buildIndex() {
     var dex = window.HUB_POKEDEX || [];
     var forms = window.HUB_TRADE_FORMS || [];
@@ -107,6 +158,7 @@
     });
     forms.forEach(function (f) {
       INDEX.push({ dex: f.id, name: f.n, en: '', form: f.k, base: f.b });
+      FORM_BY_ID[f.id] = f;
     });
     INDEX.sort(function (a, b) { return a.base - b.base || a.dex - b.dex; });
   })();
@@ -137,6 +189,22 @@
 
   /* ─────────────── 그림 불러오기 (canvas 용 CORS) ─────────────── */
   var imgCache = {};
+  var bgCache = {};
+
+  /* 포켓몬고 인게임 폼 이름 — pogo_assets 아이콘 파일명에 붙는 꼬리표 */
+  var FORM_SUFFIX = { alola: 'fALOLA', galar: 'fGALARIAN', hisui: 'fHISUIAN', gmax: 'fGIGANTAMAX' };
+
+  function formSuffix(form, name) {
+    if (!form) return '';
+    if (form === 'paldea') {
+      var n = String(name || '');
+      if (n.indexOf('컴뱃') >= 0) return 'fPALDEA_COMBAT';
+      if (n.indexOf('아쿠아') >= 0) return 'fPALDEA_AQUA';
+      if (n.indexOf('블레이즈') >= 0) return 'fPALDEA_BLAZE';
+      return 'fPALDEA';
+    }
+    return FORM_SUFFIX[form] || '';
+  }
 
   /* 포켓몬고 모델처럼 입체로 보이는 home 렌더 — 이로치는 home/shiny */
   function homePath(dex, shiny) {
@@ -145,29 +213,51 @@
   function artPath(dex, shiny) {
     return 'sprites/pokemon/other/official-artwork/' + (shiny ? 'shiny/' : '') + dex + '.png';
   }
-  function imgKey(dex, shiny) { return String(dex) + (shiny ? 's' : ''); }
+  function imgKey(it) {
+    return String(it.base || it.dex) + '|' + (it.form || '') + '|' + (it.shiny ? 's' : 'n') + '|' + it.dex;
+  }
 
-  function artUrls(dex, shiny) {
-    var urls = [
-      CDN + homePath(dex, shiny),
-      RAW + homePath(dex, shiny),
-      /* home 그림이 아직 없는 폼(일부 거다이맥스 등)은 공식 일러스트로 넘어간다 */
-      CDN + artPath(dex, shiny),
-      RAW + artPath(dex, shiny)
-    ];
+  function pushIcon(urls, file) {
+    /* raw.githubusercontent 가 이 저장소에서는 더 안정적이다 — jsDelivr 는 저장소가 커서
+       (50MB 제한) 파일에 따라 403 을 돌려주므로 뒤에 둔다. */
+    urls.push(ICON_RAW + file, ICON_CDN + file);
+  }
+
+  /* 포켓몬고 인게임 아이콘 → (없으면) 3D home → 공식 일러스트 순서.
+     지역 폼·거다이맥스는 인게임 아이콘이 아직 없는 종이 있어서, 그때는 폼이 살아 있는
+     home/일러스트로 먼저 넘어가고 인게임 기본 아이콘은 맨 뒤에 둔다. */
+  function artUrls(dex, base, form, name, shiny) {
+    var urls = [];
+    var fs = formSuffix(form, name);
+    var b = base || dex;
+    if (fs) {
+      if (shiny) pushIcon(urls, 'pm' + b + '.' + fs + '.s.icon.png');
+      pushIcon(urls, 'pm' + b + '.' + fs + '.icon.png');
+    } else {
+      if (shiny) pushIcon(urls, 'pm' + b + '.s.icon.png');
+      pushIcon(urls, 'pm' + b + '.icon.png');
+    }
+    urls.push(CDN + homePath(dex, shiny), RAW + homePath(dex, shiny));
+    /* home 그림이 아직 없는 폼(일부 거다이맥스 등)은 공식 일러스트로 넘어간다 */
+    urls.push(CDN + artPath(dex, shiny), RAW + artPath(dex, shiny));
     if (shiny) {
+      urls.push(CDN + homePath(dex, false), RAW + homePath(dex, false));
       urls.push(CDN + artPath(dex, false), RAW + artPath(dex, false));
+    }
+    if (fs) {
+      if (shiny) pushIcon(urls, 'pm' + b + '.s.icon.png');
+      pushIcon(urls, 'pm' + b + '.icon.png');
     }
     urls.push(CDN + 'sprites/pokemon/' + dex + '.png', RAW + 'sprites/pokemon/' + dex + '.png');
     return urls;
   }
 
-  function loadArt(dex, shiny) {
-    var key = imgKey(dex, shiny);
+  function loadArt(it) {
+    var key = imgKey(it);
     if (imgCache[key]) return imgCache[key];
     var rec = { img: null, done: false, waiters: [] };
     imgCache[key] = rec;
-    var urls = artUrls(dex, !!shiny);
+    var urls = artUrls(it.dex, it.base, it.form, it.name, !!it.shiny);
     var i = 0;
     function next() {
       if (i >= urls.length) {
@@ -211,13 +301,67 @@
     scheduleDraw();
   }
 
-  function whenImage(dex, shiny) {
+  function whenArt(it) {
     return new Promise(function (resolve) {
-      var rec = loadArt(dex, !!shiny);
+      var rec = loadArt(it);
       if (rec.done) { resolve(rec.img); return; }
       rec.waiters.push(function () { resolve(rec.img); });
       /* 느린 회선에서도 내보내기가 멈추지 않게 하는 안전장치 */
-      setTimeout(function () { resolve(rec.img); }, 7000);
+      setTimeout(function () { resolve(rec.img); }, 9000);
+    });
+  }
+
+  /* 인게임 스페셜·로케이션 배경 — 첫 화면에서는 쓰는 배경만 받는다 */
+  function loadBg(id) {
+    var t = themeById(id);
+    if (!t || !t.file) return null;
+    if (bgCache[id]) return bgCache[id];
+    var rec = { img: null, done: false, waiters: [] };
+    bgCache[id] = rec;
+    var urls = [BG_RAW + t.file, BG_CDN + t.file];
+    var i = 0;
+    function next() {
+      if (i >= urls.length) {
+        rec.done = true;
+        flush(rec);
+        return;
+      }
+      var im = new Image();
+      var settled = false;
+      var timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        next();
+      }, 9000);
+      im.crossOrigin = 'anonymous';
+      im.onload = function () {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        rec.img = im;
+        rec.done = true;
+        flush(rec);
+      };
+      im.onerror = function () {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        next();
+      };
+      im.src = urls[i];
+      i += 1;
+    }
+    next();
+    return rec;
+  }
+
+  function whenBg(id) {
+    return new Promise(function (resolve) {
+      var rec = loadBg(id);
+      if (!rec) { resolve(null); return; }
+      if (rec.done) { resolve(rec.img); return; }
+      rec.waiters.push(function () { resolve(rec.img); });
+      setTimeout(function () { resolve(rec.img); }, 11000);
     });
   }
 
@@ -229,6 +373,7 @@
     return {
       uid: 'i' + (uidSeq++),
       dex: entry.dex,
+      base: entry.base || entry.dex,
       name: entry.name,
       form: entry.form || '',
       dir: state.dir,
@@ -280,11 +425,15 @@
         return {
           uid: 'i' + (uidSeq++),
           dex: Number(it.dex),
+          /* 예전 저장값에는 포켓몬고 도감번호(base)가 없다 — 폼 표에서 찾아 채운다 */
+          base: Number(it.base) > 0
+            ? Number(it.base)
+            : (it.form && FORM_BY_ID[Number(it.dex)] ? FORM_BY_ID[Number(it.dex)].b : Number(it.dex)),
           name: String(it.name),
           form: it.form || '',
           dir: it.dir === 'offer' ? 'offer' : 'want',
           shiny: !!it.shiny,
-          theme: THEMES.some(function (t) { return t.id === it.theme; }) ? it.theme : '',
+          theme: normTheme(it.theme),
           /* 배지를 고른 적이 있으면 그 값을 그대로(없음 포함), 예전 저장값이면 거다이맥스 폼만 자동 */
           mark: Object.prototype.hasOwnProperty.call(it, 'mark') && isMark(it.mark)
             ? (it.mark || '')
@@ -296,19 +445,29 @@
   }
 
   /* ─────────────── 화면: 목록 ─────────────── */
-  /* 목록·검색 썸네일도 같은 3D(home) 그림을 쓴다 — 이로치면 이로치 색.
-     캔버스와 같은 순서(jsDelivr home → raw home → 공식 일러스트)로 넘긴다. */
-  function thumbSrcs(dex, shiny) {
-    return [
-      CDN + homePath(dex, !!shiny),
-      RAW + homePath(dex, !!shiny),
-      CDN + artPath(dex, !!shiny),
-      RAW + artPath(dex, !!shiny)
-    ];
+  /* 목록·검색 썸네일도 같은 포켓몬고 인게임 아이콘을 쓴다 — 이로치면 이로치 색.
+     캔버스와 같은 순서(인게임 폼 아이콘 → 3D home → 공식 일러스트)로 넘긴다. */
+  function thumbSrcs(dex, base, form, name, shiny) {
+    var fs = formSuffix(form, name);
+    var b = base || dex;
+    var out = [];
+    if (fs) {
+      if (shiny) out.push(ICON_RAW + 'pm' + b + '.' + fs + '.s.icon.png');
+      out.push(ICON_RAW + 'pm' + b + '.' + fs + '.icon.png');
+      out.push(ICON_RAW + 'pm' + b + (shiny ? '.s' : '') + '.icon.png');
+      out.push(ICON_CDN + 'pm' + b + '.' + fs + '.icon.png');
+    } else {
+      if (shiny) out.push(ICON_RAW + 'pm' + b + '.s.icon.png');
+      out.push(ICON_RAW + 'pm' + b + '.icon.png');
+      out.push(ICON_CDN + 'pm' + b + (shiny ? '.s' : '') + '.icon.png');
+    }
+    out.push(CDN + homePath(dex, !!shiny));
+    out.push(CDN + artPath(dex, !!shiny));
+    return out;
   }
 
-  function thumbTag(dex, shiny, size, cls) {
-    var urls = thumbSrcs(dex, !!shiny);
+  function thumbTag(dex, base, form, name, shiny, size, cls) {
+    var urls = thumbSrcs(dex, base, form, name, !!shiny);
     return '<img' + (cls ? ' class="' + cls + '"' : '') +
       ' src="' + urls[0] + '" data-tl-thumb="' + urls.join('|') + '" data-i="0"' +
       ' alt="" width="' + size + '" height="' + size + '" loading="lazy">';
@@ -330,10 +489,20 @@
     }, true);
   }
 
+  /* 배경 고르기 — 실제 인게임 배경을 묶어서 보여 준다 */
   function themeOptions(selected) {
-    return THEMES.map(function (t) {
-      return '<option value="' + t.id + '"' + (t.id === selected ? ' selected' : '') + '>' +
+    var head = '';
+    var groups = [];
+    var at = {};
+    THEMES.forEach(function (t) {
+      var opt = '<option value="' + t.id + '"' + (t.id === selected ? ' selected' : '') + '>' +
         esc(t.label) + '</option>';
+      if (!t.g) { head += opt; return; }
+      if (!at[t.g]) { at[t.g] = []; groups.push(t.g); }
+      at[t.g].push(opt);
+    });
+    return head + groups.map(function (g) {
+      return '<optgroup label="' + esc(g) + '">' + at[g].join('') + '</optgroup>';
     }).join('');
   }
 
@@ -348,7 +517,7 @@
     var badge = it.form ? '<span class="tl-badge is-' + it.form + '">' + esc(FORM_LABEL[it.form] || '') + '</span>' : '';
     return '' +
       '<li class="tl-row" data-uid="' + it.uid + '">' +
-        thumbTag(it.dex, it.shiny, 44, 'tl-thumb') +
+        thumbTag(it.dex, it.base, it.form, it.name, it.shiny, 44, 'tl-thumb') +
         '<div class="tl-row-main">' +
           '<p class="tl-name">' + esc(it.name) + ' ' + badge + '</p>' +
           '<div class="tl-row-tools">' +
@@ -424,7 +593,7 @@
       var badge = e.form ? '<span class="tl-badge is-' + e.form + '">' + esc(FORM_LABEL[e.form] || '') + '</span>' : '';
       return '<li class="tl-suggest-item" role="option" id="tl-opt-' + i + '" data-i="' + i + '"' +
         ' aria-selected="' + (i === 0 ? 'true' : 'false') + '">' +
-        thumbTag(e.dex, false, 34, '') +
+        thumbTag(e.dex, e.base, e.form, e.name, false, 34, '') +
         '<span class="tl-suggest-name">' + esc(e.name) + '</span>' + badge +
         '<span class="tl-suggest-no">#' + e.dex + '</span>' +
         '</li>';
@@ -565,12 +734,6 @@
     return sizes[sizes.length - 1];
   }
 
-  /* 작은 시드 난수 — 같은 카드가 다시 그려져도 무늬가 그대로이게 */
-  function seeded(seed) {
-    var s = Math.sin(seed * 12.9898) * 43758.5453;
-    return s - Math.floor(s);
-  }
-
   function sparkle(ctx, cx, cy, r, color) {
     ctx.save();
     ctx.translate(cx, cy);
@@ -592,153 +755,47 @@
     ctx.restore();
   }
 
-  /* 카드 안쪽 스페셜 배경 — 게임 이미지를 쓰지 않고 여기서 직접 그린 무늬만 쓴다 */
-  function paintTheme(ctx, x, y, w, h, theme, seed) {
-    if (!theme) {
-      var base = ctx.createLinearGradient(x, y, x, y + h);
-      base.addColorStop(0, '#FFFFFF');
-      base.addColorStop(1, '#FAF8FF');
-      ctx.fillStyle = base;
-      ctx.fillRect(x, y, w, h);
-      return;
-    }
-
+  /* 카드 안쪽 배경 — 실제 포켓몬고 인게임 스페셜·로케이션 배경을 카드에 꽉 차게 깐다.
+     세로로 남는 여백(게임에서 잘려 나가는 아래쪽)은 잘라 내고, 가로는 가운데를 남긴다.
+     그림을 아직 못 받았거나 실패하면 배경 색 그라데이션으로 대신해 빈 카드가 되지 않게 한다. */
+  function paintBg(ctx, x, y, w, h, id) {
     ctx.save();
     roundRect(ctx, x, y, w, h, 18);
     ctx.clip();
 
-    var g;
-    if (theme === 'gold') {
-      g = ctx.createLinearGradient(x, y, x + w, y + h);
-      g.addColorStop(0, '#FFFDF4');
-      g.addColorStop(0.55, '#FFF0C4');
-      g.addColorStop(1, '#FFE49B');
-      ctx.fillStyle = g;
+    var t = themeById(id);
+    var rec = t && t.file ? bgCache[t.id] : null;
+    var img = rec && rec.img;
+
+    if (!img) {
+      var base = ctx.createLinearGradient(x, y, x + w, y + h);
+      base.addColorStop(0, t && t.file ? (t.tint || '#EEEAFB') : '#FFFFFF');
+      base.addColorStop(1, t && t.file ? (t.tint || '#EEEAFB') : '#FAF8FF');
+      ctx.fillStyle = base;
       ctx.fillRect(x, y, w, h);
-      for (var i = 0; i < 7; i++) {
-        var sx = x + 14 + seeded(seed + i) * (w - 28);
-        var sy = y + 14 + seeded(seed + i + 40) * (h - 28);
-        ctx.globalAlpha = 0.28 + seeded(seed + i + 80) * 0.4;
-        sparkle(ctx, sx, sy, 3.2 + seeded(seed + i + 120) * 4, '#D99A18');
+      if (t && t.file) {
+        var lift = ctx.createLinearGradient(x, y, x, y + h);
+        lift.addColorStop(0, 'rgba(255,255,255,.55)');
+        lift.addColorStop(1, 'rgba(255,255,255,.08)');
+        ctx.fillStyle = lift;
+        ctx.fillRect(x, y, w, h);
       }
-      ctx.globalAlpha = 0.22;
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 12;
-      ctx.beginPath();
-      ctx.moveTo(x - 20, y + h * 0.72);
-      ctx.lineTo(x + w * 0.8, y - 24);
-      ctx.stroke();
-    } else if (theme === 'pink') {
-      g = ctx.createRadialGradient(x + w / 2, y + h * 0.78, 8, x + w / 2, y + h * 0.55, w * 0.95);
-      g.addColorStop(0, '#FFEAF7');
-      g.addColorStop(0.55, '#FFCDE9');
-      g.addColorStop(1, '#F7A9D6');
-      ctx.fillStyle = g;
-      ctx.fillRect(x, y, w, h);
-      ctx.strokeStyle = 'rgba(255,255,255,.55)';
-      for (var k = 1; k <= 3; k++) {
-        ctx.lineWidth = 3 + k;
-        ctx.beginPath();
-        ctx.arc(x + w / 2, y + h * 0.62, w * 0.2 * k + 6, Math.PI * 1.08, Math.PI * 1.92);
-        ctx.stroke();
-      }
-      ctx.fillStyle = 'rgba(255,255,255,.5)';
-      for (var d = 0; d < 12; d++) {
-        ctx.beginPath();
-        ctx.arc(x + 10 + seeded(seed + d) * (w - 20), y + 10 + seeded(seed + d + 30) * (h - 20), 1.4, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    } else if (theme === 'ultra') {
-      g = ctx.createRadialGradient(x + w * 0.5, y + h * 0.46, 6, x + w * 0.5, y + h * 0.5, w * 0.9);
-      g.addColorStop(0, '#5B2A96');
-      g.addColorStop(0.55, '#2C1055');
-      g.addColorStop(1, '#130427');
-      ctx.fillStyle = g;
-      ctx.fillRect(x, y, w, h);
-      ctx.strokeStyle = 'rgba(179,136,255,.32)';
-      for (var u = 1; u <= 4; u++) {
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.ellipse(x + w / 2, y + h * 0.52, w * 0.16 * u, w * 0.1 * u, Math.PI / 5, 0, Math.PI * 1.7);
-        ctx.stroke();
-      }
-      for (var s = 0; s < 14; s++) {
-        ctx.globalAlpha = 0.3 + seeded(seed + s) * 0.5;
-        ctx.fillStyle = '#E4D4FF';
-        ctx.beginPath();
-        ctx.arc(x + 8 + seeded(seed + s + 20) * (w - 16), y + 8 + seeded(seed + s + 60) * (h - 16), 1.3, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-    } else if (theme === 'aurora') {
-      g = ctx.createLinearGradient(x, y + h, x + w, y);
-      g.addColorStop(0, '#0E3B47');
-      g.addColorStop(0.38, '#12707A');
-      g.addColorStop(0.7, '#4E3C9A');
-      g.addColorStop(1, '#241A54');
-      ctx.fillStyle = g;
-      ctx.fillRect(x, y, w, h);
-      /* 오로라 띠 — 아래로 다 채우지 않고 리본처럼 얇게 흐르게 */
-      var bands = [
-        ['rgba(120,255,214,.34)', 0.22, 0.15],
-        ['rgba(122,196,255,.28)', 0.45, 0.13],
-        ['rgba(196,150,255,.28)', 0.65, 0.11]
-      ];
-      bands.forEach(function (b) {
-        var y0 = y + h * b[1];
-        var th = h * b[2];
-        ctx.beginPath();
-        ctx.moveTo(x - 10, y0);
-        ctx.bezierCurveTo(x + w * 0.32, y0 - th * 1.5, x + w * 0.66, y0 + th * 1.1, x + w + 10, y0 - th * 0.15);
-        ctx.lineTo(x + w + 10, y0 - th * 0.15 + th);
-        ctx.bezierCurveTo(x + w * 0.66, y0 + th * 1.1 + th, x + w * 0.32, y0 - th * 1.5 + th, x - 10, y0 + th);
-        ctx.closePath();
-        ctx.fillStyle = b[0];
-        ctx.fill();
-      });
-      for (var a = 0; a < 10; a++) {
-        ctx.globalAlpha = 0.25 + seeded(seed + a) * 0.45;
-        ctx.fillStyle = '#EAFFFB';
-        ctx.beginPath();
-        ctx.arc(x + 8 + seeded(seed + a + 10) * (w - 16), y + 8 + seeded(seed + a + 55) * (h - 16), 1.2, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-    } else if (theme === 'primal') {
-      g = ctx.createRadialGradient(x + w * 0.5, y + h * 0.62, 6, x + w * 0.5, y + h * 0.5, w);
-      g.addColorStop(0, '#B52A12');
-      g.addColorStop(0.55, '#6C1008');
-      g.addColorStop(1, '#2A0503');
-      ctx.fillStyle = g;
-      ctx.fillRect(x, y, w, h);
-      ctx.strokeStyle = 'rgba(255,150,70,.5)';
-      ctx.lineCap = 'round';
-      for (var c = 0; c < 6; c++) {
-        ctx.lineWidth = 1.2 + seeded(seed + c) * 1.8;
-        ctx.beginPath();
-        var px = x + seeded(seed + c + 7) * w;
-        var py = y + h;
-        ctx.moveTo(px, py);
-        for (var seg = 1; seg <= 3; seg++) {
-          px += (seeded(seed + c + seg * 3) - 0.5) * w * 0.42;
-          py -= h * 0.26;
-          ctx.lineTo(px, py);
-        }
-        ctx.stroke();
-      }
-      for (var e2 = 0; e2 < 12; e2++) {
-        ctx.globalAlpha = 0.3 + seeded(seed + e2) * 0.5;
-        ctx.fillStyle = '#FFC08A';
-        ctx.beginPath();
-        ctx.arc(x + 8 + seeded(seed + e2 + 11) * (w - 16), y + 8 + seeded(seed + e2 + 33) * (h * 0.7), 1.3, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
+      ctx.restore();
+      return;
     }
+
+    var iw = img.naturalWidth || img.width;
+    var ih = img.naturalHeight || img.height;
+    if (!iw || !ih) { ctx.restore(); return; }
+    /* 게임 원본에서 실제 그림이 있는 높이만 쓴다 (아래는 빈 색 띠) */
+    var sh = Math.max(1, ih * (t.ch || 1));
+    var s = Math.max(w / iw, h / sh);
+    var dw = iw * s;
+    var dh = sh * s;
+    ctx.drawImage(img, 0, 0, iw, sh, x + (w - dw) / 2, y, dw, dh);
     ctx.restore();
   }
 
-  var THEME_INK = { ultra: 1, aurora: 1, primal: 1 };
 
   function drawArt(ctx, img, x, y, w, h) {
     if (!img) {
@@ -889,8 +946,9 @@
   }
 
   function drawCard(ctx, it, x, y) {
-    var seed = (it.dex % 97) + 7;
-    var dark = !!THEME_INK[it.theme];
+    var theme = themeById(it.theme);
+    var hasBg = !!(theme && theme.file);
+    var dark = !!(theme && theme.dark);
 
     /* 카드 바탕 */
     ctx.save();
@@ -902,24 +960,30 @@
     ctx.fill();
     ctx.restore();
 
-    paintTheme(ctx, x + 1, y + 1, CARD - 2, CARD - 2, it.theme, seed);
+    paintBg(ctx, x + 1, y + 1, CARD - 2, CARD - 2, it.theme);
 
     /* 테두리 */
-    ctx.strokeStyle = it.theme ? 'rgba(255,255,255,.7)' : 'rgba(206,200,240,.95)';
+    ctx.strokeStyle = hasBg ? 'rgba(255,255,255,.62)' : 'rgba(206,200,240,.95)';
     ctx.lineWidth = 1.5;
     roundRect(ctx, x + 0.75, y + 0.75, CARD - 1.5, CARD - 1.5, 18);
     ctx.stroke();
 
     /* 그림 — 카드 안쪽에 여백을 두고 꽉 채운다 */
-    var pad = dark ? 11 : 7;
-    var rec = imgCache[imgKey(it.dex, it.shiny)];
+    var pad = hasBg ? 15 : 13;
+    var rec = imgCache[imgKey(it)];
     var img = rec && rec.img;
-    if (dark && img) {
-      var halo = ctx.createRadialGradient(x + CARD / 2, y + CARD / 2, 6, x + CARD / 2, y + CARD / 2, CARD * 0.55);
-      halo.addColorStop(0, 'rgba(255,255,255,.18)');
+    if (hasBg && img) {
+      /* 사진·우주 배경 위에서도 포켓몬이 묻히지 않게 옅은 빛무리 (카드 밖으로 새지 않게 잘라서) */
+      ctx.save();
+      roundRect(ctx, x + 1, y + 1, CARD - 2, CARD - 2, 18);
+      ctx.clip();
+      var halo = ctx.createRadialGradient(x + CARD / 2, y + CARD / 2, 4, x + CARD / 2, y + CARD / 2, CARD * 0.55);
+      halo.addColorStop(0, dark ? 'rgba(255,255,255,.26)' : 'rgba(255,255,255,.34)');
+      halo.addColorStop(0.5, dark ? 'rgba(255,255,255,.10)' : 'rgba(255,255,255,.15)');
       halo.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = halo;
       ctx.fillRect(x, y, CARD, CARD);
+      ctx.restore();
     }
     drawArt(ctx, img, x + pad, y + pad, CARD - pad * 2, CARD - pad * 2);
 
@@ -1249,8 +1313,15 @@
   }
 
   function readyCanvas() {
-    return Promise.all(state.items.map(function (it) { return whenImage(it.dex, it.shiny); }))
-      .then(function () { return makeCanvas(); });
+    var jobs = state.items.map(function (it) { return whenArt(it); });
+    /* 카드에 깔린 배경도 다 받은 뒤에 내보낸다 */
+    var themes = {};
+    state.items.forEach(function (it) {
+      var t = themeById(it.theme);
+      if (t && t.file) themes[t.id] = 1;
+    });
+    Object.keys(themes).forEach(function (id) { jobs.push(whenBg(id)); });
+    return Promise.all(jobs).then(function () { return makeCanvas(); });
   }
 
   function savePng() {
@@ -1484,13 +1555,13 @@
         /* 목록 썸네일도 이로치 3D 그림으로 바꾸고, 캔버스용 그림을 미리 받아 둔다 */
         var thumb = row.querySelector('.tl-thumb');
         if (thumb) {
-          var srcs = thumbSrcs(item.dex, item.shiny);
+          var srcs = thumbSrcs(item.dex, item.base, item.form, item.name, item.shiny);
           thumb.setAttribute('data-tl-thumb', srcs.join('|'));
           thumb.setAttribute('data-i', '0');
           thumb.style.visibility = '';
           thumb.src = srcs[0];
         }
-        loadArt(item.dex, item.shiny);
+        loadArt(item);
         scheduleDraw();
         saveSoon();
         track('trade_shiny', { on: item.shiny, pokemon: item.name });
@@ -1506,7 +1577,8 @@
       state.items.forEach(function (it) {
         if (it.uid !== uid) return;
         if (act === 'theme') {
-          it.theme = THEMES.some(function (t) { return t.id === sel.value; }) ? sel.value : '';
+          it.theme = normTheme(sel.value);
+          loadBg(it.theme);
           track('trade_theme', { theme: it.theme || 'none', pokemon: it.name });
         } else {
           it.mark = isMark(sel.value) ? sel.value : '';
@@ -1602,8 +1674,8 @@
       });
     }
 
-    /* 목록에 있는 그림은 미리 받아 둔다 */
-    state.items.forEach(function (it) { loadArt(it.dex, it.shiny); });
+    /* 목록에 있는 그림과 배경은 미리 받아 둔다 */
+    state.items.forEach(function (it) { loadArt(it); loadBg(it.theme); });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
