@@ -374,7 +374,7 @@
        · fast          : 그 맥스무브를 쓰기 위해 끼는 노말 기술
      공격력(종족값)은 data/pokedex.js 의 dex 번호로 찾아 쓴다.
      출처: Bulbapedia Gigantamax(GO) 목록 · 공식 'Into the Wild' 이벤트 ·
-           poGO MAX 로스터(2026-12) 기준으로 실제 출시된 종만 넣었다. */
+           Pokémon GO 다이맥스 로스터(2026-12) 기준으로 실제 출시된 종만 넣었다. */
   var MAX_COUNTERS = [
     /* 거다이맥스 18종 — G-Max 무브는 종마다 고정 */
     { n: '거다이맥스 이상해꽃', dex: 3, form: 'gmax', types: ['grass', 'poison'], mv: { en: 'G-Max Vine Lash', type: 'grass' }, fast: { kr: '덩굴채찍', en: 'Vine Whip', type: 'grass' } },
