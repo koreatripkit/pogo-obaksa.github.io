@@ -81,7 +81,7 @@
     },
     {
       id: 'gmax-inteleon', kr: '거다이맥스 인텔리레온', en: 'Gigantamax Inteleon', types: ['water'],
-      tier: '거다이맥스 (맥스배틀)', status: 'soon', dex: 818, avail: '12/05 14:00 ~ 17:00 (맥스배틀 데이)', max: true,
+      tier: '거다이맥스 (맥스배틀)', status: 'soon', dex: 818, avail: '12/05 14:00 ~ 17:00 (맥스배틀 데이)', max: true, maxHp: 100000,
       start: '2026-12-05T14:00:00+09:00', end: '2026-12-05T17:00:00+09:00',
       note: '물 단일이란다.\n풀·전기 맥스무브가 1.6배로 꽂히고, 물 공격은 풀 타입이 반감하니 다이맥스 풀 딜러를 모아 가렴.'
     },
@@ -364,14 +364,145 @@
     ]
   };
 
-  /* 다이맥스(맥스배틀) 보스용 안내 — 맥스무브는 다이맥스 포켓몬의 타입을 따름 */
+  /* ═══════════════════════════════════════════════════════════
+     맥스배틀 전용 카운터 풀 — MAX_COUNTERS
+     맥스배틀(다이맥스·거다이맥스)에는 **다이맥스·거다이맥스 포켓몬만** 나갈 수 있어서,
+     일반 레이드 카운터(메가진화·전설 포함)를 그대로 쓰면 안 된다.
+       · form 'gmax'  : 거다이맥스 — 종마다 고정된 G-Max 무브(위력 350/400/450, Lv.1~3)
+       · form 'dmax'  : 다이맥스 — 노말 기술 타입이 맥스무브 타입이 된다(위력 250/300/350)
+       · form 'special': 다이맥스 없이 참가하는 예외(무한다이노·자시안·자마젠타)
+       · fast          : 그 맥스무브를 쓰기 위해 끼는 노말 기술
+     공격력(종족값)은 data/pokedex.js 의 dex 번호로 찾아 쓴다.
+     출처: Bulbapedia Gigantamax(GO) 목록 · 공식 'Into the Wild' 이벤트 ·
+           poGO MAX 로스터(2026-12) 기준으로 실제 출시된 종만 넣었다. */
+  var MAX_COUNTERS = [
+    /* 거다이맥스 18종 — G-Max 무브는 종마다 고정 */
+    { n: '거다이맥스 이상해꽃', dex: 3, form: 'gmax', types: ['grass', 'poison'], mv: { en: 'G-Max Vine Lash', type: 'grass' }, fast: { kr: '덩굴채찍', en: 'Vine Whip', type: 'grass' } },
+    { n: '거다이맥스 리자몽', dex: 6, form: 'gmax', types: ['fire', 'flying'], mv: { en: 'G-Max Wildfire', type: 'fire' }, fast: { kr: '불꽃세례', en: 'Fire Spin', type: 'fire' } },
+    { n: '거다이맥스 거북왕', dex: 9, form: 'gmax', types: ['water'], mv: { en: 'G-Max Cannonade', type: 'water' }, fast: { kr: '물대포', en: 'Water Gun', type: 'water' } },
+    { n: '거다이맥스 버터플', dex: 12, form: 'gmax', types: ['bug', 'flying'], mv: { en: 'G-Max Befuddle', type: 'bug' }, fast: { kr: '벌레먹기', en: 'Bug Bite', type: 'bug' } },
+    { n: '거다이맥스 피카츄', dex: 25, form: 'gmax', types: ['electric'], mv: { en: 'G-Max Volt Crash', type: 'electric' }, fast: { kr: '전기쇼크', en: 'Thunder Shock', type: 'electric' } },
+    { n: '거다이맥스 나옹', dex: 52, form: 'gmax', types: ['normal'], mv: { en: 'G-Max Gold Rush', type: 'normal' }, fast: { kr: '할퀴기', en: 'Scratch', type: 'normal' } },
+    { n: '거다이맥스 괴력몬', dex: 68, form: 'gmax', types: ['fighting'], mv: { en: 'G-Max Chi Strike', type: 'fighting' }, fast: { kr: '카운터', en: 'Counter', type: 'fighting' } },
+    { n: '거다이맥스 팬텀', dex: 94, form: 'gmax', types: ['ghost', 'poison'], mv: { en: 'G-Max Terror', type: 'ghost' }, fast: { kr: '핥기', en: 'Lick', type: 'ghost' } },
+    { n: '거다이맥스 킹크랩', dex: 99, form: 'gmax', types: ['water'], mv: { en: 'G-Max Foam Burst', type: 'water' }, fast: { kr: '버블', en: 'Bubble', type: 'water' } },
+    { n: '거다이맥스 라프라스', dex: 131, form: 'gmax', types: ['water', 'ice'], mv: { en: 'G-Max Resonance', type: 'ice' }, fast: { kr: '얼음숨결', en: 'Frost Breath', type: 'ice' } },
+    { n: '거다이맥스 잠만보', dex: 143, form: 'gmax', types: ['normal'], mv: { en: 'G-Max Replenish', type: 'normal' }, fast: { kr: '핥기', en: 'Lick', type: 'ghost' } },
+    { n: '거다이맥스 더스트나', dex: 569, form: 'gmax', types: ['poison'], mv: { en: 'G-Max Malodor', type: 'poison' }, fast: { kr: '돌진', en: 'Take Down', type: 'normal' } },
+    { n: '거다이맥스 고릴타', dex: 812, form: 'gmax', types: ['grass'], mv: { en: 'G-Max Drum Solo', type: 'grass' }, fast: { kr: '할퀴기', en: 'Scratch', type: 'normal' } },
+    { n: '거다이맥스 에이스번', dex: 815, form: 'gmax', types: ['fire'], mv: { en: 'G-Max Fireball', type: 'fire' }, fast: { kr: '불꽃세례', en: 'Fire Spin', type: 'fire' } },
+    { n: '거다이맥스 인텔리레온', dex: 818, form: 'gmax', types: ['water'], mv: { en: 'G-Max Hydrosnipe', type: 'water' }, fast: { kr: '물대포', en: 'Water Gun', type: 'water' } },
+    { n: '거다이맥스 스트린더', dex: 849, form: 'gmax', types: ['electric', 'poison'], mv: { en: 'G-Max Stun Shock', type: 'electric' }, fast: { kr: '스파크', en: 'Spark', type: 'electric' } },
+    { n: '거다이맥스 오롱털', dex: 861, form: 'gmax', types: ['dark', 'fairy'], mv: { en: 'G-Max Snooze', type: 'dark' }, fast: { kr: '물기', en: 'Bite', type: 'dark' } },
+    { n: '거다이맥스 두랄루돈', dex: 884, form: 'gmax', types: ['steel', 'dragon'], mv: { en: 'G-Max Depletion', type: 'dragon' }, fast: { kr: '메탈크로우', en: 'Metal Claw', type: 'steel' } },
+
+    /* 다이맥스 — 노말 기술 타입 = 맥스무브 타입 */
+    { n: '다이맥스 썬더', dex: 145, form: 'dmax', types: ['electric', 'flying'], mv: { type: 'electric' }, fast: { kr: '전기쇼크', en: 'Thunder Shock', type: 'electric' } },
+    { n: '다이맥스 에레키블', dex: 466, form: 'dmax', types: ['electric'], mv: { type: 'electric' }, fast: { kr: '전기쇼크', en: 'Thunder Shock', type: 'electric' } },
+    { n: '다이맥스 라이코', dex: 243, form: 'dmax', types: ['electric'], mv: { type: 'electric' }, fast: { kr: '전기쇼크', en: 'Thunder Shock', type: 'electric' } },
+    { n: '다이맥스 쥬피썬더', dex: 135, form: 'dmax', types: ['electric'], mv: { type: 'electric' }, fast: { kr: '전기쇼크', en: 'Thunder Shock', type: 'electric' } },
+    { n: '다이맥스 스트린더', dex: 849, form: 'dmax', types: ['electric', 'poison'], mv: { type: 'electric' }, fast: { kr: '스파크', en: 'Spark', type: 'electric' } },
+    { n: '다이맥스 고릴타', dex: 812, form: 'dmax', types: ['grass'], mv: { type: 'grass' }, fast: { kr: '잎날가르기', en: 'Razor Leaf', type: 'grass' } },
+    { n: '다이맥스 이상해꽃', dex: 3, form: 'dmax', types: ['grass', 'poison'], mv: { type: 'grass' }, fast: { kr: '덩굴채찍', en: 'Vine Whip', type: 'grass' } },
+    { n: '다이맥스 달코퀸', dex: 763, form: 'dmax', types: ['grass'], mv: { type: 'grass' }, fast: { kr: '잎날가르기', en: 'Razor Leaf', type: 'grass' } },
+    { n: '다이맥스 리피아', dex: 470, form: 'dmax', types: ['grass'], mv: { type: 'grass' }, fast: { kr: '잎날가르기', en: 'Razor Leaf', type: 'grass' } },
+    { n: '다이맥스 가디안', dex: 282, form: 'dmax', types: ['psychic', 'fairy'], mv: { type: 'grass' }, fast: { kr: '매지컬리프', en: 'Magical Leaf', type: 'grass' } },
+    { n: '다이맥스 거북왕', dex: 9, form: 'dmax', types: ['water'], mv: { type: 'water' }, fast: { kr: '물대포', en: 'Water Gun', type: 'water' } },
+    { n: '다이맥스 킹크랩', dex: 99, form: 'dmax', types: ['water'], mv: { type: 'water' }, fast: { kr: '버블', en: 'Bubble', type: 'water' } },
+    { n: '다이맥스 스이쿤', dex: 245, form: 'dmax', types: ['water'], mv: { type: 'water' }, fast: { kr: '물대포', en: 'Water Gun', type: 'water' } },
+    { n: '다이맥스 갸라도스', dex: 130, form: 'dmax', types: ['water', 'flying'], mv: { type: 'water' }, fast: { kr: '폭포오르기', en: 'Waterfall', type: 'water' } },
+    { n: '다이맥스 인텔리레온', dex: 818, form: 'dmax', types: ['water'], mv: { type: 'water' }, fast: { kr: '물대포', en: 'Water Gun', type: 'water' } },
+    { n: '다이맥스 리자몽', dex: 6, form: 'dmax', types: ['fire', 'flying'], mv: { type: 'fire' }, fast: { kr: '불꽃세례', en: 'Fire Spin', type: 'fire' } },
+    { n: '다이맥스 에이스번', dex: 815, form: 'dmax', types: ['fire'], mv: { type: 'fire' }, fast: { kr: '불꽃세례', en: 'Fire Spin', type: 'fire' } },
+    { n: '다이맥스 앤테이', dex: 244, form: 'dmax', types: ['fire'], mv: { type: 'fire' }, fast: { kr: '불꽃세례', en: 'Fire Spin', type: 'fire' } },
+    { n: '다이맥스 칠색조', dex: 250, form: 'dmax', types: ['fire', 'flying'], mv: { type: 'fire' }, fast: { kr: '불꽃세례', en: 'Fire Spin', type: 'fire' } },
+    { n: '다이맥스 달막화', dex: 554, form: 'dmax', types: ['fire'], mv: { type: 'fire' }, fast: { kr: '불꽃엄니', en: 'Fire Fang', type: 'fire' } },
+    { n: '다이맥스 글레이시아', dex: 471, form: 'dmax', types: ['ice'], mv: { type: 'ice' }, fast: { kr: '얼음숨결', en: 'Frost Breath', type: 'ice' } },
+    { n: '다이맥스 프리지오', dex: 615, form: 'dmax', types: ['ice'], mv: { type: 'ice' }, fast: { kr: '얼음숨결', en: 'Frost Breath', type: 'ice' } },
+    { n: '다이맥스 라프라스', dex: 131, form: 'dmax', types: ['water', 'ice'], mv: { type: 'ice' }, fast: { kr: '얼음숨결', en: 'Frost Breath', type: 'ice' } },
+    { n: '다이맥스 괴력몬', dex: 68, form: 'dmax', types: ['fighting'], mv: { type: 'fighting' }, fast: { kr: '카운터', en: 'Counter', type: 'fighting' } },
+    { n: '다이맥스 대여르', dex: 870, form: 'dmax', types: ['fighting'], mv: { type: 'fighting' }, fast: { kr: '카운터', en: 'Counter', type: 'fighting' } },
+    { n: '다이맥스 내던숭이', dex: 766, form: 'dmax', types: ['fighting'], mv: { type: 'fighting' }, fast: { kr: '카운터', en: 'Counter', type: 'fighting' } },
+    { n: '다이맥스 엘레이드', dex: 475, form: 'dmax', types: ['psychic', 'fighting'], mv: { type: 'fighting' }, fast: { kr: '로우킥', en: 'Low Kick', type: 'fighting' } },
+    { n: '다이맥스 팬텀', dex: 94, form: 'dmax', types: ['ghost', 'poison'], mv: { type: 'ghost' }, fast: { kr: '핥기', en: 'Lick', type: 'ghost' } },
+    { n: '다이맥스 깜까미', dex: 302, form: 'dmax', types: ['dark', 'ghost'], mv: { type: 'ghost' }, fast: { kr: '섀도클로', en: 'Shadow Claw', type: 'ghost' } },
+    { n: '다이맥스 블래키', dex: 197, form: 'dmax', types: ['dark'], mv: { type: 'dark' }, fast: { kr: '바크아웃', en: 'Snarl', type: 'dark' } },
+    { n: '다이맥스 삼삼드래', dex: 635, form: 'dmax', types: ['dark', 'dragon'], mv: { type: 'dark' }, fast: { kr: '물기', en: 'Bite', type: 'dark' } },
+    { n: '다이맥스 메타그로스', dex: 376, form: 'dmax', types: ['steel', 'psychic'], mv: { type: 'steel' }, fast: { kr: '불릿펀치', en: 'Bullet Punch', type: 'steel' } },
+    { n: '다이맥스 레지스틸', dex: 379, form: 'dmax', types: ['steel'], mv: { type: 'steel' }, fast: { kr: '메탈크로우', en: 'Metal Claw', type: 'steel' } },
+    { n: '다이맥스 두랄루돈', dex: 884, form: 'dmax', types: ['steel', 'dragon'], mv: { type: 'steel' }, fast: { kr: '메탈크로우', en: 'Metal Claw', type: 'steel' } },
+    { n: '다이맥스 님피아', dex: 700, form: 'dmax', types: ['fairy'], mv: { type: 'fairy' }, fast: { kr: '애교부리기', en: 'Charm', type: 'fairy' } },
+    { n: '다이맥스 브리무음', dex: 858, form: 'dmax', types: ['psychic', 'fairy'], mv: { type: 'fairy' }, fast: { kr: '애교부리기', en: 'Charm', type: 'fairy' } },
+    { n: '다이맥스 레지드래고', dex: 895, form: 'dmax', types: ['dragon'], mv: { type: 'dragon' }, fast: { kr: '드래곤브레스', en: 'Dragon Breath', type: 'dragon' } },
+    { n: '다이맥스 라티아스', dex: 380, form: 'dmax', types: ['dragon', 'psychic'], mv: { type: 'dragon' }, fast: { kr: '드래곤브레스', en: 'Dragon Breath', type: 'dragon' } },
+    { n: '다이맥스 라티오스', dex: 381, form: 'dmax', types: ['dragon', 'psychic'], mv: { type: 'dragon' }, fast: { kr: '드래곤브레스', en: 'Dragon Breath', type: 'dragon' } },
+    { n: '다이맥스 펄기아', dex: 484, form: 'dmax', types: ['water', 'dragon'], mv: { type: 'dragon' }, fast: { kr: '드래곤브레스', en: 'Dragon Breath', type: 'dragon' } },
+    { n: '다이맥스 잠만보', dex: 143, form: 'dmax', types: ['normal'], mv: { type: 'normal' }, fast: { kr: '몸통박치기', en: 'Tackle', type: 'normal' } },
+    { n: '다이맥스 해피너스', dex: 242, form: 'dmax', types: ['normal'], mv: { type: 'normal' }, fast: { kr: '파운드', en: 'Pound', type: 'normal' } },
+    { n: '다이맥스 배우르', dex: 832, form: 'dmax', types: ['normal'], mv: { type: 'normal' }, fast: { kr: '몸통박치기', en: 'Tackle', type: 'normal' } },
+    { n: '다이맥스 요씽리스', dex: 820, form: 'dmax', types: ['normal'], mv: { type: 'normal' }, fast: { kr: '몸통박치기', en: 'Tackle', type: 'normal' } },
+    { n: '다이맥스 이브이', dex: 133, form: 'dmax', types: ['normal'], mv: { type: 'normal' }, fast: { kr: '몸통박치기', en: 'Tackle', type: 'normal' } },
+    { n: '다이맥스 몰드류', dex: 530, form: 'dmax', types: ['ground', 'steel'], mv: { type: 'ground' }, fast: { kr: '진흙뿌리기', en: 'Mud Shot', type: 'ground' } },
+    { n: '다이맥스 두더류', dex: 529, form: 'dmax', types: ['ground'], mv: { type: 'ground' }, fast: { kr: '진흙뿌리기', en: 'Mud Shot', type: 'ground' } },
+    { n: '다이맥스 아머까오', dex: 823, form: 'dmax', types: ['flying', 'steel'], mv: { type: 'flying' }, fast: { kr: '에어슬래시', en: 'Air Slash', type: 'flying' } },
+    { n: '다이맥스 에브이', dex: 196, form: 'dmax', types: ['psychic'], mv: { type: 'psychic' }, fast: { kr: '염동력', en: 'Confusion', type: 'psychic' } },
+    { n: '다이맥스 아그놈', dex: 482, form: 'dmax', types: ['psychic'], mv: { type: 'psychic' }, fast: { kr: '염동력', en: 'Confusion', type: 'psychic' } },
+    { n: '다이맥스 엠라이트', dex: 481, form: 'dmax', types: ['psychic'], mv: { type: 'psychic' }, fast: { kr: '염동력', en: 'Confusion', type: 'psychic' } },
+    { n: '다이맥스 루기아', dex: 249, form: 'dmax', types: ['psychic', 'flying'], mv: { type: 'psychic' }, fast: { kr: '염동력', en: 'Extrasensory', type: 'psychic' } },
+    { n: '다이맥스 버터플', dex: 12, form: 'dmax', types: ['bug', 'flying'], mv: { type: 'bug' }, fast: { kr: '벌레먹기', en: 'Bug Bite', type: 'bug' } },
+
+    /* 다이맥스 없이 참가하는 예외 — 다이맥스 캐논은 G-Max 급(450) */
+    { n: '무한다이노', dex: 890, form: 'special', types: ['poison', 'dragon'], mv: { en: '다이맥스캐논', type: 'dragon' }, fast: { kr: '드래곤테일', en: 'Dragon Tail', type: 'dragon' }, special: 'dmax' }
+  ];
+
+  /* 맥스배틀 탱커·힐러 후보 — 4인 1팀에서 1명은 탱커(Max Guard), 1명은 힐러(Max Spirit)를 맡는다 */
+  var MAX_TANKS = [
+    { n: '해피너스', dex: 242, role: '힐러', note: 'Max Spirit 회복량이 최대 HP에 비례해 가장 많단다' },
+    { n: '럭키', dex: 113, role: '힐러', note: '해피너스 다음으로 체력이 두툼한 힐러란다' },
+    { n: '거다이맥스 잠만보', dex: 143, role: '탱커', note: '체력 330으로 버티며 Max Guard를 쌓기 좋단다' },
+    { n: '거다이맥스 팬텀', dex: 94, role: '탱커', note: '고스트라 노말·격투 공격을 반감하고 체력도 단단하단다' },
+    { n: '잠만보', dex: 143, role: '탱커', note: '체력 330으로 버티며 Max Guard를 쌓기 좋단다' },
+    { n: '펄기아', dex: 484, role: '탱커', note: '물·드래곤이라 물 공격을 반감한단다' },
+    { n: '스이쿤', dex: 245, role: '탱커', note: '물 타입이라 물 공격을 반감하고 방어가 높단다' },
+    { n: '거다이맥스 라프라스', dex: 131, role: '탱커', note: '물·얼음이라 물 공격을 반감하고 체력이 두툼하단다' },
+    { n: '라프라스', dex: 131, role: '탱커', note: '물·얼음이라 물 공격을 반감하고 체력이 두툼하단다' },
+    { n: '아머까오', dex: 823, role: '탱커', note: '비행·강철이라 얼음·풀·독을 반감한단다' },
+    { n: '레지스틸', dex: 379, role: '탱커', note: '방어 285로 Max Guard를 오래 유지한단다' },
+    { n: '루기아', dex: 249, role: '탱커', note: '방어 310·체력 235로 오래 버틴단다' },
+    { n: '무한다이노', dex: 890, role: '탱커', note: '체력 268에 독·드래곤이라 페어리만 조심하면 된단다' },
+    { n: '자마젠타', dex: 889, role: '탱커', note: '다이맥스 없이 참가하고 방패 한 장을 들고 시작한단다' },
+    { n: '자시안', dex: 888, role: '딜러', note: '다이맥스 없이 참가 — 비스트블레이드가 맥스무브급이란다' },
+    { n: '고릴타', dex: 812, role: '탱커', note: '풀 타입이라 물 공격을 반감한단다' },
+    { n: '이상해꽃', dex: 3, role: '탱커', note: '풀 타입이라 물 공격을 반감한단다' },
+    { n: '거북왕', dex: 9, role: '탱커', note: '물 타입이라 물 공격을 반감하고 방어가 높단다' },
+    { n: '메타그로스', dex: 376, role: '탱커', note: '강철·에스퍼라 얼음·페어리·드래곤을 반감한단다' }
+  ];
+
+  /* 다이맥스(맥스배틀) 보스용 안내 — 약점 타입별 맥스무브·탱커 팁 */
   var MAX_TIPS = {
-    'ice': '얼음 보스에게는 불꽃·격투·바위·강철 맥스무브가 강하단다.\n다이맥스 리자몽(불꽃)·다이맥스 루카리오(격투)를 추천한단다!',
-    'water': '물 보스에게는 풀·전기 맥스무브가 1.6배로 강하단다.\n물 공격은 풀 타입이 반감하니 다이맥스 이상해꽃(풀)을 앞세우렴!',
-    'normal': '노말 보스에게는 격투 맥스무브가 1.6배로 강하단다.\n다이맥스 루카리오(격투)·다이맥스 노보청을 앞세우렴!'
+    'normal': '노말 보스에게는 격투 맥스무브가 1.6배로 강하단다.\n거다이맥스 괴력몬(격투)·다이맥스 대여르가 1·2순위고, 고스트 탱커(팬텀)는 노말 공격을 반감한단다!',
+    'fire': '불꽃 보스에게는 물·땅·바위 맥스무브가 1.6배로 강하단다.\n거다이맥스 거북왕(물)·다이맥스 몰드류(땅)를 앞세우고, 물 타입 탱커는 불꽃을 반감하니 든든하단다!',
+    'water': '물 보스에게는 풀·전기 맥스무브가 1.6배로 강하단다.\n거다이맥스 고릴타(풀)·거다이맥스 스트린더(전기)가 1·2순위고, 물 공격은 풀·물·드래곤 타입이 반감하니 탱커를 그중에서 고르렴!',
+    'grass': '풀 보스에게는 불꽃·얼음·비행·독·벌레 맥스무브가 1.6배로 강하단다.\n거다이맥스 리자몽(불꽃)·거다이맥스 팬텀(독)·다이맥스 글레이시아(얼음)가 좋단다!',
+    'electric': '전기 보스에게는 땅 맥스무브가 1.6배로 강하단다.\n다이맥스 몰드류(땅)를 앞세우고, 전기 공격은 땅·풀·드래곤 타입이 반감하니 탱커를 그중에서 고르렴!',
+    'ice': '얼음 보스에게는 불꽃·격투·바위·강철 맥스무브가 1.6배로 강하단다.\n거다이맥스 리자몽(불꽃)·거다이맥스 괴력몬(격투)이 1순위고, 얼음 공격은 물·강철 타입이 반감한단다!',
+    'fighting': '격투 보스에게는 비행·에스퍼·페어리 맥스무브가 1.6배로 강하단다.\n다이맥스 아머까오(비행)·다이맥스 브리무음(페어리)을 앞세우렴!',
+    'poison': '독 보스에게는 땅·에스퍼 맥스무브가 1.6배로 강하단다.\n다이맥스 몰드류(땅)·다이맥스 에브이(에스퍼)를 앞세우렴!',
+    'ground': '땅 보스에게는 물·풀·얼음 맥스무브가 1.6배로 강하단다.\n거다이맥스 거북왕(물)·거다이맥스 라프라스(얼음)·거다이맥스 고릴타(풀)를 앞세우렴!',
+    'flying': '비행 보스에게는 전기·얼음·바위 맥스무브가 1.6배로 강하단다.\n다이맥스 썬더(전기)·다이맥스 라이코·다이맥스 글레이시아(얼음)를 앞세우렴!',
+    'psychic': '에스퍼 보스에게는 벌레·고스트·악 맥스무브가 1.6배로 강하단다.\n거다이맥스 팬텀(고스트)·거다이맥스 오롱털(악)을 앞세우렴!',
+    'bug': '벌레 보스에게는 불꽃·비행·바위 맥스무브가 1.6배로 강하단다.\n거다이맥스 리자몽(불꽃)·다이맥스 아머까오(비행)를 앞세우렴!',
+    'rock': '바위 보스에게는 물·풀·격투·땅·강철 맥스무브가 1.6배로 강하단다.\n거다이맥스 거북왕(물)·거다이맥스 고릴타(풀)·다이맥스 괴력몬(격투)을 앞세우렴!',
+    'ghost': '고스트 보스에게는 고스트·악 맥스무브가 1.6배로 강하단다.\n거다이맥스 팬텀(고스트)·거다이맥스 오롱털(악)을 앞세우렴!',
+    'dragon': '드래곤 보스에게는 얼음·드래곤·페어리 맥스무브가 1.6배로 강하단다.\n거다이맥스 라프라스(얼음)·거다이맥스 두랄루돈(드래곤)·다이맥스 님피아(페어리)를 앞세우렴!',
+    'dark': '악 보스에게는 격투·벌레·페어리 맥스무브가 1.6배로 강하단다.\n거다이맥스 괴력몬(격투)·다이맥스 님피아(페어리)를 앞세우렴!',
+    'steel': '강철 보스에게는 불꽃·격투·땅 맥스무브가 1.6배로 강하단다.\n거다이맥스 리자몽(불꽃)·거다이맥스 괴력몬(격투)·다이맥스 몰드류(땅)를 앞세우렴!',
+    'fairy': '페어리 보스에게는 독·강철 맥스무브가 1.6배로 강하단다.\n거다이맥스 더스트나(독)·다이맥스 메타그로스(강철)를 앞세우렴!'
   };
 
   global.HUB_BOSSES = BOSSES;
   global.HUB_COUNTERS = COUNTERS;
+  global.HUB_MAX_COUNTERS = MAX_COUNTERS;
+  global.HUB_MAX_TANKS = MAX_TANKS;
   global.HUB_MAX_TIPS = MAX_TIPS;
 })(window);

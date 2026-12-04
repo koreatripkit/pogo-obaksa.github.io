@@ -9,6 +9,8 @@
   var EVENTS = window.HUB_EVENTS || [];
   var BOSSES = window.HUB_BOSSES || [];
   var COUNTERS = window.HUB_COUNTERS || {};
+  var MAX_COUNTERS = window.HUB_MAX_COUNTERS || [];
+  var MAX_TANKS = window.HUB_MAX_TANKS || [];
   var MAX_TIPS = window.HUB_MAX_TIPS || {};
   var DEX = window.HUB_POKEDEX || [];
   var DEX_MOVES = window.HUB_DEX_MOVES || [];
@@ -85,6 +87,22 @@
      이름→도감번호 표를 먼저 찾고, 없으면 메가·그림자 접두어와 괄호 폼을 떼고 다시 찾는다. */
   var DEX_BY_NAME = null;
 
+  /* 한글 이름  도감번호 — 데이터 이름이 도감 표기와 조금 달라도 찾아낸다.
+     (라이코우→라이코, 볼카로나→불카모스 같은 표기 차이, 거다이맥스·다이맥스 접두어, X/Y 폼)
+     여기서 못 찾으면 카운터 카드의 포켓몬 그림이 빈 네모로 남기 때문이다. */
+  var DEX_ALIAS = {
+    '라이코우': '라이코',
+    '볼카로나': '불카모스',
+    '메가리자몽 X': '리자몽',
+    '메가리자몽 Y': '리자몽',
+    '메가뮤츠 X': '뮤츠',
+    '메가뮤츠 Y': '뮤츠',
+    '리자몽 X': '리자몽',
+    '리자몽 Y': '리자몽',
+    '뮤츠 X': '뮤츠',
+    '뮤츠 Y': '뮤츠'
+  };
+
   function dexIdOfName(name) {
     if (!name) return 0;
     if (SPRITE_MAP[name]) return SPRITE_MAP[name];
@@ -93,14 +111,22 @@
       DEX_BY_NAME = {};
       DEX.forEach(function (p) { if (!DEX_BY_NAME[p.n]) DEX_BY_NAME[p.n] = p.id; });
     }
+    var strip = function (s) {
+      return String(s)
+        .replace(/^(그림자|거다이맥스|다이맥스|메가|원시)\s*/, '')
+        .replace(/\s*[\(（][^\)）]*[\)）]\s*$/, '')
+        .trim();
+    };
     var cands = [
-      name,
+      name, DEX_ALIAS[name],
       name.replace('그림자 ', ''),
       name.replace(/^메가/, ''),
       name.replace(/\s*[\(（][^\)）]*[\)）]\s*$/, ''),
-      name.replace('그림자 ', '').replace(/^메가/, '').replace(/\s*[\(（][^\)）]*[\)）]\s*$/, '')
+      strip(name),
+      DEX_ALIAS[strip(name)],
+      strip(name).replace(/\s+[XY]$/, '')
     ];
-    for (var i = 0; i < cands.length; i++) if (DEX_BY_NAME[cands[i]]) return DEX_BY_NAME[cands[i]];
+    for (var i = 0; i < cands.length; i++) if (cands[i] && DEX_BY_NAME[cands[i]]) return DEX_BY_NAME[cands[i]];
     return 0;
   }
 
@@ -1392,6 +1418,105 @@
     return picks.slice(0, limit).sort(byScore);
   }
 
+  /* ─────────────── 맥스배틀(다이맥스·거다이맥스) 전용 카운터 ───────────────
+     맥스배틀에는 다이맥스·거다이맥스 포켓몬만 나갈 수 있다(자시안·자마젠타·무한다이노 예외).
+     그래서 일반 레이드 카운터 풀(메가·전설 포함)을 쓰면 엉뚱한 포켓몬이 나온다.
+       · 데미지 = 공격 종족값 × 맥스무브 위력 × 자속 1.2 × 상성
+       · 위력은 맥스무브 레벨에 따라 G-Max 350/400/450 · Max 250/300/350
+       · 나누기 336 은 40레벨·맥스무브 MAX 기준으로 공개 시뮬레이터 수치
+         (거다이맥스 고릴타 614 · 스트린더 578 · 이상해꽃 515 …)와 맞춘 계수다. */
+  var MAX_DMG_DIV = 336;
+  var MAX_MOVE_POWER = { gmax: [350, 400, 450], dmax: [250, 300, 350] };
+  var maxState = { level: 3, weather: 0, friend: 'none', people: 10 };
+
+  function maxPower(form, level) {
+    var arr = MAX_MOVE_POWER[form === 'gmax' || form === 'special' ? 'gmax' : 'dmax'];
+    var i = Math.max(0, Math.min(arr.length - 1, (Number(level) || 3) - 1));
+    return arr[i];
+  }
+
+  function maxShortName(c) {
+    return String(c.n || '').replace(/^(거다이맥스|다이맥스)\s*/, '');
+  }
+
+  function maxMoveLabel(c) {
+    if (c.form === 'gmax' || c.form === 'special') return c.mv.en;
+    return '맥스무브';
+  }
+
+  function maxDamage(c, boss, level, boosted) {
+    var entry = dexById(c.dex);
+    var atk = entry ? entry.a : 0;
+    var power = maxPower(c.form, level);
+    var stab = (c.types || []).indexOf(c.mv.type) >= 0 ? 1.2 : 1;
+    var eff = PGO.multi(c.mv.type, boss.types || []);
+    var dmg = atk * power * stab * eff / MAX_DMG_DIV * (boosted ? 1.2 : 1);
+    return { atk: atk, power: power, eff: eff, dmg: Math.floor(dmg) };
+  }
+
+  function maxBoostTypes(boss) {
+    var weak = PGO.weaknesses(boss.types || []).map(function (w) { return w.type; });
+    var out = {};
+    PGO.weatherFor(weak).forEach(function (w) {
+      w.types.forEach(function (t) { out[t] = 1; });
+    });
+    return out;
+  }
+
+  function computeMaxCounters(boss, limit) {
+    limit = limit || 6;
+    var boost = maxBoostTypes(boss);
+    var scored = MAX_COUNTERS.map(function (c) {
+      var isBoosted = !!(maxState.weather && boost[c.mv.type]);
+      var d = maxDamage(c, boss, maxState.level, isBoosted);
+      return { c: c, eff: d.eff, dmg: d.dmg, power: d.power, atk: d.atk, boosted: isBoosted, score: d.dmg };
+    });
+    scored.sort(function (a, b) { return b.score - a.score; });
+    var picks = scored.filter(function (x) { return x.eff >= 1.5; });
+    if (picks.length < limit) {
+      scored.forEach(function (x) {
+        if (picks.length >= limit) return;
+        if (x.eff < 1.5 && picks.indexOf(x) < 0) picks.push(x);
+      });
+    }
+    return picks.slice(0, limit);
+  }
+
+  /* 보스 공격 타입을 반감하는 탱커·체력이 큰 힐러를 골라 준다 */
+  function maxRolePicks(boss, want) {
+    var defs = boss.types || [];
+    var tanks = [], healers = [];
+    var seen = {};
+    MAX_TANKS.forEach(function (t) {
+      var entry = dexById(t.dex);
+      if (!entry || seen[t.dex]) return;
+      seen[t.dex] = 1;
+      var incoming = 1;
+      defs.forEach(function (dt) { incoming *= PGO.multi(dt, entry.t || []); });
+      var bulk = (entry.d * entry.s) / (incoming || 1);
+      var row = { n: t.n, dex: t.dex, role: t.role, note: t.note, incoming: incoming, bulk: bulk };
+      if (t.role === '힐러') healers.push(row);
+      else if (incoming < 0.999) tanks.push(row);
+    });
+    tanks.sort(function (a, b) { return b.bulk - a.bulk; });
+    healers.sort(function (a, b) {
+      var ea = dexById(a.dex), eb = dexById(b.dex);
+      return (eb ? eb.s : 0) - (ea ? ea.s : 0);
+    });
+    return {
+      tanks: tanks.slice(0, want || 3),
+      healers: healers.slice(0, 2),
+      noTank: !tanks.length
+    };
+  }
+
+  function maxNameTag(c) {
+    if (c.form === 'gmax') return '<span class="ctag is-gmax">거다이맥스</span>';
+    if (c.form === 'special') return '<span class="ctag is-gmax">특수 참가</span>';
+    return '<span class="ctag is-dmax">다이맥스</span>';
+  }
+
+
   /* ─────────────── 레이드 카운터 TOP 6 (data/raid-counters.js) ─────────────── */
   var TAG_CLASS = { '메가': 'is-mega', '원시': 'is-primal', '그림자': 'is-shadow', '일반': 'is-normal' };
 
@@ -1403,6 +1528,30 @@
   function renderBossCounters(boss) {
     var el = $('#boss-counters');
     if (!el) return;
+    /* 맥스배틀 보스는 RAID_TOP(일반 레이드 데이터)을 쓰지 않고, 다이맥스·거다이맥스 풀에서만 고른다 */
+    if (boss.max) {
+      var maxPicks = computeMaxCounters(boss, 6);
+      if (maxPicks.length) {
+        el.innerHTML = maxPicks.map(function (p, i) {
+          var c = p.c;
+          var effClass = p.eff > 1.001 ? '' : ' is-normal';
+          return '<div class="counter-card is-max">' +
+            '<span class="counter-rank">' + (i + 1) + '</span>' +
+            monSpriteHTML(c.dex, 'counter-sprite', 40) +
+            '<div class="counter-info">' +
+              '<p class="counter-name">' + maxShortName(c) + ' ' + maxNameTag(c) + '</p>' +
+              '<p class="counter-moves" title="' + PGO.typeKo(c.mv.type) + ' ' + p.power + ' · ' + maxMoveLabel(c) + '">' +
+                '<span class="mv-tag">' + PGO.typeKo(c.mv.type) + ' ' + p.power + '</span> <em>' + maxMoveLabel(c) + '</em></p>' +
+            '</div>' +
+            '<span class="counter-eff' + effClass + '">' + effText(p.eff) +
+              '<span class="counter-dps">' + num(p.dmg) + ' 딜' + (p.boosted ? ' ↑' : '') + '</span></span>' +
+          '</div>';
+        }).join('');
+      } else {
+        el.innerHTML = '<p class="rc-empty">맥스배틀 카운터 자료를 찾지 못했단다.</p>';
+      }
+      return;
+    }
     var rows = RAID_TOP[boss.id];
     if (rows && rows.length) {
       el.innerHTML = rows.map(function (c, i) {
@@ -1600,6 +1749,8 @@
   }
 
   function bossDealers(boss, n) {
+    /* 맥스배틀은 다이맥스·거다이맥스만 나갈 수 있으니 전용 풀에서 고른다 */
+    if (boss.max) return computeMaxCounters(boss, n).map(function (x) { return x.c.n; });
     var rows = RAID_TOP[boss.id];
     if (rows && rows.length) return rows.slice(0, n).map(function (r) { return r.n; });
     return computeCounters(boss, n).map(function (x) { return x.c.kr; });
@@ -1619,12 +1770,16 @@
     }
     var dealers = bossDealers(boss, 3);
     var lines = [
-      '[' + boss.kr + ' 레이드 요약]',
+      '[' + boss.kr + (boss.max ? ' 맥스배틀 요약]' : ' 레이드 요약]'),
       '• 약점: ' + bossWeakText(boss),
       cpLine
     ];
     if (info && info.isMega) lines.push('• 잡히는 포켓몬: ' + info.caught + ' (기본 폼)');
-    if (dealers.length) lines.push('• 추천 딜러: ' + dealers.join(' / '));
+    if (boss.max) {
+      lines.push('• 출전: 다이맥스·거다이맥스만 (4인 1팀 · 딜러 2·탱커 1·힐러 1)');
+      lines.push('• 인원: 숙련 4인~ · 일반 파티 10~15명 이상 권장 (로비 최대 100명)');
+    }
+    if (dealers.length) lines.push((boss.max ? '• 추천 맥스 딜러: ' : '• 추천 딜러: ') + dealers.join(' / '));
     /* 단톡방에서 눌러 들어온 유입을 GA4 에서 kakao / share 로 구분한다.
        ?tab=raids 는 boot 의 라우팅이 레이드 탭을 바로 열고, 나머지 쿼리(utm_* · boss)는 주소에 남는다.
        &boss=<id> 는 그 보스의 약점·카운터·인원 계산을 바로 띄운다(첫 보스가 아니라). */
@@ -1933,7 +2088,7 @@
     /* ── 추천 딜러 TOP 3 ── */
     var dealers = bossDealers(boss, 3);
     if (dealers.length) {
-      y = cardSectionLabel(ctx, '추천 딜러 TOP ' + dealers.length, left, y);
+      y = cardSectionLabel(ctx, boss.max ? '추천 맥스 딜러' : '추천 딜러 TOP ' + dealers.length, left, y);
       var rowH = 66;
       dealers.forEach(function (nm, i) {
         ctx.fillStyle = CARD_C.skySoft;
@@ -2105,6 +2260,49 @@
     });
   }
 
+  /* ─────────────── 맥스배틀 진행 안내 + 탱커·힐러 ─────────────── */
+  function maxRoleChip(row) {
+    return '<span class="mg-chip" title="' + escHTML(row.note || '') + '">' +
+      monSpriteHTML(row.dex, 'mg-sprite', 28) +
+      '<span class="mg-name">' + escHTML(row.n) + '</span>' +
+    '</span>';
+  }
+
+  function renderMaxGuide(boss) {
+    var box = $('#max-guide');
+    if (!box) return;
+    if (!boss || !boss.max) {
+      box.hidden = true;
+      box.innerHTML = '';
+      return;
+    }
+    var roles = maxRolePicks(boss, 3);
+    var tips = (boss.types || []).map(function (t) { return MAX_TIPS[t]; }).filter(Boolean);
+    var gmax = /거다이맥스/.test(boss.tier || '');
+
+    box.innerHTML =
+      '<p class="mg-lead">' + uiIco('max') + '<span><strong>맥스배틀은 다이맥스·거다이맥스만 출전</strong>한단다. ' +
+        '4인 1팀으로 나뉘고, 한 팀은 <b>딜러 2 · 탱커 1 · 힐러 1</b>이 이상적이란다.</span></p>' +
+      '<ul class="mg-list">' +
+        '<li>Max Meter가 차면 다이맥스해서 <b>맥스무브를 3회</b> 쓴단다 — 거다이맥스 위력 450, 다이맥스 350 (Lv.3 MAX).</li>' +
+        '<li>탱커는 <b>Max Guard</b>로 보스의 단일 공격을 끌어오고, 힐러는 <b>Max Spirit</b>으로 팀을 회복시킨단다.</li>' +
+        '<li>' + (gmax ? '거다이맥스 6성은 <b>로비 최대 100명</b>까지 들어가고(4인 1팀), 일반 파티는 10~15명 이상을 권한단다.' :
+                    '다이맥스 보스는 4인 1팀이면 충분하고, 인원이 많을수록 빨리 끝난단다.') + '</li>' +
+      '</ul>' +
+      (tips.length ? '<p class="mg-tip">' + tips.join(' ') + '</p>' : '') +
+      '<div class="mg-roles">' +
+        '<div class="mg-row"><span class="mg-label">탱커</span>' +
+          (roles.tanks.length ? roles.tanks.map(maxRoleChip).join('') : '<span class="mg-none">반감 탱커 후보가 없어 체력·방어가 높은 다이맥스를 쓰렴</span>') +
+        '</div>' +
+        '<div class="mg-row"><span class="mg-label">힐러</span>' +
+          (roles.healers.length ? roles.healers.map(maxRoleChip).join('') : '<span class="mg-none">Max Spirit을 배운 다이맥스를 쓰렴</span>') +
+        '</div>' +
+      '</div>' +
+      '<p class="mg-note">카드 오른쪽 숫자는 <b>맥스무브 1회 데미지</b>(40레벨·맥스무브 Lv.3 기준)란다. ' +
+        '위력은 맥스무브 레벨을 낮추면 줄어들고, 아래 인원 계산에서 바꿔 볼 수 있단다.</p>';
+    box.hidden = false;
+  }
+
   function selectBoss(id, opts) {
     var boss = BOSSES.filter(function (b) { return b.id === id; })[0];
     if (!boss) return;
@@ -2150,19 +2348,14 @@
       : '<span class="fineprint">약점 타입을 부스트하는 날씨가 없단다.</span>';
 
     renderBossCounters(boss);
+    renderMaxGuide(boss);
     renderRaidCount(boss);
 
-    var tipEl = $('#max-tip');
-    if (boss.max) {
-      tipEl.hidden = false;
-      var tips = boss.types.map(function (t) { return MAX_TIPS[t]; }).filter(Boolean);
-      tipEl.innerHTML = uiIco('bolt') + ' <strong>다이맥스(맥스배틀) 안내</strong> — ' +
-        (tips.length ? tips.join(' ') : '맥스무브는 다이맥스 포켓몬의 타입을 따라간단다. 같은 타입 다이맥스를 3마리 준비해 보렴.') +
-        '<br>아래 카운터는 일반 레이드 기준이니, 맥스배틀에서는 참고만 하렴.';
-    } else {
-      tipEl.hidden = true;
-      tipEl.innerHTML = '';
-    }
+    /* 맥스배틀은 일반 레이드와 설명·계산이 달라서 제목과 안내문을 바꿔 단다 */
+    var headEl = $('#counter-head');
+    if (headEl) headEl.textContent = boss.max ? '추천 맥스 딜러 TOP 6' : '추천 카운터 TOP 6';
+    var fpEl = $('#raid-fineprint');
+    if (fpEl) fpEl.hidden = !!boss.max;
   }
 
   /* 공유 링크의 ?boss=<id> — 그 보스가 있으면 그 보스를, 없거나 오타면 null(기본 보스로 폴백) */
@@ -6013,6 +6206,61 @@
   var RC_EFFICIENCY = 0.8;   /* 교체·리로비·회피 손실 실전 보정 */
   var RC_TIME_LIMIT = 300;
 
+  /* 맥스배틀 인원 계산 — 일반 레이드와 규칙이 다르다.
+     · 4인 1팀으로 나뉘고, 팀마다 딜러 2·탱커 1·힐러 1이 이상적
+     · 맥스 페이즈에서 맥스무브 3회를 쓰고, 미터가 차야 다시 들어간다
+     · 보스 HP 6성 거다이맥스 100,000(공개값) · 다이맥스 3성 10,000 · 제한 10분
+     · 맥스 페이즈 1회는 미터 충전까지 30초 안팎으로 본다(커뮤니티 체감) */
+  var MC_PHASE_SEC = 30;
+  var MC_ATTACK_SHARE = 0.75;   /* 팀 4인 중 딜러 2 + 탱커·힐러도 맥스 공격에 일부 참여 */
+  var MC_PEOPLE = [4, 8, 10, 15, 20, 40, 100];
+
+  function rcMaxInfo(boss) {
+    var gmax = /거다이맥스/.test(boss.tier || '') || /^거다이맥스/.test(boss.kr || '');
+    return {
+      gmax: gmax,
+      hp: Number(boss.maxHp) || (gmax ? 100000 : 10000),
+      limit: gmax ? 600 : 480
+    };
+  }
+
+  function rcMaxVerdict(t, limit) {
+    if (!isFinite(t) || t <= 0) return { cls: 'is-no', label: '계산 불가' };
+    var r = t / limit;
+    if (r <= 0.5) return { cls: 'is-easy', label: '아주 여유' };
+    if (r <= 0.75) return { cls: 'is-easy', label: '여유' };
+    if (r <= 0.9) return { cls: 'is-ok', label: '적당' };
+    if (r <= 1.1) return { cls: 'is-tight', label: '아슬아슬' };
+    return { cls: 'is-no', label: '시간 초과' };
+  }
+
+  function rcMaxCompute(boss) {
+    if (!boss) return null;
+    var picks = computeMaxCounters(boss, 6);
+    if (!picks.length) return null;
+    var info = rcMaxInfo(boss);
+    var friendF = maxState.friend === 'best' ? 1.10 : maxState.friend === 'ultra' ? 1.07 : 1;
+    /* computeMaxCounters 가 이미 maxState(맥스무브 레벨·날씨)를 반영한 데미지를 준다 */
+    var avg = 0;
+    picks.forEach(function (p) { avg += p.dmg; });
+    avg = avg / picks.length;
+
+    function phaseDamage(people) {
+      var attackers = Math.max(1, Math.round(people * MC_ATTACK_SHARE));
+      return attackers * avg * 3 * friendF;
+    }
+
+    var table = MC_PEOPLE.map(function (n) {
+      var dmg = phaseDamage(n);
+      var phases = dmg > 0 ? Math.ceil(info.hp / dmg) : Infinity;
+      var t = phases * MC_PHASE_SEC;
+      /* 페이즈 30초 추정에는 오차가 커서, 제한의 15% 안쪽은 '아슬아슬(숙련 파티)'으로 본다 */
+      return { n: n, phases: phases, t: isFinite(t) ? t : Infinity, ok: t <= info.limit * 1.15 };
+    });
+
+    return { info: info, table: table, avg: avg, friendF: friendF, count: picks.length };
+  }
+
   function rcBossInfo(boss) {
     var tier = boss.tier || '';
     var hp = 15000, defCpm = 0.79, shield = false;
@@ -6082,6 +6330,12 @@
     if (!verdictEl || !tableEl || !noteEl) return;
     var res = rcCompute(boss);
 
+    var normalForm = $('#rc-form'), maxForm = $('#rc-max-form');
+    if (normalForm) normalForm.hidden = !!boss.max;
+    if (maxForm) maxForm.hidden = !boss.max;
+    var rcHead = $('#rc-heading');
+    if (rcHead) rcHead.textContent = boss.max ? '몇 명이면 깰까? — 맥스배틀 인원 계산' : '몇 명이면 깰까? — 인원별 클리어 계산';
+
     if (!res) {
       verdictEl.innerHTML = '<p class="rc-empty">이 보스는 카운터 DPS 데이터가 없어 인원 계산을 할 수 없단다. 위 TOP 6 목록을 참고하렴.</p>';
       tableEl.innerHTML = '';
@@ -6089,9 +6343,7 @@
       return;
     }
     if (res.max) {
-      verdictEl.innerHTML = '<p class="rc-empty">맥스배틀은 일반 레이드와 계산이 다르단다. 같은 타입 맥스무브를 가진 다이맥스 3마리를 준비하는 쪽이 먼저란다.</p>';
-      tableEl.innerHTML = '';
-      noteEl.textContent = '';
+      renderRaidCountMax(boss);
       return;
     }
 
@@ -6138,17 +6390,97 @@
       (res.info.shield ? '. 슈퍼 메가 레이드는 방패를 깨는 메가진화가 있어야 해서 더 오래 걸릴 수 있단다.' : '.');
   }
 
+  function rcMaxTimeText(t) {
+    if (!isFinite(t) || t <= 0) return '—';
+    var m = Math.floor(t / 60), s = Math.round(t % 60);
+    if (s === 60) { m++; s = 0; }
+    if (m >= 60) return '1시간 이상';
+    return m > 0 ? m + '분 ' + (s < 10 ? '0' : '') + s + '초' : s + '초';
+  }
+
+  function renderRaidCountMax(boss) {
+    var verdictEl = $('#rc-verdict'), tableEl = $('#rc-table'), noteEl = $('#rc-note');
+    if (!verdictEl || !tableEl || !noteEl) return;
+    var res = rcMaxCompute(boss);
+    if (!res) {
+      verdictEl.innerHTML = '<p class="rc-empty">맥스배틀 카운터 자료가 없어 인원 계산을 할 수 없단다. 위 목록을 참고하렴.</p>';
+      tableEl.innerHTML = '';
+      noteEl.textContent = '';
+      return;
+    }
+
+    var sel = res.table.filter(function (r) { return r.n === maxState.people; })[0] || res.table[0];
+    var v = rcMaxVerdict(sel.t, res.info.limit);
+    var firstOk = null, easyOk = null;
+    res.table.forEach(function (row) {
+      if (row.ok && firstOk === null) firstOk = row.n;
+      if (row.ok && row.t <= res.info.limit * 0.6 && easyOk === null) easyOk = row.n;
+    });
+
+    var line;
+    if (!firstOk) {
+      line = '이 조건에서는 100명으로도 시간이 모자란단다. 맥스무브 레벨을 MAX로 올리고 파티를 먼저 맞추렴.';
+    } else if (easyOk && easyOk <= 4) {
+      line = '<b>4명(1팀)</b>이면 여유 있게 깬단다. 인원이 많을수록 빨리 끝난단다.';
+    } else if (firstOk <= 4) {
+      line = '<b>4명(숙련 파티)</b>부터 노려볼 만하고, <b>' + (easyOk || 8) + '명</b>이면 여유 있게 깬단다.';
+    } else {
+      line = '<b>' + firstOk + '명</b>부터 가능하단다. 숙련 4인은 맥스무브 MAX·역할 분담이 갖춰졌을 때만 노려 보렴.';
+    }
+
+    verdictEl.innerHTML =
+      '<div class="rc-head">' +
+        '<div class="rc-big">' +
+          '<span class="rc-people">' + sel.n + '명 · ' + Math.ceil(sel.n / 4) + '팀</span>' +
+          '<strong class="rc-time">' + rcMaxTimeText(sel.t) + '</strong>' +
+          '<span class="rc-badge ' + v.cls + '">' + v.label + '</span>' +
+        '</div>' +
+        '<p class="rc-line">' + line + ' <span class="rc-limit">(제한 ' + Math.round(res.info.limit / 60) + '분)</span></p>' +
+      '</div>';
+
+    tableEl.innerHTML = '<div class="rc-rows">' + res.table.map(function (row) {
+      var vv = rcMaxVerdict(row.t, res.info.limit);
+      return '<div class="rc-row' + (row.n === sel.n ? ' is-sel' : '') + '">' +
+        '<span class="rc-n">' + row.n + '명' + (row.n === 4 ? ' (1팀)' : '') + '</span>' +
+        '<span class="rc-t">' + rcMaxTimeText(row.t) + ' · ' + row.phases + '페이즈</span>' +
+        '<span class="rc-v ' + vv.cls + '">' + vv.label + '</span>' +
+      '</div>';
+    }).join('') + '</div>';
+
+    noteEl.innerHTML = '보스 HP ' + num(res.info.hp) + (res.info.gmax ? ' (6성 거다이맥스)' : ' (다이맥스 기준)') +
+      ' · 제한 ' + Math.round(res.info.limit / 60) + '분 · 맥스 페이즈 1회 30초 가정이란다. ' +
+      '상위 6마리 평균 <b>' + num(Math.round(res.avg)) + '</b> 데미지(맥스무브 Lv.' + maxState.level + ', 40레벨)로 ' +
+      '4인 중 ' + Math.round(MC_ATTACK_SHARE * 100) + '%가 공격한다고 보고 계산했단다' +
+      (maxState.friend !== 'none' ? ' (프렌드 보너스 반영)' : '') + '. ' +
+      '페이즈 시간은 추정값이라 제한의 15% 안쪽은 <b>아슬아슬</b>로 묶었단다. ' +
+      '탱커·힐러가 빠지면 공격 수가 줄어 더 오래 걸리고, 실제 클리어는 파티와 플레이에 따라 달라진단다.';
+  }
+
   function initRaidCount() {
     var people = $('#rc-people'), level = $('#rc-level'), weather = $('#rc-weather'), friend = $('#rc-friend');
     if (!people) return;
     function refresh() {
       var boss = BOSSES.filter(function (b) { return b.id === activeBossId; })[0] || null;
       renderRaidCount(boss);
+      if (boss && boss.max) renderBossCounters(boss);
     }
     people.addEventListener('change', function () { rcState.people = Number(people.value) || 1; refresh(); track('raid_count_people', { people: rcState.people }); });
     level.addEventListener('change', function () { rcState.level = Number(level.value) || 40; refresh(); track('raid_count_level', { level: rcState.level }); });
     weather.addEventListener('change', function () { rcState.weather = Number(weather.value) || 0; refresh(); });
     friend.addEventListener('change', function () { rcState.friend = friend.value; refresh(); });
+
+    /* 맥스배틀용 입력 — 인원(4인 1팀)·맥스무브 레벨·날씨·프렌드 */
+    var mPeople = $('#rc-max-people'), mLevel = $('#rc-max-level'), mWeather = $('#rc-max-weather'), mFriend = $('#rc-max-friend');
+    if (!mPeople) return;
+    function refreshMax() {
+      var boss = BOSSES.filter(function (b) { return b.id === activeBossId; })[0] || null;
+      renderRaidCount(boss);
+      renderBossCounters(boss);
+    }
+    mPeople.addEventListener('change', function () { maxState.people = Number(mPeople.value) || 10; refreshMax(); track('max_count_people', { people: maxState.people }); });
+    mLevel.addEventListener('change', function () { maxState.level = Number(mLevel.value) || 3; refreshMax(); track('max_count_level', { level: maxState.level }); });
+    mWeather.addEventListener('change', function () { maxState.weather = Number(mWeather.value) || 0; refreshMax(); });
+    mFriend.addEventListener('change', function () { maxState.friend = mFriend.value; refreshMax(); });
   }
 
   /* ─────────────── 육성 탭: 계산기 전환 칩 ───────────────
@@ -6294,6 +6626,8 @@
     } catch (e) { qTab = null; qGuide = null; }
     if (qGuide) qTab = 'guide';
     else if (qTab && qTab.indexOf('guide/') === 0) { qGuide = qTab.slice(6).split('/')[0]; qTab = 'guide'; }
+    /* ?tab=counter 는 화면 이름 그대로 쓴 짧은 주소 — 레이드 탭(카운터)으로 받아 준다 */
+    else if (qTab === 'counter') qTab = 'raids';
     /* ?boss=<id> 만 붙은 공유 링크도 그 보스 화면(레이드 탭)을 연다.
        해시가 다른 탭을 가리키면 해시를 그대로 따른다. */
     if (!qTab && !qGuide) {
