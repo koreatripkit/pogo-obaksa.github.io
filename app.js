@@ -3301,6 +3301,181 @@
     return Math.floor((p.a + 15) * Math.sqrt(p.d + 15) * Math.sqrt(p.s + 15) * cpm * cpm / 10);
   }
 
+  /* ─────────────── 100% 개체값(15/15/15) CP ───────────────
+     필드리서치 Lv.15 · 레이드·알 Lv.20 · 날씨 부스트 Lv.25 · 최대 강화 Lv.50.
+     포켓몬고 CP 식 = floor((공+IV) × √(방+IV) × √(체+IV) × CPM² / 10), 최소 10. */
+  var PERFECT_LEVELS = [
+    { lv: 15, label: '필드리서치', tag: 'Lv.15' },
+    { lv: 20, label: '레이드 · 알', tag: 'Lv.20' },
+    { lv: 25, label: '날씨 부스트', tag: 'Lv.25' },
+    { lv: 50, label: '최대 강화', tag: 'Lv.50' }
+  ];
+
+  function perfectCP(p, lv) {
+    var cpm = CPM_TABLE[lv];
+    return cpm ? maxCP(p, cpm) : 0;
+  }
+
+  /* ─────────────── 도감 상세 — CP → 개체값 역산 ───────────────
+     같은 CP가 나오는 (공/방/체) 조합을 전부 찾는다.
+     레이드·필드리서치·알은 바닥 10/10/10, 야생은 0/0/0이란다. */
+  var DEX_IV_PRESETS = [
+    { key: 'research', label: '필드리서치', sub: 'Lv.15', lv: 15, floor: 10 },
+    { key: 'raid', label: '레이드 · 알', sub: 'Lv.20', lv: 20, floor: 10 },
+    { key: 'boost', label: '날씨 부스트', sub: 'Lv.25', lv: 25, floor: 10 },
+    { key: 'wild', label: '야생', sub: 'Lv.1~35', lv: 0, floor: 0 }
+  ];
+  var DEX_IV_SHOW = 12;
+  var DEX_IV_MORE = 30;
+  var dexIV = { preset: 'raid', lv: 20, floor: 10, cp: '', more: 0 };
+
+  function dexIVWild() { return dexIV.preset === 'wild'; }
+
+  function dexIVLevels() {
+    if (dexIVWild()) {
+      return CPM_LEVELS.filter(function (lv) { return lv >= 1 && lv <= 35; });
+    }
+    return CPM_TABLE[dexIV.lv] ? [dexIV.lv] : [];
+  }
+
+  function dexIVFloorText(f) { return f ? f + '/' + f + '/' + f : '제한 없음'; }
+
+  function dexIVScopeText() {
+    return dexIVWild() ? '야생 Lv.1~35 전체' : levelLabel(dexIV.lv) + ' 고정';
+  }
+
+  /* CP가 같은 (공/방/체) 조합 전부 — CP는 각 IV에 대해 단조 증가라
+     레벨별 CP 범위 밖이면 그 레벨은 통째로 건너뛴다. */
+  function dexIVSolve(p, cp, levels, floor) {
+    var hits = [], loAll = Infinity, hiAll = 0;
+    for (var li = 0; li < levels.length; li++) {
+      var lv = levels[li], cpm = CPM_TABLE[lv];
+      if (!cpm) continue;
+      var lo = cpAt(p, floor, floor, floor, cpm), hi = cpAt(p, 15, 15, 15, cpm);
+      if (lo < loAll) loAll = lo;
+      if (hi > hiAll) hiAll = hi;
+      if (cp < lo || cp > hi) continue;
+      for (var a = floor; a <= 15; a++) {
+        for (var d = floor; d <= 15; d++) {
+          for (var s = floor; s <= 15; s++) {
+            if (cpAt(p, a, d, s, cpm) !== cp) continue;
+            hits.push({
+              a: a, d: d, s: s, lv: lv,
+              pct: Math.round((a + d + s) / 45 * 100),
+              perfect: a === 15 && d === 15 && s === 15
+            });
+          }
+        }
+      }
+    }
+    hits.sort(function (x, y) { return y.pct - x.pct || x.lv - y.lv || y.a - x.a; });
+    var minPct = 101, maxPct = -1;
+    for (var h = 0; h < hits.length; h++) {
+      if (hits[h].pct < minPct) minPct = hits[h].pct;
+      if (hits[h].pct > maxPct) maxPct = hits[h].pct;
+    }
+    return { hits: hits, minPct: minPct, maxPct: maxPct, lo: loAll, hi: hiAll };
+  }
+
+  function dexIVOutHTML(p) {
+    if (!p) return '';
+    var cp = parseInt(String(dexIV.cp).replace(/[^\d]/g, ''), 10);
+    if (!cp) {
+      return '<p class="ivx-empty">잡은 포켓몬의 CP를 넣으면 <b>같은 CP가 나오는 개체값 조합</b>을 전부 찾아 준단다.</p>';
+    }
+    if (cp < 10) {
+      return '<p class="ivx-miss"><b>CP는 10부터란다.</b><span>포켓몬고 최소 CP가 10이라, 그보다 작은 숫자는 나오지 않아.</span></p>';
+    }
+    var res = dexIVSolve(p, cp, dexIVLevels(), dexIV.floor);
+    if (!res.hits.length) {
+      var range = res.hi ? num(res.lo) + '~' + num(res.hi) : '-';
+      return '<div class="ivx-miss">' +
+        '<b>CP ' + num(cp) + ' — ' + dexIVScopeText() + '에서는 나오지 않는단다.</b>' +
+        '<span>이 조건에서 ' + p.n + josa(p.n, '은', '는') + ' CP ' + range + ' 사이로만 나온단다. 레벨이나 바닥 IV를 바꿔 보렴.</span>' +
+      '</div>';
+    }
+    var n = res.hits.length;
+    var pctText = res.minPct === res.maxPct ? res.minPct + '%' : res.minPct + '%~' + res.maxPct + '%';
+    var perfect = null;
+    for (var i = 0; i < n; i++) { if (res.hits[i].perfect) { perfect = res.hits[i]; break; } }
+    var head = '';
+    if (perfect && n === 1) {
+      head = '<p class="ivx-one">이 CP는 <b>15/15/15 · 100%</b> 하나뿐이란다. 완벽 개체야!</p>';
+    } else if (perfect) {
+      head = '<p class="ivx-one">이 CP에 <b>100% 완벽 개체(15/15/15)</b>가 들어 있단다.</p>';
+    }
+    var rows = res.hits.slice(0, DEX_IV_SHOW + dexIV.more);
+    var rest = n - rows.length;
+    return '<div class="ivx-sum">' +
+        '<div class="ivx-sum-top">' +
+          '<span class="ivx-count">가능한 개체 <b>' + num(n) + '</b>가지</span>' +
+          '<span class="ivx-range">IV ' + pctText + '</span>' +
+        '</div>' +
+        '<p class="ivx-meta">' + dexIVScopeText() + (dexIV.floor ? ' · 바닥 ' + dexIVFloorText(dexIV.floor) + ' 기준' : ' · 바닥 IV 제한 없음') + '</p>' +
+        head +
+      '</div>' +
+      '<ul class="ivx-rows">' + rows.map(function (h) {
+        return '<li class="ivx-row' + (h.perfect ? ' is-perfect' : '') + '">' +
+          '<b class="ivx-iv">' + h.a + ' / ' + h.d + ' / ' + h.s + '</b>' +
+          '<span class="ivx-pct">' + h.pct + '%</span>' +
+          '<span class="ivx-lv">' + levelLabel(h.lv) + '</span>' +
+        '</li>';
+      }).join('') + '</ul>' +
+      (rest > 0 ? '<button class="ivx-more" id="dex-iv-more" type="button">더 보기 · ' + num(rest) + '가지 남음</button>' : '') +
+      '<p class="ivx-foot">IV %는 (공격+방어+체력)/45 기준이란다. 같은 CP라도 레벨이 다르면 개체값이 달라진단다.</p>';
+  }
+
+  function dexIVPanelHTML() {
+    var wild = dexIVWild();
+    var presetHTML = DEX_IV_PRESETS.map(function (q) {
+      var on = dexIV.preset === q.key;
+      return '<button class="ivx-preset" type="button" data-dex-iv-preset="' + q.key + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        '<span>' + q.label + '</span><small>' + q.sub + '</small></button>';
+    }).join('');
+    var lvHTML = wild
+      ? '<select id="dex-iv-lv" disabled><option>Lv.1~35 전체</option></select>'
+      : '<select id="dex-iv-lv">' + CPM_LEVELS.map(function (lv) {
+          return '<option value="' + lv + '"' + (lv === dexIV.lv ? ' selected' : '') + '>' + levelLabel(lv) + '</option>';
+        }).join('') + '</select>';
+    var floorHTML = [0, 4, 5, 10].map(function (f) {
+      return '<option value="' + f + '"' + (f === dexIV.floor ? ' selected' : '') + '>' +
+        (f ? f + '/' + f + '/' + f + ' 이상' : '제한 없음') + '</option>';
+    }).join('');
+    return '<div class="ivx-presets">' + presetHTML + '</div>' +
+      '<div class="ivx-controls">' +
+        '<label class="ivx-field"><span>레벨</span>' + lvHTML + '</label>' +
+        '<label class="ivx-field"><span>바닥 IV</span><select id="dex-iv-floor">' + floorHTML + '</select></label>' +
+      '</div>' +
+      '<label class="ivx-cpfield"><span>잡은 포켓몬 CP</span>' +
+        '<input id="dex-iv-cp" type="number" inputmode="numeric" min="10" max="99999" step="1" placeholder="예: 2387" value="' +
+          escHTML(String(dexIV.cp).replace(/[^\d]/g, '')) + '">' +
+      '</label>' +
+      '<div id="dex-iv-out">' + dexIVOutHTML(dexSheet.list[dexSheet.idx]) + '</div>';
+  }
+
+  function dexIVPaintPanel() {
+    var box = $('#dex-iv-panel');
+    if (box) box.innerHTML = dexIVPanelHTML();
+  }
+
+  function dexIVPaintOut() {
+    var box = $('#dex-iv-out');
+    if (box) box.innerHTML = dexIVOutHTML(dexSheet.list[dexSheet.idx]);
+  }
+
+  function dexIVSetPreset(key) {
+    for (var i = 0; i < DEX_IV_PRESETS.length; i++) {
+      var q = DEX_IV_PRESETS[i];
+      if (q.key !== key) continue;
+      dexIV.preset = q.key;
+      dexIV.floor = q.floor;
+      if (q.lv) dexIV.lv = q.lv;
+      dexIV.more = 0;
+      dexIVPaintPanel();
+      return;
+    }
+  }
+
   /* 한글 초성 추출 — 초성 검색(ㄹㅈㅁ)용 */
   var CHO = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
   function chosung(str) {
@@ -3567,10 +3742,17 @@
           '</div>' +
         '</div>' +
       '</div>' +
+      '<h4 class="dex-h">100% 개체값 CP <span class="dex-h-sub">15/15/15 · 이 숫자면 완벽 개체</span></h4>' +
       '<div class="dex-cp-row">' +
-        '<div class="cp-card"><span class="cp-label">최대 CP · Lv.40</span><strong>' + num(maxCP(p, CPM40)) + '</strong></div>' +
-        '<div class="cp-card is-max"><span class="cp-label">최대 CP · Lv.50 (XL사탕)</span><strong>' + num(maxCP(p, CPM50)) + '</strong></div>' +
+        PERFECT_LEVELS.map(function (r) {
+          return '<div class="cp-card' + (r.lv === 50 ? ' is-max' : '') + '">' +
+            '<span class="cp-label">' + r.label + ' · ' + r.tag + '</span>' +
+            '<strong>' + num(perfectCP(p, r.lv)) + '</strong></div>';
+        }).join('') +
       '</div>' +
+      '<p class="dex-cp-note">XL사탕 없이 Lv.40에서 멈추면 <b>' + num(maxCP(p, CPM40)) + '</b>이란다.</p>' +
+      '<h4 class="dex-h">CP → 개체값 역산 <span class="dex-h-sub">이 CP가 몇 %인지 바로</span></h4>' +
+      '<div class="dex-iv" id="dex-iv-panel">' + dexIVPanelHTML() + '</div>' +
       '<div class="dex-mine">' +
         '<button class="dex-own-btn' + (shinyOwned(p.id) ? ' is-on' : '') + '" id="dex-own-toggle" type="button" aria-pressed="' +
           (shinyOwned(p.id) ? 'true' : 'false') + '">' +
@@ -3628,6 +3810,8 @@
     dexSheet.list = list;
     dexSheet.idx = idx;
     dexSheet.shiny = false;
+    dexIV.cp = '';
+    dexIV.more = 0;
     track('pokedex_view', { pokemon_no: id, pokemon_name: list[idx].n });
     renderDexSheet();
     $('#dex-backdrop').hidden = false;
@@ -3717,6 +3901,8 @@
     if (!n) return;
     dexSheet.idx = (dexSheet.idx + dir + n) % n;
     dexSheet.shiny = false;
+    dexIV.cp = '';
+    dexIV.more = 0;
     renderDexSheet();
     $('#dex-sheet-body').scrollTop = 0;
     dexSyncState(dexSheet.list[dexSheet.idx].id);
@@ -3829,6 +4015,13 @@
       }
       var jump = e.target.closest('[data-dex-action]');
       if (jump) { goDexAction(jump.getAttribute('data-dex-action')); return; }
+      var ivPreset = e.target.closest('[data-dex-iv-preset]');
+      if (ivPreset) { dexIVSetPreset(ivPreset.getAttribute('data-dex-iv-preset')); return; }
+      if (e.target.closest('#dex-iv-more')) {
+        dexIV.more += DEX_IV_MORE;
+        dexIVPaintOut();
+        return;
+      }
       var ownToggle = e.target.closest('#dex-own-toggle');
       if (ownToggle) {
         var pm = dexSheet.list[dexSheet.idx];
@@ -3855,6 +4048,41 @@
         image.removeAttribute('data-alt-src');
         image.setAttribute('data-fallback-tried', '0');
         image.src = dexArt(p.id, dexSheet.shiny);
+      }
+    });
+    $('#dex-sheet-body').addEventListener('input', function (e) {
+      if (!e.target || e.target.id !== 'dex-iv-cp') return;
+      dexIV.cp = e.target.value;
+      dexIV.more = 0;
+      dexIVPaintOut();
+    });
+    $('#dex-sheet-body').addEventListener('change', function (e) {
+      if (!e.target) return;
+      if (e.target.id === 'dex-iv-cp') {
+        var ivp = dexSheet.list[dexSheet.idx];
+        var ivcp = parseInt(String(dexIV.cp).replace(/[^\d]/g, ''), 10) || 0;
+        if (ivp && ivcp >= 10) {
+          var ivres = dexIVSolve(ivp, ivcp, dexIVLevels(), dexIV.floor);
+          track('dex_iv_reverse', {
+            pokemon: ivp.n, dex_id: ivp.id, cp: ivcp,
+            preset: dexIV.preset, level: dexIV.lv, floor: dexIV.floor,
+            combos: ivres.hits.length
+          });
+        }
+        return;
+      }
+      if (e.target.id === 'dex-iv-floor') {
+        dexIV.floor = parseInt(e.target.value, 10) || 0;
+        dexIV.preset = 'custom';
+        dexIV.more = 0;
+        dexIVPaintPanel();
+        return;
+      }
+      if (e.target.id === 'dex-iv-lv') {
+        dexIV.lv = Number(e.target.value) || 20;
+        dexIV.preset = 'custom';
+        dexIV.more = 0;
+        dexIVPaintPanel();
       }
     });
     document.addEventListener('keydown', function (e) {
