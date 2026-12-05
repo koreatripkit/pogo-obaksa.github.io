@@ -531,9 +531,25 @@
     }),
     E('winter-holiday', '윈터 홀리데이 2026', '2026-12-22T10:00:00+09:00', '2026-12-28T20:00:00+09:00', 'event', {
       badge: '메인 이벤트', icon: 'gift', priority: 88,
-      desc: '겨울 이벤트가 12/22 10:00 ~ 12/28 20:00 이어진단다.\n세부 내용은 아직 공지되지 않았구나.',
-      tip: '공지가 나오면 이 카드에 바로 채우겠단다.\n12/24 딜리버드 스포트라이트, 12/26 해치 데이와 겹치니 미리 계획을 세워 두렴.',
-      source: 'https://leekduck.com/events/winter-holiday-2026/'
+      desc: '겨울 의상을 입은 덩쿠리·덩쿠림보·팔데아 우파·토오가 처음 등장하고, 탄동 이로치가 처음 풀린단다.\n메가얼음귀신 슈퍼 맥스 메가 레벨과 전용기 냉동빔+도 함께 열리는구나.',
+      tip: 'GO 패스 랭크 1에서 알 부화 거리 1/2, 랭크 20에서 레이드 XP 1.5배가 열린단다.\n12/26~28에는 GO 포인트 일일 한도가 없어지니 랑딸랑 해치 데이와 묶어 몰아 채우렴.',
+      source: 'https://leekduck.com/events/winter-holiday-2026/',
+      featuredMons: [
+        { dex: 837, name: '탄동', shiny: true, role: '이로치 첫 등장 · 1성 레이드' },
+        { dex: 114, name: '겨울 의상 덩쿠리', shiny: true, role: '첫 등장 · 야생' },
+        { dex: 465, name: '겨울 의상 덩쿠림보', shiny: true, role: '첫 등장 · 3성 레이드' },
+        { dex: 10253, name: '겨울 의상 팔데아 우파', shiny: true, role: '첫 등장 · 야생' },
+        { dex: 980, name: '겨울 의상 토오', shiny: true, role: '첫 등장 · 3성 레이드' },
+        { dex: 225, name: '홀리데이 딜리버드', shiny: true, role: '야생 · 필드리서치' },
+        { dex: 582, name: '바닐프티', shiny: true, role: '야생' },
+        { dex: 615, name: '프리지오', shiny: true, role: '야생' }
+      ],
+      bonuses: [
+        'GO 패스 랭크 1 · 알 부화 거리 1/2',
+        'GO 패스 랭크 20 · 레이드 XP 1.5배',
+        '메가얼음귀신 슈퍼 맥스 메가 레벨 · 냉동빔+ 첫 개방',
+        '12/26~28 · GO 포인트 일일 획득 한도 없음'
+      ]
     }),
     E('lugia', '루기아 5성 레이드', '2026-12-23T06:00:00+09:00', '2026-12-29T22:00:00+09:00', 'raid', {
       badge: '5성 레이드', pokemonId: 249, priority: 65, boss: 'lugia',
@@ -719,7 +735,7 @@
   global.HUB_EVENTS = EVENTS;
 
   global.HUB_META = {
-    verifiedAt: '2026-12-04',
+    verifiedAt: '2026-12-06',
     verifiedFrom: 'leekduck.com/events/ · GO 배틀리그 시즌 공지 (한국 시간 기준으로 변환)',
     disclaimer: '일정은 해외 공지 기반을 한국 시간으로 정리한 값이란다. 게임 내 공지와 다르면 게임이 우선이니, 게임 안 공지를 믿으렴.'
   };
