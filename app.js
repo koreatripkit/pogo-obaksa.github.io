@@ -490,6 +490,11 @@
               'aria-label="' + escHTML(ev.title) + ' 상세 보기">자세히 <span aria-hidden="true">›</span></button>' +
           '</div>' +
           '<h4 class="event-title">' + ev.title + '</h4>' +
+          (ev.tags && ev.tags.length
+            ? '<div class="event-tags">' + ev.tags.map(function (t) {
+                return '<span class="event-tag">' + escHTML(t) + '</span>';
+              }).join('') + '</div>'
+            : '') +
           '<p class="event-desc">' + ev.desc + '</p>' +
           '<div class="event-foot">' +
             '<span class="event-time">' + timeText + '</span>' +
@@ -781,6 +786,35 @@
     '</' + tag + '>';
   }
 
+  /* group 이 붙은 일정은 '포켓스톱 / 야생 / 1성 · 3성 · 5성 레이드'처럼
+     묶음 소제목으로 나눠 한눈에 들어오게 보여 준다. group 이 없으면 예전처럼 한 그리드. */
+  function eventSheetMonGroupsHTML(list) {
+    var out = '', group = null, mons = [];
+    var flush = function () {
+      if (!mons.length) return;
+      var head = group
+        ? '<h4 class="ev-mon-group-h">' + escHTML(group.name) +
+          '<span class="ev-mon-group-n">' + mons.length + '종</span>' +
+          (group.note ? '<span class="ev-mon-group-note">' + escHTML(group.note) + '</span>' : '') +
+          '</h4>'
+        : '';
+      out += '<section class="ev-mon-group">' + head +
+        '<div class="ev-mon-grid">' + mons.join('') + '</div></section>';
+      mons = [];
+    };
+    list.forEach(function (m) {
+      if (!m || !m.dex) return;
+      var g = m.group || '';
+      if (g !== (group ? group.name : '')) {
+        flush();
+        group = g ? { name: g, note: m.groupNote || '' } : null;
+      }
+      mons.push(eventSheetMonHTML(m));
+    });
+    flush();
+    return out;
+  }
+
   function eventSheetHTML(ev, now) {
     var st = eventState(ev, now);
     var s = parse(ev.start), e = parse(ev.end);
@@ -788,8 +822,14 @@
     var when = s ? kstFull(s) + ' ~ ' + kstFull(e) : kstFull(e) + ' 종료';
     var timerAttr = st === 'upcoming' ? 'data-count-start="' + ev.start + '"' : 'data-count-end="' + ev.end + '"';
 
-    var mons = (ev.featuredMons || []).map(eventSheetMonHTML).join('');
-    var hasDexMon = (ev.featuredMons || []).some(function (m) { return !!(m && m.dex && dexById(m.dex)); });
+    var monList = (ev.featuredMons || []).filter(function (m) { return !!(m && m.dex); });
+    var monGrouped = monList.some(function (m) { return !!m.group; });
+    var mons = monList.length
+      ? (monGrouped
+          ? '<div class="ev-mon-groups">' + eventSheetMonGroupsHTML(monList) + '</div>'
+          : '<div class="ev-mon-grid">' + monList.map(eventSheetMonHTML).join('') + '</div>')
+      : '';
+    var hasDexMon = monList.some(function (m) { return !!dexById(m.dex); });
 
     var bonusHTML = (ev.bonuses && ev.bonuses.length)
       ? '<h3 class="ev-sheet-h">' + uiIco('gift', 'ev-sheet-h-ico') + ' 핵심 보너스</h3>' +
@@ -798,8 +838,7 @@
 
     var monHTML = mons
       ? '<h3 class="ev-sheet-h">' + uiIco('ball', 'ev-sheet-h-ico') + ' 등장 포켓몬' +
-        (hasDexMon ? '<span class="ev-sheet-h-sub">누르면 도감 상세로</span>' : '') + '</h3>' +
-        '<div class="ev-mon-grid">' + mons + '</div>'
+        (hasDexMon ? '<span class="ev-sheet-h-sub">누르면 도감 상세로</span>' : '') + '</h3>' + mons
       : '';
 
     /* 하단 단추 — 있는 것만 단다 */
@@ -819,6 +858,15 @@
     if (ev.guideSlug) {
       acts += '<a class="ev-sheet-btn is-guide" href="guide/' + encodeURIComponent(ev.guideSlug) + '.html">' +
         uiIco('compass') + ' 관련 공략 보기</a>';
+    }
+    /* 같은 콜라보·같은 기간의 다른 일정으로 넘어가는 단추 */
+    if (ev.relatedEvent) {
+      var relEv = null;
+      for (var ri = 0; ri < EVENTS.length; ri++) if (EVENTS[ri].id === ev.relatedEvent) { relEv = EVENTS[ri]; break; }
+      if (relEv) {
+        acts += '<button class="ev-sheet-btn is-rel" type="button" data-sheet-event="' + ev.relatedEvent + '">' +
+          uiIco('calendar') + ' ' + escHTML(ev.relatedLabel || '관련 일정 보기') + '</button>';
+      }
     }
     if (ev.tabLink && ev.tabLink.href) {
       if (ev.tabLink.href.charAt(0) === '#') {
@@ -937,6 +985,17 @@
         var cev = EVENTS.filter(function (x) { return x.id === cid; })[0];
         var cres = cev ? resolveEventPreset(cev) : null;
         if (cres) esCopy(cres.code, { btn: cpBtn, presetId: cres.id, source: 'event_sheet', eventId: cid });
+        return;
+      }
+      var relBtn = e.target.closest('[data-sheet-event]');
+      if (relBtn) {
+        /* 시트를 닫지 않고 그 자리에서 다른 일정 상세로 바꿔 끼운다 */
+        var relId = relBtn.getAttribute('data-sheet-event');
+        var fromEventId = evSheet.id || '';
+        openEventSheet(relId, { restore: true });
+        track('event_sheet_to_event', { from_event_id: fromEventId, to_event_id: relId || '' });
+        var relBody = $('#ev-sheet-body');
+        if (relBody) relBody.scrollTop = 0;
         return;
       }
       var tabBtn = e.target.closest('[data-sheet-tab]');
