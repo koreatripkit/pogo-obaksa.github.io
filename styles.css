@@ -523,11 +523,16 @@ main{
 .boss-card-save.is-done{background:var(--mint-soft);border-color:#A7F3D0;color:#047857;}
 .boss-card-save.is-busy{opacity:.7;cursor:progress;}
 .boss-card-save:disabled{opacity:.7;cursor:progress;}
+.boss-card-share{background:#F5F7FF;border-color:#C7D2FE;color:#3730A3;}
+.boss-card-share:hover{border-color:#A5B4FC;background:#EEF2FF;}
+.png-tag{font-weight:700;opacity:.75;}
 .boss-actions-hint{font-size:11px;font-weight:600;color:var(--muted-2);word-break:keep-all;}
 @media(max-width:470px){
   .boss-actions{gap:8px;}
-  .boss-actions .boss-share{flex:1 1 0;justify-content:center;padding:9px 10px;font-size:12px;min-width:0;}
+  .boss-actions .boss-share{flex:1 1 calc(50% - 4px);justify-content:center;padding:9px 8px;font-size:12px;min-width:0;white-space:nowrap;}
+  .boss-actions .boss-card-share{flex:1 1 100%;}
   .boss-actions-hint{flex:1 1 100%;}
+  .png-tag{display:none;}
 }
 @media(max-width:359px){ .boss-catch{grid-template-columns:1fr;} }
 /* 계산기 패널로 이동했을 때 한 번 반짝 (도감 → IV·육성 바로가기) */
@@ -3079,6 +3084,23 @@ body{word-break:keep-all;overflow-wrap:break-word;}
 .pve-single-head{
   display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;
   font-size:11.5px;font-weight:600;color:var(--muted);
+}
+.pve-save-card{
+  display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;cursor:pointer;
+  background:#EEF9FF;border:1px solid #BAE6FD;color:#0369A1;white-space:nowrap;
+  font-family:var(--font);font-size:12px;font-weight:800;box-shadow:0 2px 0 rgba(15,23,42,.04);
+}
+.pve-save-card .ui-ico{font-size:13px;}
+.pve-save-card:hover{border-color:#7DD3FC;background:#E0F2FE;}
+.pve-save-card.is-share{background:#F5F7FF;border-color:#C7D2FE;color:#3730A3;}
+.pve-save-card.is-share:hover{border-color:#A5B4FC;background:#EEF2FF;}
+.pve-save-card.is-done{background:var(--mint-soft);border-color:#A7F3D0;color:#047857;}
+.pve-save-card.is-busy{opacity:.7;cursor:progress;}
+.pve-single-head .pve-save-card:first-of-type{margin-left:auto;}
+@media(max-width:470px){
+  .pve-single-head .pve-save-card{flex:1 1 100%;justify-content:center;}
+  .pve-single-head .pve-save-card:first-of-type{margin-left:0;}
+  .pve-single-head .png-tag{display:none;}
 }
 .grad-box{display:grid;gap:8px;}
 .grad-block{border:1px solid #E6ECF3;border-radius:13px;background:#FBFDFF;padding:10px 11px;}

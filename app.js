@@ -1864,12 +1864,15 @@
     track('raid_share_copy', { boss_id: boss.id, boss_name: boss.kr });
   }
 
-  /* ─────────────── 레이드 카드 이미지 저장 (단톡방 공유용 PNG) ───────────────
+  /* ─────────────── 레이드·티어 이미지 저장 (단톡방 공유용 PNG) ───────────────
      외부 라이브러리 없이 <canvas> 로만 그린다.
-     보스 스프라이트는 CORS 를 열어 둔 jsDelivr 에서 crossOrigin='anonymous' 로 받아 그리고,
-     로드가 실패하거나 캔버스가 오염(SecurityError)되면 그림 없이 같은 카드를 다시 그려
-     toBlob 저장이 어떤 브라우저에서도 막히지 않게 한다. */
+     · 스프라이트는 CORS 를 열어 둔 jsDelivr 에서 crossOrigin='anonymous' 로 받는다
+     · 못 받은 자리는 도감번호 배지(도감번호도 없으면 몬스터볼)로 채워 그림이 비지 않게 한다
+     · 그래도 캔버스가 오염돼 toBlob 이 null(SecurityError) 이면 그림 없이 한 번 더 그려
+       저장 자체는 어떤 브라우저에서도 막히지 않게 한다
+     · 모든 PNG 맨 아래에는 '오박사의 포켓몬 백과사전' + 'pogo-obaksa.github.io' 푸터가 들어간다 */
   var CARD_W = 1080;
+  var CARD_BRAND = { title: '오박사의 포켓몬 백과사전', url: 'pogo-obaksa.github.io' };
   var CARD_FONT = "'Pretendard Variable',Pretendard,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR','Noto Sans CJK KR','Segoe UI',sans-serif";
   var CARD_C = {
     bg: '#EDF4FC', panel: '#FFFFFF', line: '#D9E6F3',
@@ -1877,7 +1880,10 @@
     sky: '#0284C7', skySoft: '#E8F5FE', skyLine: '#BAE6FD',
     mint: '#047857', mintSoft: '#ECFDF5', mintLine: '#A7F3D0',
     danger: '#B91C1C', dangerSoft: '#FEF2F2',
-    gold: '#92400E', goldSoft: '#FEF9C3'
+    gold: '#92400E', goldSoft: '#FEF9C3', goldLine: '#FDE68A',
+    mega: '#A21CAF', megaSoft: '#FDF4FF', megaLine: '#F5D0FE',
+    shadow: '#4C1D95', shadowSoft: '#F5F3FF', shadowLine: '#DDD6FE',
+    max: '#3730A3', maxSoft: '#EEF2FF', maxLine: '#C7D2FE'
   };
 
   function cardFont(size, weight) { return (weight || 700) + ' ' + size + 'px ' + CARD_FONT; }
@@ -1947,8 +1953,276 @@
     ctx.restore();
   }
 
+  /* 스프라이트를 상자 안에 맞춰 그리고, 없으면 도감번호(또는 몬스터볼) 배지를 그린다 */
+  function cardDrawSprite(ctx, img, cx, cy, box, fallbackText) {
+    if (img && img.width) {
+      var k = Math.min(box / img.width, box / img.height);
+      ctx.drawImage(img, cx - (img.width * k) / 2, cy - (img.height * k) / 2, img.width * k, img.height * k);
+      return;
+    }
+    ctx.beginPath();
+    ctx.arc(cx, cy, box * 0.42, 0, Math.PI * 2);
+    ctx.fillStyle = CARD_C.skySoft;
+    ctx.fill();
+    if (fallbackText) {
+      ctx.fillStyle = CARD_C.sky;
+      ctx.font = cardFont(Math.max(15, Math.round(box * 0.28)), 900);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(fallbackText, cx, cy + 1);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+    } else {
+      cardBallIcon(ctx, cx, cy, box * 0.3);
+    }
+  }
+
+  /* 작은 알약 배지 — 폭을 돌려준다 */
+  function cardPill(ctx, x, y, h, text, fg, bg, line, size, weight) {
+    ctx.font = cardFont(size || 24, weight || 800);
+    var w = Math.round(ctx.measureText(text).width + (h * 0.86));
+    if (bg) {
+      ctx.fillStyle = bg;
+      cardRoundRect(ctx, x, y, w, h, h / 2);
+      ctx.fill();
+      if (line) {
+        ctx.strokeStyle = line;
+        ctx.lineWidth = 2;
+        cardRoundRect(ctx, x + 1, y + 1, w - 2, h - 2, h / 2 - 1);
+        ctx.stroke();
+      }
+    }
+    ctx.fillStyle = fg;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x + w / 2, y + h / 2 + 1);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    return w;
+  }
+
+  /* 모든 PNG 맨 아래 브랜드 푸터 — 위쪽 작은 제목, 아래 또렷한 주소 */
+  var CARD_FOOTER_BAR = 112;
+  function cardBrandFooter(ctx, W, top) {
+    var PX = 36, PAD = 52;
+    var left = PX + PAD, right = W - PX - PAD, cw = right - left;
+    ctx.save();
+    ctx.fillStyle = CARD_C.skySoft;
+    cardRoundRect(ctx, left, top, cw, CARD_FOOTER_BAR, 22);
+    ctx.fill();
+    ctx.strokeStyle = CARD_C.skyLine;
+    ctx.lineWidth = 2;
+    cardRoundRect(ctx, left + 1, top + 1, cw - 2, CARD_FOOTER_BAR - 2, 21);
+    ctx.stroke();
+    ctx.restore();
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = cardFont(23, 800);
+    ctx.fillStyle = CARD_C.sky;
+    ctx.fillText(CARD_BRAND.title, left + 30, top + 42);
+    ctx.font = cardFont(41, 900);
+    ctx.fillStyle = CARD_C.ink;
+    ctx.fillText(CARD_BRAND.url, left + 30, top + 93);
+    cardBallIcon(ctx, right - 52, top + CARD_FOOTER_BAR / 2, 27);
+    return top + CARD_FOOTER_BAR;
+  }
+
+  /* ── 보스 등급 배지 (5성 / 메가 / 그림자 / 맥스배틀) ── */
+  function bossBadge(boss) {
+    var t = String(boss.tier || '');
+    if (t.indexOf('참고') === 0) t = '';
+    if (boss.max) {
+      return { label: t || '맥스배틀', fg: CARD_C.max, bg: CARD_C.maxSoft, line: CARD_C.maxLine };
+    }
+    if (/메가/.test(t) || /^메가/.test(boss.kr || '')) {
+      return { label: t || '메가 레이드', fg: CARD_C.mega, bg: CARD_C.megaSoft, line: CARD_C.megaLine };
+    }
+    if (/그림자/.test(t)) {
+      return { label: t || '그림자 레이드', fg: CARD_C.shadow, bg: CARD_C.shadowSoft, line: CARD_C.shadowLine };
+    }
+    return { label: t || '레이드', fg: CARD_C.gold, bg: CARD_C.goldSoft, line: CARD_C.goldLine };
+  }
+
+  /* 카드에 적는 추천 인원 — 기본 조건(레벨 40·날씨 없음·프렌드 없음)으로 계산한 최소 인원.
+     카운터 DPS 자료가 없는 보스(RAID_TOP 미수록 20종)는 사이트 인원 계산기가 '계산 불가'라고 하니,
+     카드에는 계산값 대신 등급별 권장 인원을 따로 적는다(계산값과 섮이지 않게 '권장'으로 표기). */
+  function bossHeadcountText(boss) {
+    if (!boss) return '';
+    if (boss.max) {
+      var res = rcMaxCompute(boss);
+      if (!res) return '';
+      var okMax = res.table.filter(function (r) { return r.ok; })[0];
+      return okMax ? '추천 ' + okMax.n + '명~ (4인 1팀)' : '추천 인원을 더 모으렴';
+    }
+    var r = rcCompute(boss, { people: 3, level: 40, weather: 0, friend: 'none' });
+    if (!r || r.max) {
+      var t = String(boss.tier || '');
+      if (/슈퍼 메가/.test(t)) return '권장 4명~';
+      if (/메가/.test(t)) return '권장 3명~';
+      if (/그림자/.test(t)) return '권장 3명~';
+      if (/5성/.test(t)) return '권장 2명~';
+      if (/3성/.test(t)) return '권장 1명~';
+      return '';
+    }
+    var min = null, safe = null;
+    r.table.forEach(function (row) {
+      if (row.ok && min === null) min = row.n;
+      if (row.t <= r.info.limit * 0.7 && safe === null) safe = row.n;
+    });
+    if (min === null) return '추천 6명으로도 빠듯';
+    return '추천 ' + min + '명~' + (safe && safe !== min ? ' · ' + safe + '명이면 여유' : '');
+  }
+
+  /* 카드에 올릴 카운터 6마리 — 맥스배틀 보스는 다이맥스·거다이맥스 전용 풀에서 고른다 */
+  function raidCardCounters(boss, n) {
+    n = n || 6;
+    if (boss.max) {
+      return computeMaxCounters(boss, n).map(function (p) {
+        var c = p.c;
+        var form = c.form === 'gmax' ? '거다이맥스' : c.form === 'special' ? '특수 참가' : '다이맥스';
+        return {
+          dex: c.dex,
+          name: maxShortName(c),
+          tag: form,
+          tagFg: CARD_C.max, tagBg: CARD_C.maxSoft,
+          moves: PGO.typeKo(c.mv.type) + ' 맥스무브 ' + p.power +
+            (c.form === 'gmax' || c.form === 'special' ? ' · ' + maxMoveLabel(c) : ''),
+          right: effText(p.eff),
+          sub: num(p.dmg) + ' 딜' + (p.boosted ? ' ↑' : '')
+        };
+      });
+    }
+    var rows = RAID_TOP[boss.id];
+    if (rows && rows.length) {
+      return rows.slice(0, n).map(function (c) {
+        return {
+          dex: dexIdOfName(c.n),
+          name: c.n,
+          tag: c.tag,
+          tagFg: c.tag === '메가' ? CARD_C.mega : c.tag === '그림자' ? CARD_C.shadow : CARD_C.sky,
+          tagBg: c.tag === '메가' ? CARD_C.megaSoft : c.tag === '그림자' ? CARD_C.shadowSoft : CARD_C.skySoft,
+          fast: c.f, fe: c.fe, charged: c.c, ce: c.ce,
+          right: effText(c.eff),
+          sub: c.dps + ' DPS'
+        };
+      });
+    }
+    return computeCounters(boss, n).map(function (p) {
+      var c = p.c;
+      return {
+        dex: dexIdOfName(c.kr),
+        name: c.kr,
+        /* 타입 풀 폴백에는 구분(메가·그림자)이 없어 등급 글자만 있어서 배지는 달지 않는다 */
+        tag: '',
+        tagFg: CARD_C.sky, tagBg: CARD_C.skySoft,
+        fast: c.fast.kr, fe: 0, charged: c.charged.kr, ce: 0,
+        right: effText(p.eff),
+        sub: ''
+      };
+    });
+  }
+
+  /* 기술 한 줄 — '노말 회오리불꽃 → 스페셜 블라스트번 (레거시)' */
+  function cardMoveToken(ctx, x, y, maxW, label, name, elite) {
+    ctx.font = cardFont(18, 800);
+    ctx.fillStyle = CARD_C.muted;
+    ctx.fillText(label, x, y);
+    var w = ctx.measureText(label).width + 8;
+    ctx.font = cardFont(23, 800);
+    ctx.fillStyle = CARD_C.ink;
+    var eliteW = elite ? 64 : 0;
+    var txt = cardFit(ctx, name, Math.max(48, maxW - w - eliteW));
+    ctx.fillText(txt, x + w, y);
+    w += ctx.measureText(txt).width;
+    if (elite) {
+      ctx.font = cardFont(17, 900);
+      ctx.fillStyle = CARD_C.gold;
+      ctx.fillText('레거시', x + w + 8, y - 1);
+      w += ctx.measureText('레거시').width + 16;
+    }
+    return w;
+  }
+
+  /* 카운터 목록(1~6위) — 스프라이트 · 이름 · 기술 · 배율 */
+  function cardCounterRows(ctx, counters, imgs, left, right, y) {
+    var rankR = 24, spr = 64, rowH = 92;
+    counters.forEach(function (c, i) {
+      var top = y + i * rowH;
+      /* 순위 */
+      ctx.beginPath();
+      ctx.arc(left + rankR, top + 36, rankR, 0, Math.PI * 2);
+      ctx.fillStyle = i === 0 ? CARD_C.goldSoft : CARD_C.skySoft;
+      ctx.fill();
+      ctx.fillStyle = i === 0 ? CARD_C.gold : CARD_C.sky;
+      ctx.font = cardFont(24, 900);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(i + 1), left + rankR, top + 37);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+
+      /* 스프라이트 */
+      var scx = left + rankR * 2 + 18 + spr / 2;
+      cardDrawSprite(ctx, imgs[i], scx, top + 36, spr, c.dex ? '#' + c.dex : '');
+
+      var tx = left + rankR * 2 + 18 + spr + 20;
+      var rightW = 168;
+      var nameW = right - rightW - tx;
+
+      /* 이름 + 구분 배지 */
+      ctx.font = cardFont(33, 800);
+      ctx.fillStyle = CARD_C.ink;
+      var tagW = 0;
+      if (c.tag) {
+        ctx.font = cardFont(20, 800);
+        tagW = Math.round(ctx.measureText(c.tag).width + 30);
+      }
+      ctx.font = cardFont(33, 800);
+      var nameTxt = cardFit(ctx, c.name, nameW - tagW - 10);
+      ctx.fillText(nameTxt, tx, top + 38);
+      var nx = tx + ctx.measureText(nameTxt).width + 10;
+      if (c.tag) cardPill(ctx, nx, top + 14, 34, c.tag, c.tagFg, c.tagBg, null, 20, 800);
+
+      /* 기술 */
+      var my = top + 72;
+      if (c.fast) {
+        var w1 = cardMoveToken(ctx, tx, my, nameW * 0.52, '노말', c.fast, c.fe);
+        ctx.font = cardFont(20, 800);
+        ctx.fillStyle = CARD_C.muted;
+        ctx.fillText('→', tx + w1 + 10, my);
+        cardMoveToken(ctx, tx + w1 + 34, my, nameW - w1 - 34, '스페셜', c.charged, c.ce);
+      } else {
+        ctx.font = cardFont(22, 700);
+        ctx.fillStyle = CARD_C.dim;
+        ctx.fillText(cardFit(ctx, c.moves, nameW), tx, my);
+      }
+
+      /* 배율 · 딜 */
+      ctx.textAlign = 'right';
+      ctx.font = cardFont(30, 900);
+      ctx.fillStyle = CARD_C.sky;
+      ctx.fillText(c.right, right, top + 40);
+      if (c.sub) {
+        ctx.font = cardFont(20, 700);
+        ctx.fillStyle = CARD_C.muted;
+        ctx.fillText(c.sub, right, top + 70);
+      }
+      ctx.textAlign = 'left';
+
+      if (i < counters.length - 1) {
+        ctx.strokeStyle = '#EDF3F9';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(left, top + rowH - 6);
+        ctx.lineTo(right, top + rowH - 6);
+        ctx.stroke();
+      }
+    });
+    return y + counters.length * rowH;
+  }
+
   /* 카드 한 장을 그리고, 내용이 끝난 y 를 돌려준다(높이를 내용에 맞춰 정하는 데 쓴다) */
-  function drawRaidCard(ctx, boss, info, sprite, H) {
+  function drawRaidCard(ctx, boss, info, sprite, counterImgs, counters, H) {
     var W = CARD_W;
     var PX = 36, PY = 36, PAD = 52;
     var pw = W - PX * 2, ph = H - PY * 2;
@@ -1977,19 +2251,18 @@
     var y = PY + 44;
     ctx.font = cardFont(28, 800);
     ctx.fillStyle = CARD_C.sky;
-    ctx.fillText('오박사의 포켓몬 백과사전', left, y + 26);
+    ctx.fillText(CARD_BRAND.title, left, y + 26);
     ctx.font = cardFont(24, 800);
     ctx.fillStyle = CARD_C.muted;
     ctx.textAlign = 'right';
-    /* '참고 (출시 정보 미확정)' 같은 데이터 표시용 문구는 카드에선 쓰지 않는다 */
-    ctx.fillText(boss.tier && boss.tier.indexOf('참고') !== 0 ? boss.tier : '레이드 요약', right, y + 26);
+    ctx.fillText(boss.max ? '맥스배틀 요약' : '레이드 요약', right, y + 26);
     ctx.textAlign = 'left';
     y += 26 + 24;
     ctx.strokeStyle = CARD_C.line;
     ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
     y += 42;
 
-    /* ── 보스 이름 · 영문 · 타입 · 등장 기간 + 스프라이트 ── */
+    /* ── 보스 이름 · 영문 · 타입 · 등급 배지 + 스프라이트 ── */
     var heroTop = y;
     var spr = 216;
     var nameW = cw - spr - 36;
@@ -2025,7 +2298,20 @@
       ctx.textBaseline = 'alphabetic';
       cx += chipW + 10;
     });
-    var blockBottom = chipTop + chipH;
+
+    /* 등급 배지 + 추천 인원 (타입 칩 아래 줄) */
+    var badgeTop = chipTop + chipH + 12;
+    var badge = bossBadge(boss);
+    var bw = cardPill(ctx, left, badgeTop, 52, badge.label, badge.fg, badge.bg, badge.line, 26, 900);
+    var head = bossHeadcountText(boss);
+    if (head) {
+      ctx.font = cardFont(26, 800);
+      var hw = Math.round(ctx.measureText(head).width + 44);
+      var hx = left + bw + 10;
+      if (hx + hw > left + nameW) { hx = left; badgeTop += 62; }
+      cardPill(ctx, hx, badgeTop, 52, head, CARD_C.mint, CARD_C.mintSoft, CARD_C.mintLine, 26, 800);
+    }
+    var blockBottom = badgeTop + 52;
 
     if (boss.avail) {
       blockBottom += 40;
@@ -2040,12 +2326,7 @@
     ctx.beginPath();
     ctx.arc(scx, scy, spr / 2 + 8, 0, Math.PI * 2);
     ctx.fill();
-    if (sprite && sprite.width) {
-      var k = Math.min(spr / sprite.width, spr / sprite.height);
-      ctx.drawImage(sprite, scx - (sprite.width * k) / 2, scy - (sprite.height * k) / 2, sprite.width * k, sprite.height * k);
-    } else {
-      cardBallIcon(ctx, scx, scy, spr * 0.32);
-    }
+    cardDrawSprite(ctx, sprite, scx, scy, spr, boss.dex ? '#' + boss.dex : '');
 
     y = heroTop + Math.max(blockBottom - heroTop, spr) + 34;
 
@@ -2146,92 +2427,46 @@
       y += 24;
     }
 
-    /* ── 추천 딜러 TOP 3 ── */
-    var dealers = bossDealers(boss, 3);
-    if (dealers.length) {
-      y = cardSectionLabel(ctx, boss.max ? '추천 맥스 딜러' : '추천 딜러 TOP ' + dealers.length, left, y);
-      var rowH = 66;
-      dealers.forEach(function (nm, i) {
-        ctx.fillStyle = CARD_C.skySoft;
-        ctx.beginPath();
-        ctx.arc(left + 26, y + 28, 26, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = CARD_C.sky;
-        ctx.font = cardFont(25, 900);
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(String(i + 1), left + 26, y + 29);
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'alphabetic';
-
-        ctx.font = cardFont(34, 800);
-        ctx.fillStyle = CARD_C.ink;
-        ctx.fillText(cardFit(ctx, nm, cw - 80), left + 70, y + 40);
-        if (i < dealers.length - 1) {
-          ctx.strokeStyle = '#EDF3F9';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(left + 70, y + rowH - 5);
-          ctx.lineTo(right, y + rowH - 5);
-          ctx.stroke();
-        }
-        y += rowH;
-      });
-      y += 4;
+    /* ── 추천 카운터 TOP 6 ── */
+    if (counters.length) {
+      y = cardSectionLabel(ctx, (boss.max ? '추천 맥스 카운터 TOP ' : '추천 카운터 TOP ') + counters.length, left, y);
+      y = cardCounterRows(ctx, counters, counterImgs, left, right, y);
+      y += 14;
     }
 
-    /* ── 출처 ── */
-    y += 10;
-    ctx.strokeStyle = CARD_C.line;
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
-    y += 42;
-    ctx.textAlign = 'center';
-    ctx.font = cardFont(30, 900);
-    ctx.fillStyle = CARD_C.sky;
-    ctx.fillText('pogo-obaksa.github.io', W / 2, y);
-    ctx.font = cardFont(22, 700);
-    ctx.fillStyle = CARD_C.muted;
-    ctx.fillText('약점 · 포획 CP · 추천 딜러 · 인원 계산', W / 2, y + 34);
-    ctx.textAlign = 'left';
-    return y + 34 + 10;
+    /* ── 브랜드 푸터 ── */
+    y += 8;
+    return cardBrandFooter(ctx, W, y);
   }
 
-  /* 스프라이트(공식 일러스트 → 픽셀 스프라이트 순) — 모두 CORS 허용 CDN 이다 */
-  function loadCardSprite(boss, cb) {
-    var urls = [
-      ART_BASE + boss.dex + '.png',
-      SPRITE(boss.dex)
-    ];
-    var i = 0;
-    var next = function () {
-      if (i >= urls.length) { cb(null); return; }
+  /* 스프라이트 이미지 한 장 — 실패·시간 초과는 null 로 끝난다(카드 생성이 멈추지 않게) */
+  function cardLoadImage(url) {
+    return new Promise(function (resolve) {
       var img = new Image();
-      var settled = false;
-      var timer = setTimeout(function () { if (!settled) { settled = true; next(); } }, 4000);
+      var done = false;
+      var timer = setTimeout(function () { if (!done) { done = true; resolve(null); } }, 4000);
       img.crossOrigin = 'anonymous';
-      img.onload = function () {
-        if (settled) return;
-        settled = true; clearTimeout(timer);
-        cb(img);
-      };
-      img.onerror = function () {
-        if (settled) return;
-        settled = true; clearTimeout(timer);
-        next();
-      };
-      img.src = urls[i++];
-    };
-    next();
+      img.onload = function () { if (done) return; done = true; clearTimeout(timer); resolve(img); };
+      img.onerror = function () { if (done) return; done = true; clearTimeout(timer); resolve(null); };
+      img.src = url;
+    });
   }
 
-  /* canvas → PNG Blob. 오염된 캔버스면 SecurityError 가 나므로 그것도 결과로 돌려준다 */
+  /* 도감번호 → 공식 일러스트, 없으면 픽셀 스프라이트 */
+  function cardLoadSprite(dex) {
+    if (!dex) return Promise.resolve(null);
+    return cardLoadImage(ART_BASE + dex + '.png').then(function (img) {
+      return img || cardLoadImage(SPRITE(dex));
+    });
+  }
+
+  /* canvas → PNG Blob. 오염된 캔버스면 null 이 온다(호출한 쪽이 그림 없이 다시 그린다) */
   function cardToPng(canvas, cb) {
     var done = false;
     var finish = function (blob, err) { if (done) return; done = true; cb(blob, err); };
     try {
       if (canvas.toBlob) {
-        canvas.toBlob(function (blob) { blob ? finish(blob) : finish(null, 'empty'); }, 'image/png');
+        canvas.toBlob(function (blob) { blob ? finish(blob) : finish(null, 'tainted'); }, 'image/png');
         return;
       }
       var data = canvas.toDataURL('image/png');
@@ -2239,28 +2474,188 @@
       var arr = new Uint8Array(bin.length);
       for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
       finish(new Blob([arr], { type: 'image/png' }));
-    } catch (e) { finish(null, 'error'); }
+    } catch (e) { finish(null, 'tainted'); }
   }
 
   function buildRaidCard(boss, opts, cb) {
+    opts = opts || {};
     var info = bossCatchInfo(boss);
-    loadCardSprite(boss, function (sprite) {
-      if (opts && opts.noSprite) sprite = null;
+    var counters = raidCardCounters(boss, 6);
+    var withImages = opts.images !== false;
+    var jobs = [cardLoadSprite(withImages ? boss.dex : 0)];
+    counters.forEach(function (c) { jobs.push(cardLoadSprite(withImages ? c.dex : 0)); });
+    Promise.all(jobs).then(function (imgs) {
       /* 먼저 긴 캔버스에 그려 내용이 끝나는 높이를 재고, 그 높이에 맞춰 다시 그린다(글자 잘림 방지) */
       var scratch = document.createElement('canvas');
       scratch.width = CARD_W;
-      scratch.height = 2400;
-      var endY = drawRaidCard(scratch.getContext('2d'), boss, info, sprite, 2400);
-      var H = Math.max(1080, Math.round((endY + 40) / 20) * 20);
+      scratch.height = 3600;
+      var endY = drawRaidCard(scratch.getContext('2d'), boss, info, imgs[0], imgs.slice(1), counters, 3600);
+      var H = Math.max(1200, Math.round((endY + 36) / 20) * 20);
       var canvas = document.createElement('canvas');
       canvas.width = CARD_W;
       canvas.height = H;
-      drawRaidCard(canvas.getContext('2d'), boss, info, sprite, H);
-      cb(canvas, { height: H, sprite: !!sprite });
+      drawRaidCard(canvas.getContext('2d'), boss, info, imgs[0], imgs.slice(1), counters, H);
+      cb(canvas, { height: H });
     });
   }
 
-  function saveCardBlob(blob, filename) {
+  /* 타입별 레이드 딜러 TOP 5 카드 */
+  function drawTierCard(ctx, typeId, rows, imgs, H) {
+    var W = CARD_W;
+    var PX = 36, PY = 36, PAD = 52;
+    var pw = W - PX * 2, ph = H - PY * 2;
+    var left = PX + PAD, right = W - PX - PAD, cw = right - left;
+    var typeKo = PGO.typeKo(typeId);
+    var tc = PGO.typeColor(typeId), tt = PGO.typeText(typeId);
+
+    ctx.save();
+    ctx.fillStyle = CARD_C.bg;
+    ctx.fillRect(0, 0, W, H);
+    ctx.shadowColor = 'rgba(15,23,42,.10)';
+    ctx.shadowBlur = 26;
+    ctx.shadowOffsetY = 12;
+    ctx.fillStyle = CARD_C.panel;
+    cardRoundRect(ctx, PX, PY, pw, ph, 32);
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = CARD_C.line;
+    ctx.lineWidth = 2;
+    cardRoundRect(ctx, PX + 1, PY + 1, pw - 2, ph - 2, 31);
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+
+    /* 머리글 */
+    var y = PY + 44;
+    ctx.font = cardFont(27, 800);
+    ctx.fillStyle = CARD_C.sky;
+    ctx.fillText(CARD_BRAND.title, left, y + 24);
+    ctx.font = cardFont(23, 800);
+    ctx.fillStyle = CARD_C.muted;
+    ctx.textAlign = 'right';
+    ctx.fillText('PvE 레이드 티어', right, y + 24);
+    ctx.textAlign = 'left';
+    y += 24 + 24;
+    ctx.strokeStyle = CARD_C.line;
+    ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
+    y += 38;
+
+    /* 타입 배지 + 제목 */
+    ctx.font = cardFont(30, 900);
+    var bw = Math.round(ctx.measureText(typeKo).width + 46);
+    ctx.fillStyle = tc;
+    cardRoundRect(ctx, left, y, bw, 54, 27);
+    ctx.fill();
+    ctx.fillStyle = tt;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(typeKo, left + bw / 2, y + 28);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+
+    ctx.font = cardFont(46, 900);
+    ctx.fillStyle = CARD_C.ink;
+    var titleTxt = cardFit(ctx, typeKo + ' 레이드 딜러 TOP 5', cw - bw - 18);
+    ctx.fillText(titleTxt, left + bw + 18, y + 42);
+
+    y += 54 + 32;
+    ctx.font = cardFont(22, 700);
+    ctx.fillStyle = CARD_C.muted;
+    ctx.fillText('사이클 DPS 기준 · 40레벨 · 개체값 15 · 중립 상대(상성 1배)', left, y);
+    y += 26;
+
+    /* 1~5위 */
+    var rowH = 148;
+    rows.forEach(function (r, i) {
+      var top = y + i * rowH;
+      ctx.fillStyle = i === 0 ? CARD_C.goldSoft : '#F8FBFF';
+      cardRoundRect(ctx, left, top, cw, rowH - 14, 24);
+      ctx.fill();
+      ctx.strokeStyle = i === 0 ? CARD_C.goldLine : CARD_C.line;
+      ctx.lineWidth = 2;
+      cardRoundRect(ctx, left + 1, top + 1, cw - 2, rowH - 16, 23);
+      ctx.stroke();
+
+      /* 순위 */
+      ctx.font = cardFont(52, 900);
+      ctx.fillStyle = i === 0 ? CARD_C.gold : CARD_C.muted;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(i + 1), left + 56, top + (rowH - 14) / 2 - 2);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+
+      /* 스프라이트 */
+      cardDrawSprite(ctx, imgs[i], left + 150, top + (rowH - 14) / 2 - 2, 104, r.dex ? '#' + r.dex : '');
+
+      var tx = left + 218;
+      var diW = 150;
+      var nameW = right - diW - tx - 20;
+
+      /* 이름 + 구분 배지 */
+      var tag = r.tag || '일반';
+      var tagFg = tag === '메가' ? CARD_C.mega : tag === '원시' ? CARD_C.mint :
+        tag === '그림자' ? CARD_C.shadow : tag === '전설' ? CARD_C.gold : CARD_C.sky;
+      var tagBg = tag === '메가' ? CARD_C.megaSoft : tag === '원시' ? CARD_C.mintSoft :
+        tag === '그림자' ? CARD_C.shadowSoft : tag === '전설' ? CARD_C.goldSoft : CARD_C.skySoft;
+      ctx.font = cardFont(22, 800);
+      var tagW = Math.round(ctx.measureText(tag).width + 32);
+      ctx.font = cardFont(38, 800);
+      ctx.fillStyle = CARD_C.ink;
+      var nm = cardFit(ctx, r.n, nameW - tagW - 10);
+      ctx.fillText(nm, tx, top + 48);
+      var nx = tx + ctx.measureText(nm).width + 10;
+      cardPill(ctx, nx, top + 22, 36, tag, tagFg, tagBg, null, 21, 800);
+
+      /* 졸업스킬 */
+      var my = top + 96;
+      var w1 = cardMoveToken(ctx, tx, my, nameW * 0.5, '노말', r.f, r.fe);
+      ctx.font = cardFont(21, 800);
+      ctx.fillStyle = CARD_C.muted;
+      ctx.fillText('→', tx + w1 + 10, my);
+      cardMoveToken(ctx, tx + w1 + 36, my, nameW - w1 - 36, '스페셜', r.c, r.ce);
+
+      /* 딜 지수 */
+      ctx.textAlign = 'right';
+      ctx.font = cardFont(17, 800);
+      ctx.fillStyle = CARD_C.muted;
+      ctx.fillText('딜 지수', right - 24, top + 44);
+      ctx.font = cardFont(48, 900);
+      ctx.fillStyle = i === 0 ? CARD_C.gold : CARD_C.sky;
+      ctx.fillText(String(r.di), right - 24, top + 94);
+      ctx.textAlign = 'left';
+    });
+    y += rows.length * rowH + 6;
+
+    /* ── 브랜드 푸터 ── */
+    return cardBrandFooter(ctx, W, y);
+  }
+
+  function tierCardRows(typeId) {
+    return (PVE_TIER[typeId] || []).slice(0, 5);
+  }
+
+  function buildTierCard(typeId, opts, cb) {
+    opts = opts || {};
+    var rows = tierCardRows(typeId);
+    var withImages = opts.images !== false;
+    var jobs = rows.map(function (r) { return cardLoadSprite(withImages ? r.dex : 0); });
+    Promise.all(jobs).then(function (imgs) {
+      var scratch = document.createElement('canvas');
+      scratch.width = CARD_W;
+      scratch.height = 2400;
+      var endY = drawTierCard(scratch.getContext('2d'), typeId, rows, imgs, 2400);
+      var H = Math.max(900, Math.round((endY + 36) / 20) * 20);
+      var canvas = document.createElement('canvas');
+      canvas.width = CARD_W;
+      canvas.height = H;
+      drawTierCard(canvas.getContext('2d'), typeId, rows, imgs, H);
+      cb(canvas, { height: H });
+    });
+  }
+
+  function saveBlobAs(blob, filename) {
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
@@ -2275,50 +2670,142 @@
     }, 10000);
   }
 
+  /* 휴대폰에서 다른 앱(카톡)으로 바로 보내기 — 지원하는 브라우저에서만 버튼이 보인다 */
+  function canShareFiles() {
+    if (!navigator.share || !navigator.canShare || !window.File) return false;
+    try {
+      var probe = new File([new Blob(['x'], { type: 'image/png' })], 'a.png', { type: 'image/png' });
+      return !!navigator.canShare({ files: [probe] });
+    } catch (e) { return false; }
+  }
+
+  function shareBlobFile(blob, filename, title, text, done) {
+    if (!blob) { done(new Error('empty')); return; }
+    var file = new File([blob], filename, { type: 'image/png' });
+    navigator.share({ files: [file], title: title, text: text })
+      .then(function () { done(null, true); })
+      .catch(function (err) { done(err); });
+  }
+
+  /* 버튼 문구를 잠깐 바꾸는 공통 처리 */
+  function cardBtnBusy(btn, label) {
+    if (!btn) return function () {};
+    var before = btn.innerHTML;
+    var disabled = btn.getAttribute('disabled');
+    btn.setAttribute('aria-busy', 'true');
+    btn.classList.add('is-busy');
+    btn.innerHTML = label;
+    return function () {
+      btn.removeAttribute('aria-busy');
+      btn.classList.remove('is-busy');
+      btn.innerHTML = before;
+      if (disabled !== null) btn.setAttribute('disabled', disabled);
+    };
+  }
+
+  function bossSummaryImage(boss, done) {
+    buildRaidCard(boss, {}, function (canvas) {
+      cardToPng(canvas, function (blob) {
+        if (blob) { done(blob, null); return; }
+        /* 이미지 CORS·캔버스 오염으로 저장이 막히면 그림 없이 한 번 더 */
+        buildRaidCard(boss, { images: false }, function (canvas2) {
+          cardToPng(canvas2, function (blob2) { done(blob2, blob2 ? null : 'fail'); });
+        });
+      });
+    });
+  }
+
   function saveBossCard(btn) {
     var boss = BOSSES.filter(function (b) { return b.id === activeBossId; })[0];
     if (!boss) return;
     if (btn && btn.getAttribute('aria-busy') === 'true') return;
-    var before = btn ? btn.innerHTML : '';
-    var setBusy = function (busy, label) {
-      if (!btn) return;
-      if (busy) {
-        btn.setAttribute('aria-busy', 'true');
-        btn.classList.add('is-busy');
-        btn.innerHTML = label;
-      } else {
-        btn.removeAttribute('aria-busy');
-        btn.classList.remove('is-busy');
-        btn.innerHTML = before;
-      }
-    };
-    var reset = function () { setBusy(false); };
-    var fail = function () {
-      toast('카드를 만들지 못했구나. 잠시 뒤 다시 눌러 보렴');
+    var reset = cardBtnBusy(btn, '이미지 그리는 중…');
+    bossSummaryImage(boss, function (blob) {
       reset();
-    };
-    var deliver = function (blob) {
-      if (!blob) { fail(); return; }
-      saveCardBlob(blob, 'pogo-' + boss.id + '-raid.png');
+      if (!blob) {
+        toast('이미지를 만들지 못했구나. 잠시 뒤 다시 눌러 보렴');
+        return;
+      }
+      saveBlobAs(blob, 'pogo-' + boss.id + '-raid.png');
       if (btn) {
         btn.classList.add('is-done');
         setTimeout(function () { btn.classList.remove('is-done'); }, 1800);
       }
-      toast('‘' + boss.kr + '’ 레이드 카드를 저장했단다! 단톡방에 바로 보내렴');
+      toast('‘' + boss.kr + '’ 요약 이미지를 저장했단다! 단톡방에 바로 보내렴');
       track('raid_card_save', { boss_id: boss.id, boss_name: boss.kr });
-      reset();
-    };
+    });
+  }
 
-    setBusy(true, '카드 그리는 중…');
-    buildRaidCard(boss, {}, function (canvas) {
-      cardToPng(canvas, function (blob, err) {
-        if (blob) { deliver(blob); return; }
-        /* 이미지 CORS·캔버스 오염으로 저장이 막히면 그림 없이 한 번 더 */
-        buildRaidCard(boss, { noSprite: true }, function (canvas2) {
-          cardToPng(canvas2, function (blob2) { deliver(blob2); });
+  function shareBossCard(btn) {
+    var boss = BOSSES.filter(function (b) { return b.id === activeBossId; })[0];
+    if (!boss) return;
+    if (btn && btn.getAttribute('aria-busy') === 'true') return;
+    var reset = cardBtnBusy(btn, '공유 준비 중…');
+    bossSummaryImage(boss, function (blob) {
+      reset();
+      if (!blob) { toast('이미지를 만들지 못했구나. 잠시 뒤 다시 눌러 보렴'); return; }
+      shareBlobFile(blob, 'pogo-' + boss.id + '-raid.png', boss.kr + ' 레이드 요약',
+        '포켓몬고 ' + boss.kr + ' 레이드 요약이란다 — pogo-obaksa.github.io', function (err, ok) {
+          if (ok) { toast('공유 창을 열었단다'); track('raid_card_share', { boss_id: boss.id }); return; }
+          if (err && err.name === 'AbortError') return;
+          saveBlobAs(blob, 'pogo-' + boss.id + '-raid.png');
+          toast('공유가 막혀서 저장으로 대신했단다');
+        });
+    });
+  }
+
+  function saveTierCard(btn, typeId) {
+    var type = typeId || pveState.type;
+    if (!type || type === 'all') { toast('타입을 하나 고르면 그 타입 TOP 5 이미지를 만들 수 있단다'); return; }
+    if (btn && btn.getAttribute('aria-busy') === 'true') return;
+    var reset = cardBtnBusy(btn, '이미지 그리는 중…');
+    var run = function (images) {
+      buildTierCard(type, { images: images }, function (canvas) {
+        cardToPng(canvas, function (blob) {
+          if (!blob && images) { run(false); return; }
+          reset();
+          if (!blob) { toast('이미지를 만들지 못했구나. 잠시 뒤 다시 눌러 보렴'); return; }
+          saveBlobAs(blob, 'pogo-' + type + '-raid-top5.png');
+          if (btn) {
+            btn.classList.add('is-done');
+            setTimeout(function () { btn.classList.remove('is-done'); }, 1800);
+          }
+          toast('‘' + PGO.typeKo(type) + '’ 레이드 딜러 TOP 5 이미지를 저장했단다!');
+          track('pve_card_save', { type: type });
         });
       });
-    });
+    };
+    run(true);
+  }
+
+  function shareTierCard(btn, typeId) {
+    var type = typeId || pveState.type;
+    if (!type || type === 'all') return;
+    if (btn && btn.getAttribute('aria-busy') === 'true') return;
+    var reset = cardBtnBusy(btn, '공유 준비 중…');
+    var run = function (images) {
+      buildTierCard(type, { images: images }, function (canvas) {
+        cardToPng(canvas, function (blob) {
+          if (!blob && images) { run(false); return; }
+          reset();
+          if (!blob) { toast('이미지를 만들지 못했구나. 잠시 뒤 다시 눌러 보렴'); return; }
+          shareBlobFile(blob, 'pogo-' + type + '-raid-top5.png', PGO.typeKo(type) + ' 레이드 딜러 TOP 5',
+            '포켓몬고 ' + PGO.typeKo(type) + ' 레이드 딜러 TOP 5란다 — pogo-obaksa.github.io', function (err, ok) {
+              if (ok) { toast('공유 창을 열었단다'); track('pve_card_share', { type: type }); return; }
+              if (err && err.name === 'AbortError') return;
+              saveBlobAs(blob, 'pogo-' + type + '-raid-top5.png');
+              toast('공유가 막혀서 저장으로 대신했단다');
+            });
+        });
+      });
+    };
+    run(true);
+  }
+
+  /* 파일 공유가 되는 브라우저에서만 '공유' 버튼을 보여 준다 */
+  function probeShareButtons() {
+    var can = canShareFiles();
+    $$('[data-share-probe]').forEach(function (b) { b.hidden = !can; });
   }
 
   /* ─────────────── 맥스배틀 진행 안내 + 탱커·힐러 ─────────────── */
@@ -2438,6 +2925,8 @@
       if (share) { shareBoss(share); return; }
       var card = e.target.closest('#boss-save-card');
       if (card) { saveBossCard(card); return; }
+      var shareImg = e.target.closest('#boss-share-img');
+      if (shareImg) { shareBossCard(shareImg); return; }
       var chip = e.target.closest('.boss-chip');
       if (!chip) return;
       selectBoss(chip.getAttribute('data-boss'));
@@ -3624,9 +4113,16 @@
     host.className = 'pve-list is-single';
     host.innerHTML = rows.length
       ? '<div class="pve-single-head">' + dexTypeChip(pveState.type) +
-          '<span>' + rows.length + '마리 · 딜 지수는 이 타입 1위를 100으로 둔 값이란다</span></div>' +
+          '<span>' + rows.length + '마리 · 딜 지수는 이 타입 1위를 100으로 둔 값이란다</span>' +
+          '<button class="pve-save-card" type="button" data-pve-save="1">' +
+            '<svg class="ui-ico" aria-hidden="true"><use href="#ico-image"></use></svg>' +
+            'TOP 5 이미지 저장<span class="png-tag"> (PNG)</span></button>' +
+          '<button class="pve-save-card is-share" type="button" data-pve-share="1" data-share-probe hidden>' +
+            '<svg class="ui-ico" aria-hidden="true"><use href="#ico-share"></use></svg> 공유</button>' +
+        '</div>' +
         rows.map(function (r) { return pveRowHTML(r, false); }).join('')
       : '<p class="iv-empty">티어 데이터를 불러오지 못했구나.</p>';
+    probeShareButtons();
   }
 
   function setPveType(type) {
@@ -3639,6 +4135,10 @@
     var tab = $('#tab-tier');
     if (!tab) return;
     tab.addEventListener('click', function (e) {
+      var saveBtn = e.target.closest('[data-pve-save]');
+      if (saveBtn) { saveTierCard(saveBtn); return; }
+      var shareBtn = e.target.closest('[data-pve-share]');
+      if (shareBtn) { shareTierCard(shareBtn); return; }
       var chip = e.target.closest('[data-pve-type]');
       if (chip) {
         var type = chip.getAttribute('data-pve-type') || 'all';
@@ -6522,24 +7022,26 @@
     return { hp: hp, defCpm: defCpm, shield: shield, limit: RC_TIME_LIMIT };
   }
 
-  function rcCompute(boss) {
+  /* st 를 주면 그 조건으로만 계산한다(카드에 적는 '기본 조건' 추천 인원용) */
+  function rcCompute(boss, st) {
     if (!boss) return null;
     if (boss.max) return { max: true };
     var rows = RAID_TOP[boss.id] || [];
     if (!rows.length) return null;
+    st = st || rcState;
     var info = rcBossInfo(boss);
     var weakTypes = PGO.weaknesses(boss.types).map(function (w) { return w.type; });
     var boostTypes = {};
     PGO.weatherFor(weakTypes).forEach(function (w) {
       w.types.forEach(function (t) { boostTypes[t] = 1; });
     });
-    var levelCpm = CPM_TABLE[rcState.level] || CPM_TABLE[40] || 0.7903001;
+    var levelCpm = CPM_TABLE[st.level] || CPM_TABLE[40] || 0.7903001;
     var levelF = levelCpm / 0.7903001;
     var defF = 0.7903001 / info.defCpm;
-    var friendF = rcState.friend === 'best' ? 1.10 : rcState.friend === 'ultra' ? 1.07 : 1;
+    var friendF = st.friend === 'best' ? 1.10 : st.friend === 'ultra' ? 1.07 : 1;
     var sum = 0, boostedCount = 0;
     rows.forEach(function (r) {
-      var boosted = !!rcState.weather && (r.t || []).some(function (t) { return boostTypes[t]; });
+      var boosted = !!st.weather && (r.t || []).some(function (t) { return boostTypes[t]; });
       if (boosted) boostedCount++;
       sum += r.dps * (boosted ? 1.2 : 1);
     });
@@ -6842,6 +7344,7 @@
     initEventCards();
     initEventSheet();
     initBossGrid();
+    probeShareButtons();
     initRaidCount();
     initTypeCalc();
     initPowerUp();
