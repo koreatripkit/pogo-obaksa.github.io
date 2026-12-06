@@ -11,7 +11,10 @@ web/pokemongo-hub/
 ├── privacy.html          # 개인정보처리방침(독립 URL)
 ├── terms.html            # 이용약관(독립 URL)
 ├── disclaimer.html       # 면책조항(독립 URL)
-├── sitemap.xml           # 검색·애드센스 봇용 사이트맵 (홈 1 + 친구추가 1 + 공략 12 + 정책 3 + 레이드 34 = 51 URL, 자동 생성)
+├── purify.html           # 그림자 정화 판독기 — 육성 탭 패널을 링크 하나로 여는 단독 페이지 (카톡 오픈채팅·단톡봇용)
+├── trade-cost.html       # 교환 별의모래 · 확정 반짝이 계산기 단독 페이지 (PR #12 의 /trade.html 과 다른 파일!)
+├── iv.html               # 배틀리그 IV 순위 계산기 단독 페이지
+├── sitemap.xml           # 검색·애드센스 봇용 사이트맵 (홈 1 + 친구추가 1 + 공략 12 + 정책 3 + 단독 도구 3 + 레이드 34 = 54 URL, 자동 생성)
 ├── guide/                # 공략 12편 개별 정적 페이지 (/guide/<slug>.html, 자동 생성)
 ├── raid/                 # 레이드 보스 33종 정적 페이지 (/raid/<보스id>.html) + 목록 (/raid/index.html, 자동 생성)
 ├── styles.css            # 라이트 테마(스카이·민트·몬스터볼 레드) · 모바일 퍼스트 반응형
@@ -31,6 +34,9 @@ web/pokemongo-hub/
 │   └── guides.js         # 가이드 12편 본문(섹션·표·체크리스트·내부 이동 버튼)
 ├── assets/
 │   ├── og-card-v3.png    # 링크 공유 대표 카드(og:image · 1200×630 PNG) — 네이버 카페 모바일 좌우 크롭 대비 안전 여백판
+│   ├── og-purify.png     # 단독 도구 카드 1 — 그림자 정화 판독기 (og:image)
+│   ├── og-trade-cost.png # 단독 도구 카드 2 — 교환 별의모래 · 확정 반짝이 계산기 (og:image)
+│   ├── og-iv.png         # 단독 도구 카드 3 — 배틀리그 IV 순위 계산기 (og:image)
 │   ├── og-card-v2.png    # 이전 카드(보존용) — 왼쪽 여백이 좁아 네이버 카페 앱에서 잘림, og 태그에서는 뺌
 │   ├── og-card.png       # 이전 파일명 카드(보존용) — og 태그에서는 뺌
 │   ├── og-obaksa.jpg     # 예전 썸네일(1024×1024 JPEG) — 보존용, og 태그에서는 뺌
@@ -246,6 +252,17 @@ python3 tools/build_raid_pages.py --check
 - 새 기능 이름을 홈 제목 뒤에 덧붙이지 마세요. 11-30 배포 뒤 PR #6·#7이 기능 이름을 덧붙이면서 GA4 '페이지 제목'에서 홈 조회수가 여러 줄로 갈라졌습니다(2026-12-03 통일). 새 기능은 `description`·`keywords`·해당 탭 제목·개별 페이지(`/guide/*`, `/raid/*`) 제목에 적습니다.
 - 첫 `page_view`의 제목은 `gtag('config', 'G-HXJPTGF30R', { page_title: document.title })`로 고정합니다. 공략을 열며 `document.title`이 바뀌어도 홈 조회수가 다른 제목으로 새지 않습니다.
 - 탭·공략 가상 `page_view`의 제목은 그대로 탭별로 나뉩니다(`레이드 카운터 | …`, `GUIDE 02 · …`).
+
+## 단독 도구 페이지 (`/purify.html` · `/trade-cost.html` · `/iv.html`)
+
+카톡 오픈채팅방·단톡봇에 **링크 하나만 던져도 그 계산기 화면이 바로 열리게** 육성 탭 계산기 셋만 떼어 낸 페이지입니다.
+
+- `body[data-standalone="purify|trade|iv"]` 가 있으면 `app.js` 의 `boot()` 이 그 계산기 **하나만** 깨우고 일정·카운터·도감·티어 초기화는 건너뜁니다(홈 전용 요소가 없어도 오류 없이 뜨게). 계산 로직은 홈과 같은 함수를 그대로 씁니다.
+- 안쪽 패널 마크업(아이디·`data-*`)은 `index.html` 의 `#purify-panel`·`#trade-panel`·`#iv-panel` 과 **같은 것**입니다. 한쪽을 고치면 다른 쪽도 맞춰 주세요(패널 제목 줄만 단독 페이지에서 뺐습니다 — 페이지 `h1` 이 대신합니다).
+- 각 페이지는 전용 `<title>`·`description`·`og:title`·`og:description`·`og:url`·`canonical`·`og:image` 를 갖습니다. 카톡에 붙이면 그 도구 전용 미리보기 카드가 뜹니다(카드 그림은 `assets/og-*.png`).
+- 홈 육성 탭의 각 패널 위에는 **`단독 링크 복사`·`새 창으로 열기`** 줄이, 일정 탭 `그 밖에 바로 쓰는 도구` 아래와 푸터에는 세 페이지 바로가기가 있습니다.
+- `qa/gen_solo_pages.py`(패널을 홈에서 뽑아 페이지 생성) · `qa/gen_og_tools.py`(공유 카드 PNG) · `qa/solo_check.py`(390/1280 검증) 는 확인용이라 `qa/` 와 함께 커밋하지 않습니다.
+- ⚠️ 교환 계산기의 단독 주소는 **`/trade-cost.html`** 입니다. PR #12 의 교환 목록 이미지 생성기 `/trade.html` 은 애드센스 승인 전까지 머지하지 않으므로 건드리지 않습니다.
 
 ## 검증
 

@@ -1131,11 +1131,11 @@ main{
 .dex-facts{min-width:0;}
 .dex-facts .type-row{margin-bottom:0;}
 .stat-bars{display:grid;gap:7px;margin-top:11px;}
-.stat-row{display:grid;grid-template-columns:42px minmax(0,1fr) 32px;gap:7px;align-items:center;}
+.stat-row{display:grid;grid-template-columns:42px minmax(0,1fr) 46px;gap:7px;align-items:center;}
 .stat-row .s-label{font-size:11px;font-weight:800;color:var(--muted);}
 .stat-bar{height:9px;border-radius:99px;background:#EEF2F7;overflow:hidden;}
 .stat-bar span{display:block;height:100%;border-radius:99px;}
-.stat-row .s-val{font-size:11.5px;font-weight:800;color:#0F172A;text-align:right;font-variant-numeric:tabular-nums;}
+.stat-row .s-val{font-size:11.5px;font-weight:800;color:#0F172A;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
 
 .dex-cp-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 10px;}
 .cp-card{
@@ -3123,3 +3123,63 @@ body{word-break:keep-all;overflow-wrap:break-word;}
   .pve-row{padding:8px;gap:8px;}
   .pve-card{padding:9px 9px 6px;}
 }
+
+/* ─────────── 단독 도구 페이지 (/purify.html · /trade-cost.html · /iv.html) ───────────
+   카톡 오픈채팅방·단톡봇에 링크 하나만 던지기 좋게 육성 탭 계산기를 하나씩 떼어 낸 페이지.
+   안쪽 마크업은 index.html 의 패널과 같고, 머리·공유 줄·바닥 도구 링크만 여기서 다듬는다. */
+.solo-main{max-width:760px;}
+.solo-main .policy-head{margin-bottom:14px;}
+.solo-lead{margin:0;font-size:13.5px;color:var(--muted);line-height:1.7;word-break:keep-all;}
+.solo-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;}
+.solo-btn{
+  display:inline-flex;align-items:center;gap:6px;padding:9px 15px;border-radius:999px;
+  background:#FFFFFF;border:1px solid var(--line-strong);color:var(--text-dim);
+  font-family:var(--font);font-size:12.5px;font-weight:900;line-height:1.2;text-decoration:none;
+  box-shadow:0 2px 0 rgba(15,23,42,.05);cursor:pointer;
+  transition:border-color .15s,color .15s,background .15s;
+}
+.solo-btn:hover{border-color:#7DD3FC;color:var(--sky-deep);background:#F8FCFF;}
+.solo-btn .ui-ico{font-size:14px;}
+.solo-btn.is-primary{
+  background:linear-gradient(145deg,var(--sky),var(--teal));border-color:transparent;color:#FFFFFF;
+  box-shadow:0 6px 16px rgba(2,132,199,.22);
+}
+.solo-btn.is-primary:hover{background:linear-gradient(145deg,#0284C7,#0D9488);color:#FFFFFF;}
+.solo-btn.is-copied{background:var(--mint-soft);border-color:#A7F3D0;color:#047857;}
+.solo-main .panel{margin-bottom:14px;}
+.solo-main .panel-desc{margin:0 0 14px;line-height:1.7;word-break:keep-all;}
+.solo-main .policy-links{margin-top:4px;}
+
+/* 홈 육성 탭 패널 위의 '단독 링크' 줄 */
+.solo-bar{
+  display:flex;flex-wrap:wrap;align-items:center;gap:7px;
+  margin:0 0 14px;padding:9px 11px;border-radius:12px;
+  background:#F5FAFF;border:1px dashed #BAE6FD;
+}
+.solo-bar-label{
+  display:inline-flex;align-items:center;gap:5px;margin-right:2px;
+  font-size:11.5px;font-weight:900;color:#075985;
+}
+.solo-bar-label .ui-ico{font-size:13px;}
+.solo-bar-btn{
+  display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;
+  background:#FFFFFF;border:1px solid var(--line-strong);color:var(--text-dim);
+  font-family:var(--font);font-size:11.5px;font-weight:900;line-height:1.2;text-decoration:none;cursor:pointer;
+}
+.solo-bar-btn:hover{border-color:#7DD3FC;color:var(--sky-deep);background:#F8FCFF;}
+.solo-bar-btn.is-copy{color:var(--accent-ink);border-color:#BBD9F5;}
+.solo-bar-btn.is-copied{background:var(--mint-soft);border-color:#A7F3D0;color:#047857;}
+@media(max-width:420px){
+  .solo-bar-label{flex:1 1 100%;}
+  .solo-bar-btn{flex:1 1 auto;justify-content:center;}
+}
+
+/* 홈 '그 밖에 바로 쓰는 도구' 아래 — 단독 페이지 바로가기 */
+.solo-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:10px 0 0;}
+.solo-row-label{font-size:11.5px;font-weight:800;color:var(--muted);}
+.solo-row a{
+  display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;
+  background:#FFFFFF;border:1px solid var(--line-strong);color:var(--accent-ink);
+  font-size:11.5px;font-weight:800;text-decoration:none;
+}
+.solo-row a:hover{border-color:#7DD3FC;background:#F8FCFF;}

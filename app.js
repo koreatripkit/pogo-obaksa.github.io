@@ -7334,8 +7334,70 @@
     showTierView(tierView.mode, { track: false });
   }
 
+  /* ─────────────── 단독 도구 페이지 (/purify.html · /trade-cost.html · /iv.html) ───────────────
+     카톡 오픈채팅방·단톡봇에 링크 하나만 딱 던지기 좋게, 육성 탭 계산기를 하나씩 떼어 낸 페이지.
+     body[data-standalone] 에 계산기 키를 적어 두면 boot() 이 그 계산기 하나만 깨우고
+     일정·카운터·도감·티어 같은 홈 초기화는 건너뛴다(없는 요소를 찾다 죽지 않게). */
+  var SOLO_PAGES = {
+    purify: '/purify.html',
+    trade: '/trade-cost.html',
+    iv: '/iv.html'
+  };
+
+  /* 단독 페이지 주소 — 로컬 파일로 열었을 때도 공유할 주소가 나오게 한다 */
+  function soloPageUrl(key) {
+    var path = SOLO_PAGES[key] || '/';
+    var host = (!location.origin || location.origin === 'null' || location.protocol === 'file:')
+      ? 'https://pogo-obaksa.github.io' : location.origin;
+    return host + path;
+  }
+
+  function flashCopied(btn) {
+    btn.classList.add('is-copied');
+    setTimeout(function () { btn.classList.remove('is-copied'); }, 1800);
+  }
+
+  /* 단독 페이지 안의 '링크 복사' */
+  function initSoloPage(key) {
+    $$('[data-solo-copy]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        copyPlainText(btn.getAttribute('data-solo-copy') || soloPageUrl(key),
+          '링크를 복사했단다. 카톡방에 붙여 넣으렴', function () { flashCopied(btn); });
+        track('solo_page_copy', { tool: key });
+      });
+    });
+  }
+
+  /* 홈(육성 탭) 패널의 '단독 링크 복사' — 그 도구의 단독 페이지 주소를 바로 복사한다 */
+  function initSoloLinks() {
+    $$('[data-solo-link]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var key = btn.getAttribute('data-solo-link');
+        copyPlainText(soloPageUrl(key),
+          '‘' + (btn.getAttribute('data-solo-name') || '단독 페이지') + '’ 링크를 복사했단다. 카톡방에 붙여 넣으렴',
+          function () { flashCopied(btn); });
+        track('solo_link_copy', { tool: key });
+      });
+    });
+  }
+
   /* ─────────────── 시작 ─────────────── */
   function boot() {
+    /* 단독 도구 페이지 — 그 계산기 하나만 깨우고 홈 초기화는 하지 않는다 */
+    var solo = (document.body && document.body.getAttribute('data-standalone')) || '';
+    if (solo) {
+      if (solo === 'purify') initPurify();
+      else if (solo === 'trade') initTrade();
+      else if (solo === 'iv') {
+        initIV();
+        /* 링크를 열자마자 결과가 보이게 예시 개체를 하나 골라 둔다 (data-example="184") */
+        var example = Number(document.body.getAttribute('data-example') || 0);
+        if (example) ivPick(example, { silent: true });
+      }
+      initSoloPage(solo);
+      return;
+    }
+
     initTabs();
     initBrand();
     initFilterChips();
@@ -7357,6 +7419,7 @@
     initTierKind();
     initParty();
     initCalcSwitch();
+    initSoloLinks();
     initTierMode();
     initShinyTrack();
     initDeck();
