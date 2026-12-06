@@ -3004,3 +3004,100 @@ body{word-break:keep-all;overflow-wrap:break-word;}
   .ev-sheet-title{font-size:17.5px;}
   .ev-sheet-btn{font-size:11.5px;padding:8px 11px;}
 }
+/* ═══════════ 레이드 딜러(PvE) 티어 · 추천 졸업스킬 ═══════════ */
+.tier-kind{margin-top:2px;}
+.tier-kind .seg{font-size:12.5px;}
+.pve-types{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 14px;}
+.pve-type-chip{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:6px 11px;border-radius:999px;font-size:12.5px;font-weight:800;
+  background:#fff;border:1px solid var(--line-strong);color:var(--text-dim);
+  box-shadow:0 1px 0 rgba(15,23,42,.04);
+}
+.pve-type-chip:hover{border-color:#7DD3FC;color:var(--sky-deep);}
+.pve-type-chip.is-active{background:#0F172A;border-color:#0F172A;color:#fff;}
+.pve-type-chip.is-all.is-active{background:linear-gradient(180deg,#2563EB,#1D4ED8);border-color:#1D4ED8;}
+.pve-dot{
+  width:8px;height:8px;border-radius:50%;background:var(--tc,#94A3B8);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.14);
+}
+.pve-list{display:grid;gap:8px;}
+.pve-list.is-overview{grid-template-columns:1fr;gap:10px;}
+@media(min-width:860px){ .pve-list.is-overview{grid-template-columns:1fr 1fr;} }
+.pve-card{
+  border:1px solid #E6ECF3;border-radius:15px;background:#FBFDFF;
+  padding:11px 11px 8px;border-top:3px solid var(--tc,#CBD5E1);
+}
+.pve-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;}
+.pve-card-more{
+  font-size:11px;font-weight:800;color:#0369A1;background:#E0F2FE;
+  border-radius:999px;padding:4px 9px;border:1px solid #BAE6FD;white-space:nowrap;
+}
+.pve-card-more:hover{background:#D0EBFF;}
+.pve-row{
+  display:grid;grid-template-columns:30px 44px minmax(0,1fr);gap:10px;align-items:start;
+  width:100%;text-align:left;font:inherit;color:inherit;
+  padding:9px;border-radius:12px;background:#fff;border:1px solid #E9EFF6;
+  margin-bottom:6px;cursor:pointer;
+}
+.pve-row:hover{border-color:#7DD3FC;background:#F8FCFF;}
+.pve-row:last-child{margin-bottom:0;}
+.pve-row.is-compact{grid-template-columns:24px 34px minmax(0,1fr);gap:8px;padding:6px 7px;}
+.pve-row.is-compact .tier-rank{width:24px;height:24px;font-size:11px;border-radius:8px;}
+.pve-body{min-width:0;display:block;}
+.pve-row .tier-name{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0 0 4px;font-size:13.5px;}
+.pve-types-inline{display:inline-flex;gap:4px;flex-wrap:wrap;}
+.pve-types-inline .type-chip{font-size:9.5px;padding:1px 6px;box-shadow:inset 0 -1px 0 rgba(0,0,0,.12);}
+.pve-moves{display:block;font-size:11.5px;font-weight:700;color:var(--text-dim);line-height:1.6;word-break:keep-all;}
+.pve-moves .pm-lb{font-size:9.5px;font-weight:800;color:#0369A1;background:#E0F2FE;border-radius:5px;padding:0 4px;margin-right:3px;}
+.pve-moves .pm-lb.is-charged{background:#FFEDD5;color:#B45309;}
+.pve-moves .pm-arrow{color:#CBD5E1;margin:0 5px;font-weight:700;}
+.pve-moves .elite-badge{margin-left:3px;}
+.pve-row .grad-move{font-size:11.5px;padding:2px 7px;}
+.pve-row .grad-move .tm-label{font-size:9.5px;}
+.pve-row.is-compact .tier-name{font-size:12.5px;margin-bottom:2px;}
+.grad-moves{display:flex;flex-wrap:wrap;gap:6px;}
+.grad-move{
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:12px;font-weight:700;padding:3px 8px;border-radius:8px;
+  background:#F1F5F9;border:1px solid var(--line);color:var(--text-dim);
+  word-break:keep-all;
+}
+.grad-move.is-fast{background:#EFF6FF;border-color:#DBEAFE;color:#1D4ED8;}
+.grad-move.is-charged{background:#FFF7ED;border-color:#FED7AA;color:#B45309;}
+.pve-row.is-compact .grad-move{padding:1px 6px;font-size:11px;}
+.elite-badge{
+  font-size:9px;font-weight:900;background:#FDE68A;color:#92400E;
+  border-radius:5px;padding:1px 4px;letter-spacing:.02em;line-height:1.3;
+}
+.pve-mv{display:grid;grid-template-columns:42px minmax(0,1fr);gap:6px;align-items:baseline;font-size:12.5px;font-weight:700;color:#334155;line-height:1.55;word-break:keep-all;}
+.pve-mv-lb{font-size:9.5px;font-weight:800;color:#0369A1;background:#E0F2FE;border-radius:5px;padding:1px 0;text-align:center;}
+.pve-mv-lb.is-charged{background:#FFEDD5;color:#B45309;}
+.pve-mv-name .elite-badge{margin-left:4px;}
+.pve-idx{display:block;margin:5px 0 0;font-size:11px;font-weight:600;color:var(--muted);}
+.pve-idx b{color:#0F172A;font-weight:800;}
+.pve-single-head{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;
+  font-size:11.5px;font-weight:600;color:var(--muted);
+}
+.grad-box{display:grid;gap:8px;}
+.grad-block{border:1px solid #E6ECF3;border-radius:13px;background:#FBFDFF;padding:10px 11px;}
+.grad-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:7px;}
+.grad-kind{
+  font-size:10.5px;font-weight:900;letter-spacing:.02em;border-radius:6px;padding:2px 7px;
+}
+.grad-kind.is-pve{background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;}
+.grad-kind.is-pvp{background:#F5F3FF;color:#6D28D9;border:1px solid #DDD6FE;}
+.grad-league{font-size:11px;font-weight:700;color:var(--muted);}
+.grad-note{margin:7px 0 0;font-size:11px;font-weight:600;color:var(--muted);line-height:1.5;word-break:keep-all;}
+.grad-tag{font-size:9.5px;font-weight:900;border-radius:5px;padding:1px 5px;border:1px solid transparent;}
+.grad-tag.is-mega{background:#F5F3FF;color:#6D28D9;border-color:#DDD6FE;}
+.grad-tag.is-primal{background:#FEF2F2;color:#B91C1C;border-color:#FECACA;}
+.grad-tag.is-shadow{background:#F3F4F6;color:#374151;border-color:#D1D5DB;}
+.grad-tag.is-legend{background:#FFFBEB;color:#B45309;border-color:#FDE68A;}
+.grad-tag.is-normal{background:#F0F9FF;color:#0369A1;border-color:#BAE6FD;}
+@media(max-width:420px){
+  .pve-type-chip{font-size:12px;padding:5px 9px;}
+  .pve-row{padding:8px;gap:8px;}
+  .pve-card{padding:9px 9px 6px;}
+}

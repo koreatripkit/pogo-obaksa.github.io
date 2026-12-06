@@ -1,3 +1,6 @@
 # 파이썬 빌드 도구 캐시
 tools/__pycache__/
 *.pyc
+
+# 빌드 도구가 내려받는 원본 데이터 캐시
+tools/cache/

@@ -17,6 +17,8 @@
   var GUIDES = window.HUB_GUIDES || [];
   var RAID_TOP = window.HUB_RAID_TOP || {};
   var PVP_TIER = window.HUB_PVP_TIER || {};
+  var PVE_TIER = window.HUB_PVE_TIER || {};
+  var RECOMMENDED = window.HUB_RECOMMENDED || {};
   var CPM_TABLE = window.HUB_CPM || {};
   var SPRITE_MAP = window.HUB_SPRITE_MAP || {};
   var CATCH_DEX = window.HUB_CATCH_DEX || {};
@@ -3534,6 +3536,195 @@
     renderTier();
   }
 
+
+  /* ─────────────── 티어 탭: 타입별 레이드(PvE) 딜러 ───────────────
+     18타입마다 그 타입 자속 기술의 사이클 DPS(중립)로 줄 세운 TOP 5 — 내구 지수는 참고값.
+     기술·순위는 data/recommended-moves.js (도구 tools/build_recommended_moves.py 가 생성) */
+  var PVE_ORDER = (PGO.TYPES || []).map(function (t) { return t.id; });
+  var pveState = { type: 'all' };
+
+  function gradTagChip(tag) {
+    var cls = tag === '메가' ? 'is-mega' : tag === '원시' ? 'is-primal' :
+      tag === '그림자' ? 'is-shadow' : tag === '전설' ? 'is-legend' : 'is-normal';
+    return '<span class="grad-tag ' + cls + '">' + tag + '</span>';
+  }
+
+  function gradMoveChip(label, move, elite, cls) {
+    return '<span class="grad-move ' + cls + '">' +
+      '<span class="tm-label">' + label + '</span><b>' + move + '</b>' +
+      (elite ? '<span class="elite-badge">레거시</span>' : '') +
+    '</span>';
+  }
+
+  function pveMovesText(r) {
+    return '<span class="pve-moves">' +
+      '<span class="pm-lb">노말</span>' + r.f + (r.fe ? '<span class="elite-badge">레거시</span>' : '') +
+      '<span class="pm-arrow" aria-hidden="true">→</span>' +
+      '<span class="pm-lb is-charged">스페셜</span>' + r.c + (r.ce ? '<span class="elite-badge">레거시</span>' : '') +
+    '</span>';
+  }
+
+  function pveMovesTable(r) {
+    return '<span class="pve-mv"><span class="pve-mv-lb">노말</span>' +
+        '<span class="pve-mv-name">' + r.f + (r.fe ? '<span class="elite-badge">레거시</span>' : '') + '</span></span>' +
+      '<span class="pve-mv"><span class="pve-mv-lb is-charged">스페셜</span>' +
+        '<span class="pve-mv-name">' + r.c + (r.ce ? '<span class="elite-badge">레거시</span>' : '') + '</span></span>';
+  }
+
+  function pveRowHTML(r, compact) {
+    var types = (r.t || []).map(dexTypeChip).join('');
+    var body = '<span class="pve-body">' +
+      '<span class="tier-name">' + r.n + gradTagChip(r.tag) + (compact ? '' : '<span class="pve-types-inline">' + types + '</span>') + '</span>' +
+      (compact ? pveMovesText(r) : pveMovesTable(r)) +
+      (compact ? '' : '<span class="pve-idx">딜 지수 <b>' + r.di + '</b> · 내구 <b>' + r.bi + '</b>' +
+        (r.r === 1 ? ' · 이 타입 1픽' : '') + '</span>') +
+    '</span>';
+    return '<button class="pve-row' + (compact ? ' is-compact' : '') + '" type="button"' +
+      ' data-pve-dex="' + r.dex + '" data-pve-name="' + r.n + '"' +
+      ' aria-label="' + r.n + ' 도감 상세로 보기">' +
+      '<span class="tier-rank' + (r.r === 1 ? ' is-top' : '') + '">' + r.r + '</span>' +
+      monSpriteHTML(r.dex, 'tier-sprite', compact ? 34 : 44) +
+      body +
+    '</button>';
+  }
+
+  function renderPveTypes() {
+    var host = $('#pve-types');
+    if (!host) return;
+    var html = '<button class="pve-type-chip is-all' + (pveState.type === 'all' ? ' is-active' : '') + '"' +
+      ' type="button" data-pve-type="all" aria-pressed="' + (pveState.type === 'all' ? 'true' : 'false') + '">전체 18타입</button>';
+    html += PVE_ORDER.map(function (id) {
+      var on = pveState.type === id;
+      return '<button class="pve-type-chip' + (on ? ' is-active' : '') + '" type="button"' +
+        ' data-pve-type="' + id + '" aria-pressed="' + (on ? 'true' : 'false') + '"' +
+        ' style="--tc:' + PGO.typeColor(id) + '">' +
+        '<span class="pve-dot" aria-hidden="true"></span>' + PGO.typeKo(id) + '</button>';
+    }).join('');
+    host.innerHTML = html;
+  }
+
+  function renderPveList() {
+    var host = $('#pve-list');
+    if (!host) return;
+    if (pveState.type === 'all') {
+      host.className = 'pve-list is-overview';
+      host.innerHTML = PVE_ORDER.map(function (id) {
+        var rows = PVE_TIER[id] || [];
+        if (!rows.length) return '';
+        return '<section class="pve-card" style="--tc:' + PGO.typeColor(id) + '">' +
+          '<header class="pve-card-head">' + dexTypeChip(id) +
+            '<button class="pve-card-more" type="button" data-pve-type="' + id + '">TOP 5 전체 보기 →</button>' +
+          '</header>' +
+          rows.slice(0, 3).map(function (r) { return pveRowHTML(r, true); }).join('') +
+        '</section>';
+      }).join('');
+      return;
+    }
+    var rows = PVE_TIER[pveState.type] || [];
+    host.className = 'pve-list is-single';
+    host.innerHTML = rows.length
+      ? '<div class="pve-single-head">' + dexTypeChip(pveState.type) +
+          '<span>' + rows.length + '마리 · 딜 지수는 이 타입 1위를 100으로 둔 값이란다</span></div>' +
+        rows.map(function (r) { return pveRowHTML(r, false); }).join('')
+      : '<p class="iv-empty">티어 데이터를 불러오지 못했구나.</p>';
+  }
+
+  function setPveType(type) {
+    pveState.type = type || 'all';
+    renderPveTypes();
+    renderPveList();
+  }
+
+  function initPve() {
+    var tab = $('#tab-tier');
+    if (!tab) return;
+    tab.addEventListener('click', function (e) {
+      var chip = e.target.closest('[data-pve-type]');
+      if (chip) {
+        var type = chip.getAttribute('data-pve-type') || 'all';
+        if (type !== pveState.type) {
+          setPveType(type);
+          track('pve_type', { type: type });
+        }
+        return;
+      }
+      var row = e.target.closest('[data-pve-dex]');
+      if (!row) return;
+      var id = Number(row.getAttribute('data-pve-dex'));
+      track('pve_pick', { pokemon_no: id, pokemon_name: row.getAttribute('data-pve-name') || '' });
+      openDex(id);
+    });
+    renderPveTypes();
+    renderPveList();
+  }
+
+  /* 레이드 딜러(PvE) ↔ 배틀리그(PvP) 전환 */
+  var tierKind = { mode: 'pve' };
+
+  function showTierKind(mode, opts) {
+    if (mode !== 'pvp') mode = 'pve';
+    tierKind.mode = mode;
+    $$('#tier-kind .seg').forEach(function (b) {
+      var on = b.getAttribute('data-tier-kind') === mode;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    $$('#tab-tier [data-tier-kind-panel]').forEach(function (el) {
+      el.hidden = el.getAttribute('data-tier-kind-panel') !== mode;
+    });
+    if (!opts || opts.track !== false) track('tier_kind', { kind: mode });
+  }
+
+  function initTierKind() {
+    var bar = $('#tier-kind');
+    if (!bar) return;
+    bar.addEventListener('click', function (e) {
+      var btn = e.target.closest('.seg');
+      if (!btn) return;
+      var mode = btn.getAttribute('data-tier-kind');
+      if (mode === tierKind.mode) return;
+      showTierKind(mode);
+      var tab = $('#tab-tier');
+      if (tab && !tab.hidden) scrollToTopOf(bar, stickyHeaderHeight());
+    });
+    showTierKind(tierKind.mode, { track: false });
+  }
+
+  /* ─────────────── 도감: 추천 졸업스킬 ─────────────── */
+  function gradSectionHTML(p) {
+    var rec = RECOMMENDED[p.id];
+    if (!rec) return '';
+    var blocks = '';
+    if (rec.pve) {
+      var v = rec.pve;
+      blocks += '<div class="grad-block">' +
+        '<div class="grad-head"><span class="grad-kind is-pve">레이드 PvE</span>' + dexTypeChip(v.type) + '</div>' +
+        '<div class="grad-moves">' +
+          gradMoveChip('노말', v.f, v.fe, 'is-fast') +
+          gradMoveChip('스페셜', v.c, v.ce, 'is-charged') +
+        '</div>' +
+        (v.note ? '<p class="grad-note">' + v.note + '이라서, 없으면 한 단계 아래 기술로 바꿔야 한단다.</p>' : '') +
+      '</div>';
+    }
+    if (rec.pvp) {
+      var q = rec.pvp;
+      var lg = q.league === '2500' ? '하이퍼리그 2500' : '슈퍼리그 1500';
+      var ce = q.ce || [];
+      blocks += '<div class="grad-block">' +
+        '<div class="grad-head"><span class="grad-kind is-pvp">배틀리그 PvP</span>' +
+          '<span class="grad-league">' + lg + '</span>' +
+          (q.role ? '<span class="role-chip">' + q.role + '</span>' : '') +
+        '</div>' +
+        '<div class="grad-moves">' +
+          gradMoveChip('노말', q.f, q.fe, 'is-fast') +
+          (q.c || []).map(function (m, i) { return gradMoveChip('스페셜', m, ce[i], 'is-charged'); }).join('') +
+        '</div>' +
+      '</div>';
+    }
+    return '<h4 class="dex-h">추천 졸업스킬 <span class="dex-h-sub">레이드·배틀리그에서 남는 기술 조합</span></h4>' +
+      '<div class="grad-box">' + blocks + '</div>';
+  }
+
   /* ─────────────── 도감 탭 ─────────────── */
   var ART_BASE = CDN_HOST + 'sprites/pokemon/other/official-artwork/';
 
@@ -3995,6 +4186,7 @@
           '</div>' +
         '</div>' +
       '</div>' +
+      gradSectionHTML(p) +
       '<h4 class="dex-h">100% 개체값 CP <span class="dex-h-sub">15/15/15 · 이 숫자면 완벽 개체</span></h4>' +
       '<div class="dex-cp-row">' +
         PERFECT_LEVELS.map(function (r) {
@@ -6658,6 +6850,8 @@
     initRev();
     initIV();
     initTier();
+    initPve();
+    initTierKind();
     initParty();
     initCalcSwitch();
     initTierMode();

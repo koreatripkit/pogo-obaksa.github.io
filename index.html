@@ -47,7 +47,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23f5f7ff' stroke='%230b1020' stroke-width='8'/%3E%3Cpath d='M6 50h88' stroke='%230b1020' stroke-width='8'/%3E%3Ccircle cx='50' cy='50' r='14' fill='%230b1020'/%3E%3Ccircle cx='50' cy='50' r='6' fill='%23f5f7ff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-<link rel="stylesheet" href="styles.css?v=20261206a">
+<link rel="stylesheet" href="styles.css?v=20261207a">
 </head>
 <body>
 
@@ -1118,6 +1118,32 @@
   <!-- ══════════════════ 탭 : 배틀리그 티어 ══════════════════ -->
   <section class="tab-panel" id="tab-tier" role="tabpanel" aria-labelledby="tabbtn-tier" hidden>
 
+    <div class="seg-group tier-kind" id="tier-kind" role="group" aria-label="티어 종류 선택">
+      <button class="seg is-active" type="button" data-tier-kind="pve" aria-pressed="true">레이드 딜러 (PvE)</button>
+      <button class="seg" type="button" data-tier-kind="pvp" aria-pressed="false">배틀리그 TOP 30 (PvP)</button>
+    </div>
+
+    <article class="panel pve-panel" id="pve-panel" data-tier-kind-panel="pve">
+      <h3 class="panel-title"><svg class="ui-ico sec-ico" aria-hidden="true"><use href="#ico-target"></use></svg> 타입별 레이드 딜러 TOP 5</h3>
+      <p class="panel-desc">18타입마다 <strong>지금 가장 세게 때리는 레이드 딜러 5마리</strong>를 골랐단다. 카드를 누르면 그 포켓몬 도감으로 바로 이어진단다.</p>
+
+      <div class="pve-types" id="pve-types" role="group" aria-label="타입 선택"></div>
+      <div class="pve-list is-overview" id="pve-list"></div>
+
+      <details class="finefold">
+        <summary>기준·설명 보기</summary>
+        <p class="fineprint">
+          순위는 그 타입 자속(같은 타입) 기술을 쓰는 포켓몬만 모아 <strong>사이클 DPS</strong>로 매겼단다 — 노말 기술 몇 번 뒤 스페셜 기술 한 번을 쓰는 한 바퀴의 초당 데미지야.
+          <strong>딜 지수</strong>는 그 타입 1위를 100으로 둔 DPS, <strong>내구</strong>는 같은 기준의 내구 포함 화력(TDO)이란다. 딜 지수가 같으면 내구가 높은 쪽을 위에 올렸구나.
+          조건은 40레벨·기술 강화 없음·중립 상대(상성 1배)이고, 그림자는 공격 1.2배·방어 0.8배로 계산했단다.
+          실제 레이드에서는 보스 약점 상성으로 배율이 달라지니, 위쪽 <strong>레이드</strong> 탭 상성표와 함께 보렴.
+          메가·원시는 파티에 한 마리만 내보낼 수 있고, 그림자는 정화하면 이 수치가 달라진단다. 시즌 밸런스 패치로 기술 위력이 바뀌면 순위도 조금씩 달라질 수 있구나.
+        </p>
+      </details>
+    </article>
+
+    <div id="tier-pvp" data-tier-kind-panel="pvp" hidden>
+
     <!-- 랭킹을 먼저 보여 주고, 파티 진단은 눌렀을 때만 -->
     <div class="seg-group tier-mode" id="tier-mode" role="group" aria-label="티어 탭 보기">
       <button class="seg is-active" type="button" data-tier-view="tier" aria-pressed="true">인기 TOP 30</button>
@@ -1169,9 +1195,12 @@
           순위·추천 기술·주의 카운터는 PvPoke 공개 랭킹(2026-11)을 그대로 정리했고, 기술·타입 한국어 표기는 PokeAPI 기준이란다.
           기술명은 게임 내 번역과 조금 다를 수 있고, 시즌 밸런스 패치로 순위가 바뀌면 실제 메타와 차이가 생길 수 있단다.
           순위는 PvPoke가 각 리그 CP 상한에 맞췄 표준 개체값으로 시뮬레이션한 결과라, 내 개체값이 다르면 체감 순위는 조금 달라질 수 있단다.
+          마스터리그(CP 무제한)는 상위권이 대부분 전설·환상에 폼 전용 기술까지 섞여 있어서, 도감의 기본 폼 자료만으로 순위를 옮기면 오히려 틀리기 쉽단다. 그래서 여기엔 슈퍼·하이퍼 두 리그만 실었구나.
         </p>
       </details>
     </article>
+
+    </div><!-- /#tier-pvp -->
   </section>
 
   <!-- ══════════════════ 탭 5 : 가이드 ══════════════════ -->
@@ -1327,11 +1356,12 @@
 <script src="data/cpm.js"></script>
 <script src="data/catch-cp.js?v=20261201r1"></script>
 <script src="data/raid-counters.js"></script>
-<script src="data/pvp-tier.js"></script>
+<script src="data/pvp-tier.js?v=20261207a"></script>
+<script src="data/recommended-moves.js?v=20261207a"></script>
 <script src="data/purify.js?v=20261201r1"></script>
 <script src="data/sprites.js"></script>
 <script src="data/guides.js?v=20261130r1"></script>
 <script src="data/evolutions.js?v=20261128r1"></script>
-<script src="app.js?v=20261206a"></script>
+<script src="app.js?v=20261207a"></script>
 </body>
 </html>
