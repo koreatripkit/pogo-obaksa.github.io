@@ -610,9 +610,167 @@
     $('#events-fineprint').textContent = '일정 최종 확인: ' + (meta.verifiedAt || '-') + ' · 출처: ' + (meta.verifiedFrom || '') +
       '. ' + (meta.disclaimer || '');
 
+    renderWeek(now);
     updateHero(now);
     updateTimers(now);
     renderFrontDesk();
+  }
+
+  /* ─────────────── 이번 주 요일별 한눈 (미니 주간 달력) ───────────────
+     목록을 내려 보기 전에 이번 주 월~일 어느 날에 무슨 일정이 걸렸는지 한 줄로 보여 준다.
+     요일 칸을 누르면 그 날 일정만 모은 시트가 열리고, 일정을 누르면 기존 상세 시트로 이어진다.
+     요일 계산은 전부 KST 고정(KST_OFFSET)이라 기기 시간대와 무관하단다. */
+  var WEEK_DOW = ['월', '화', '수', '목', '금', '토', '일'];
+  var WEEK_CATS = {
+    community: { cls: 'is-community', label: '커뮤니티' },
+    spotlight: { cls: 'is-spotlight', label: '스포트라이트' },
+    max: { cls: 'is-max', label: '맥스배틀' },
+    raid: { cls: 'is-raid', label: '레이드' },
+    gbl: { cls: 'is-gbl', label: '배틀리그' },
+    event: { cls: 'is-event', label: '이벤트' }
+  };
+  var WEEK_ORDER = ['community', 'spotlight', 'max', 'raid', 'gbl', 'event'];
+
+  /* KST 날짜 키(YYYY-MM-DD) — kstDateKey 의 숫자 키를 문자열로 */
+  function dayKey(ms) {
+    var k = kstDateKey(ms);
+    return String(Math.floor(k / 10000)) + '-' + pad(Math.floor(k % 10000 / 100)) + '-' + pad(k % 100);
+  }
+
+  /* 이번 주 월요일 00:00(KST)부터 7일 */
+  function weekDays(now) {
+    var d = new Date(now + KST_OFFSET);
+    var sinceMon = (d.getUTCDay() + 6) % 7;
+    var monday = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - KST_OFFSET - sinceMon * DAY;
+    var days = [];
+    for (var i = 0; i < 7; i++) {
+      var start = monday + i * DAY;
+      days.push({ key: dayKey(start), ms: start, date: new Date(start + KST_OFFSET), i: i });
+    }
+    return days;
+  }
+
+  /* 그 날(KST 00:00~24:00)에 조금이라도 걸쳐 있는 일정 — 시작·종료가 없는 일정은 열린 쪽으로 본다 */
+  function weekDayEvents(day) {
+    var end = day.ms + DAY;
+    return EVENTS.filter(function (ev) {
+      var s = parse(ev.start), e = parse(ev.end);
+      if (s === null && e === null) return false;
+      if (s === null) s = -Infinity;
+      if (e === null) e = Infinity;
+      return s < end && e > day.ms;
+    }).sort(function (a, b) {
+      var pa = WEEK_ORDER.indexOf(a.category), pb = WEEK_ORDER.indexOf(b.category);
+      pa = pa < 0 ? 9 : pa;
+      pb = pb < 0 ? 9 : pb;
+      if (pa !== pb) return pa - pb;
+      return (parse(a.start) || 0) - (parse(b.start) || 0);
+    });
+  }
+
+  function renderWeek(now) {
+    var host = $('#week-grid');
+    if (!host) return;
+    var days = weekDays(now);
+    var todayKey = dayKey(now);
+    var html = '';
+    days.forEach(function (day) {
+      var evs = weekDayEvents(day);
+      var cats = [], seen = {};
+      evs.forEach(function (ev) {
+        if (!seen[ev.category] && cats.length < 4) { seen[ev.category] = 1; cats.push(ev.category); }
+      });
+      var dots = cats.map(function (c) {
+        return '<span class="wk-dot ' + (WEEK_CATS[c] ? WEEK_CATS[c].cls : 'is-event') + '"></span>';
+      }).join('');
+      var isToday = day.key === todayKey;
+      var isPast = day.ms + DAY <= now;
+      var label = (day.date.getUTCMonth() + 1) + '월 ' + day.date.getUTCDate() + '일 ' + WEEK_DOW[day.i] + '요일' +
+        (evs.length ? ' — 일정 ' + evs.length + '개' : ' — 일정 없음');
+      html += '<button class="week-cell' + (isToday ? ' is-today' : '') + (isPast ? ' is-past' : '') + '" type="button"' +
+        ' data-week-day="' + day.key + '" aria-label="' + label + '"' + (isToday ? ' aria-current="date"' : '') + '>' +
+        '<span class="wk-dow">' + WEEK_DOW[day.i] + '</span>' +
+        '<span class="wk-date">' + day.date.getUTCDate() + '</span>' +
+        '<span class="wk-dotrow">' + (dots || '<span class="wk-dot is-none"></span>') + '</span>' +
+        '<span class="wk-n">' + (evs.length ? evs.length : '–') + '</span>' +
+      '</button>';
+    });
+    host.innerHTML = html;
+    var range = $('#week-range');
+    if (range) {
+      range.textContent = (days[0].date.getUTCMonth() + 1) + '/' + days[0].date.getUTCDate() + ' ~ ' +
+        (days[6].date.getUTCMonth() + 1) + '/' + days[6].date.getUTCDate() + ' (KST)';
+    }
+  }
+
+  function weekTimeText(ev) {
+    var s = parse(ev.start), e = parse(ev.end);
+    if (s && e && kstDateKey(s) === kstDateKey(e)) return kstHM(s) + ' ~ ' + kstHM(e);
+    if (s && e) return kstMD(s) + ' ' + kstHM(s) + ' ~ ' + kstMD(e) + ' ' + kstHM(e);
+    if (e) return kstMD(e) + ' ' + kstHM(e) + ' 종료';
+    if (s) return kstMD(s) + ' ' + kstHM(s) + ' 시작';
+    return '';
+  }
+
+  /* 요일 칸을 눌렀을 때 — 그 날 일정만 모은 시트 (일정 상세 시트를 그대로 빌려 쓴다) */
+  function openWeekDay(key, opts) {
+    opts = opts || {};
+    var day = null;
+    weekDays(Date.now()).forEach(function (d) { if (d.key === key) day = d; });
+    if (!day) return;
+    var body = $('#ev-sheet-body');
+    if (!body) return;
+    var now = Date.now();
+    var evs = weekDayEvents(day);
+    var dateLabel = (day.date.getUTCMonth() + 1) + '월 ' + day.date.getUTCDate() + '일 (' + WEEK_DOW[day.i] + ')';
+    var items = evs.map(function (ev) {
+      var cat = WEEK_CATS[ev.category] || WEEK_CATS.event;
+      var st = eventState(ev, now);
+      var stLabel = st === 'ongoing' ? '진행 중' : st === 'upcoming' ? '예정' : '종료';
+      return '<button class="week-day-item" type="button" data-sheet-event="' + ev.id + '">' +
+        '<span class="wd-badge ' + cat.cls + '">' + cat.label + '</span>' +
+        '<span class="wd-body">' +
+          '<span class="wd-title">' + ev.title + '</span>' +
+          '<span class="wd-time">' + weekTimeText(ev) +
+            ' <em class="wd-state' + (st === 'ongoing' ? ' is-live' : '') + '">' + stLabel + '</em></span>' +
+        '</span>' +
+      '</button>';
+    }).join('');
+    body.innerHTML = '<div class="week-day">' +
+      '<h2 class="ev-sheet-title" id="ev-sheet-title">' + dateLabel + ' 일정</h2>' +
+      '<p class="ev-sheet-when">' + (evs.length
+        ? '이 날에 걸린 일정 ' + evs.length + '개란다. 누르면 자세히 볼 수 있단다.'
+        : '이 날은 걸린 일정이 없단다. 위아래 날짜를 눌러 보렴.') + '</p>' +
+      (items ? '<div class="week-day-list">' + items + '</div>' : '') +
+    '</div>';
+    body.scrollTop = 0;
+    var kicker = document.querySelector('.ev-sheet-kicker');
+    if (kicker) kicker.textContent = '이번 주 한눈';
+    $('#ev-sheet-backdrop').hidden = false;
+    document.body.style.overflow = 'hidden';
+    evSheet.id = null;
+    evSheet.pushed = false;
+    if (opts.restore) {
+      evSheet.pushed = true;
+    } else if (history.pushState) {
+      try { history.pushState({ weekDay: key }, '', location.href); evSheet.pushed = true; }
+      catch (err) { /* 파일 주소·보안 설정으로 막히면 기록 없이 동작 */ }
+    }
+    if (!opts.restore) {
+      var box = document.querySelector('.ev-sheet');
+      if (box) { try { box.focus({ preventScroll: true }); } catch (err2) { box.focus(); } }
+      track('week_day_open', { day: key, events: evs.length });
+    }
+  }
+
+  function initWeek() {
+    var grid = $('#week-grid');
+    if (!grid) return;
+    grid.addEventListener('click', function (e) {
+      var cell = e.target.closest('.week-cell');
+      if (!cell) return;
+      openWeekDay(cell.getAttribute('data-week-day'));
+    });
   }
 
   /* ─────────────── 첫 화면 '바로 활용하기' 카드 ───────────────
@@ -923,6 +1081,8 @@
     var body = $('#ev-sheet-body');
     if (!ev || !body) return;
     evSheet.id = id;
+    var kicker2 = document.querySelector('.ev-sheet-kicker');
+    if (kicker2) kicker2.textContent = '일정 상세';
     body.innerHTML = eventSheetHTML(ev, Date.now());
     body.scrollTop = 0;
     $('#ev-sheet-backdrop').hidden = false;
@@ -5391,6 +5551,10 @@
       if (routeFromLocation()) sendCurrentPageView();
       return;
     }
+    if (!evOpen && st && st.weekDay) {
+      openWeekDay(st.weekDay, { restore: true });
+      return;
+    }
     if (!evOpen && st && st.evModal) {
       /* 도감 시트를 닫고 돌아오는 길이면 도감을 먼저 치운다 */
       var dexBd = $('#dex-backdrop');
@@ -7412,6 +7576,7 @@
     initHeroMon();
     initEventCards();
     initEventSheet();
+    initWeek();
     initBossGrid();
     probeShareButtons();
     initRaidCount();
