@@ -7398,6 +7398,13 @@
       return;
     }
 
+    /* ?tab=powerup&calc=iv 처럼 계산기까지 지정해 들어오면 그 계산기를 바로 켠다
+       (단독 페이지의 '육성 탭' 버튼이 쓴다 — initCalcSwitch 보다 먼저 calcState 를 정해 둔다) */
+    try {
+      var qCalc = new URLSearchParams(location.search).get('calc');
+      if (qCalc && CALC_KEYS.indexOf(qCalc) >= 0) calcState.key = qCalc;
+    } catch (e) { /* URL API 를 못 쓰면 기본 계산기로 둔다 */ }
+
     initTabs();
     initBrand();
     initFilterChips();
