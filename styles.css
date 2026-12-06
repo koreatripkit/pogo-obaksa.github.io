@@ -3473,3 +3473,43 @@ body{word-break:keep-all;overflow-wrap:break-word;}
 .tml-go{font-size:15px;font-weight:800;color:#6D5EE8;}
 /* 홈 '바로 쓰는 도구'에서 다른 페이지로 가는 카드 */
 a.hub-quick-card{text-decoration:none;color:inherit;}
+
+/* =========================================================
+   교환 목록 — 의상(코스튬) 빠른 찾기 · 교환 게시판 연결
+   ========================================================= */
+.tl-quick{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 0;}
+.tl-quick-chip{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:8px 13px;border-radius:999px;
+  background:#F6F4FF;border:1px solid #DCD4FB;color:#4C3FC0;
+  font-size:12.5px;font-weight:800;cursor:pointer;
+  transition:background .15s,border-color .15s,color .15s;
+}
+.tl-quick-chip:hover{background:#EFEAFF;border-color:#C3B4F6;}
+.tl-quick-chip.is-on{background:#4F46E5;border-color:#4338CA;color:#FFFFFF;}
+.tl-quick-ico{font-size:13px;line-height:1;}
+.tl-quick-n{
+  min-width:20px;padding:1px 6px;border-radius:999px;
+  background:rgba(79,70,229,.12);color:#3F37B8;
+  font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;
+}
+.tl-quick-chip.is-on .tl-quick-n{background:rgba(255,255,255,.26);color:#FFFFFF;}
+.tl-quick-note{flex:1 1 200px;min-width:0;font-size:11.5px;color:var(--muted-2);line-height:1.6;word-break:keep-all;}
+
+.tl-badge.is-costume{background:#EFF7FF;border-color:#C8E3FA;color:#0B6BA8;}
+.tl-suggest-head{padding:8px 10px 6px;font-size:11px;font-weight:800;color:var(--muted-2);letter-spacing:-.01em;}
+
+.tl-board-link{
+  display:flex;align-items:center;gap:10px;margin-top:12px;
+  padding:12px 14px;border-radius:14px;text-decoration:none;
+  background:linear-gradient(135deg,#F3F0FF,#FAF8FF);
+  border:1px solid #DCD4FB;
+  box-shadow:0 4px 14px rgba(79,70,229,.08);
+  transition:border-color .15s,background .15s;
+}
+.tl-board-link:hover{border-color:#B9AEF6;background:linear-gradient(135deg,#EFEAFF,#F7F4FF);}
+.tl-board-ico{font-size:20px;line-height:1;flex:0 0 auto;}
+.tl-board-text{display:flex;flex-direction:column;gap:2px;flex:1 1 auto;min-width:0;}
+.tl-board-text b{font-size:13.5px;font-weight:800;color:#3B2FA8;}
+.tl-board-text span{font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.5;word-break:keep-all;}
+.tl-board-go{font-size:15px;font-weight:800;color:#6D5EE8;flex:0 0 auto;}

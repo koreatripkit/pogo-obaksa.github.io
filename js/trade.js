@@ -1,6 +1,7 @@
 /* =========================================================
    오박사의 포켓몬 백과사전 — 교환 목록 이미지 생성기 (trade.html)
-   - 도감(data/pokedex.js 1,024종) + 폼(data/trade-forms.js 90종)에서 고른다
+   - 도감(data/pokedex.js 1,024종) + 폼(data/trade-forms.js 90종)
+     + 의상(코스튬, data/trade-costumes.js)에서 고른다
    - 목록은 localStorage 에 자동 저장
    - 출력은 브라우저 <canvas> 로 직접 그려 PNG(toBlob) 로 저장·복사·공유
    - 그림은 CORS 를 열어 둔 jsDelivr·raw.githubusercontent 에서 crossOrigin='anonymous'
@@ -118,7 +119,7 @@
     return CHIPS.some(function (c) { return c.id === id; });
   }
 
-  var FORM_LABEL = { alola: '알로라', galar: '가라르', hisui: '히스이', paldea: '팔데아', gmax: '거다이맥스' };
+  var FORM_LABEL = { alola: '알로라', galar: '가라르', hisui: '히스이', paldea: '팔데아', gmax: '거다이맥스', costume: '의상' };
 
   /* 캔버스 레이아웃 — 출력 PNG 는 폭 1,200px, 카드 6열 */
   var W = 1200;
@@ -152,41 +153,63 @@
   /* ─────────────── 검색 색인 ─────────────── */
   var INDEX = [];
   var FORM_BY_ID = {};
+  var COSTUMES = [];
   (function buildIndex() {
     var dex = window.HUB_POKEDEX || [];
     var forms = window.HUB_TRADE_FORMS || [];
+    var costumes = window.HUB_TRADE_COSTUMES || [];
     dex.forEach(function (p) {
-      INDEX.push({ dex: p.id, name: p.n, en: p.e || '', form: '', base: p.id });
+      INDEX.push({ dex: p.id, name: p.n, en: p.e || '', form: '', base: p.id, icon: '', tag: '' });
     });
     forms.forEach(function (f) {
-      INDEX.push({ dex: f.id, name: f.n, en: '', form: f.k, base: f.b });
+      INDEX.push({ dex: f.id, name: f.n, en: '', form: f.k, base: f.b, icon: '', tag: '' });
       FORM_BY_ID[f.id] = f;
     });
-    INDEX.sort(function (a, b) { return a.base - b.base || a.dex - b.dex; });
+    /* 의상(코스튬) — 도감번호는 기본 종과 같고, 인게임 의상 아이콘 꼬리표(icon)를 들고 다닌다 */
+    costumes.forEach(function (c) {
+      var entry = { dex: c.b, name: c.n, en: '', form: 'costume', base: c.b, icon: c.c || '', tag: c.l || '' };
+      INDEX.push(entry);
+      COSTUMES.push(entry);
+    });
+    /* 같은 도감번호 안에서는 기본 종 → 지역 폼·거다이맥스 → 의상 순서로 보이게 */
+    var rank = { '': 0, alola: 1, galar: 1, hisui: 1, paldea: 1, gmax: 1, costume: 2 };
+    INDEX.sort(function (a, b) {
+      return a.base - b.base || a.dex - b.dex ||
+        (rank[a.form] || 0) - (rank[b.form] || 0) ||
+        a.name.length - b.name.length;
+    });
   })();
 
   function normalize(text) {
     return String(text || '').toLowerCase().replace(/[\s()·.\-]/g, '');
   }
 
-  function searchIndex(query) {
+  function searchIndex(query, opts) {
+    var only = !!(opts && opts.costumeOnly);
     var q = normalize(query);
     if (!q) return [];
+    /* '의상'·'코스튬'이라고 치면 의상만 모아 보여 준다 */
+    var costumeWord = q.indexOf('의상') >= 0 || q.indexOf('코스튬') >= 0 || q.indexOf('costume') >= 0;
     var out = [];
     for (var i = 0; i < INDEX.length; i++) {
       var e = INDEX[i];
+      if ((only || costumeWord) && e.form !== 'costume') continue;
       var name = normalize(e.name);
       var score = -1;
-      if (name.indexOf(q) === 0) score = 0;
+      if (costumeWord) score = 1;
+      else if (name.indexOf(q) === 0) score = 0;
       else if (name.indexOf(q) > 0) score = 1;
-      else if (e.en && e.en.toLowerCase().indexOf(q) >= 0) score = 2;
-      else if (/^\d+$/.test(q) && String(e.dex).indexOf(q) === 0) score = 3;
-      if (score >= 0) out.push({ e: e, score: score });
+      else if (e.tag && normalize(e.tag).indexOf(q) >= 0) score = 2;
+      else if (e.en && e.en.toLowerCase().indexOf(q) >= 0) score = 3;
+      else if (/^\d+$/.test(q) && String(e.dex).indexOf(q) === 0) score = 4;
+      if (score < 0) continue;
+      out.push({ e: e, score: score });
     }
     out.sort(function (a, b) {
       return a.score - b.score || a.e.name.length - b.e.name.length || a.e.dex - b.e.dex;
     });
-    return out.slice(0, 8).map(function (x) { return x.e; });
+    var max = (only || costumeWord) ? 60 : 8;
+    return out.slice(0, max).map(function (x) { return x.e; });
   }
 
   /* ─────────────── 그림 불러오기 (canvas 용 CORS) ─────────────── */
@@ -216,7 +239,7 @@
     return 'sprites/pokemon/other/official-artwork/' + (shiny ? 'shiny/' : '') + dex + '.png';
   }
   function imgKey(it) {
-    return String(it.base || it.dex) + '|' + (it.form || '') + '|' + (it.shiny ? 's' : 'n') + '|' + it.dex;
+    return String(it.base || it.dex) + '|' + (it.form || '') + '|' + (it.shiny ? 's' : 'n') + '|' + it.dex + '|' + (it.icon || '');
   }
 
   function pushIcon(urls, file) {
@@ -228,9 +251,11 @@
   /* 포켓몬고 인게임 아이콘 → (없으면) 3D home → 공식 일러스트 순서.
      지역 폼·거다이맥스는 인게임 아이콘이 아직 없는 종이 있어서, 그때는 폼이 살아 있는
      home/일러스트로 먼저 넘어가고 인게임 기본 아이콘은 맨 뒤에 둔다. */
-  function artUrls(dex, base, form, name, shiny) {
+  function artUrls(dex, base, form, name, shiny, icon) {
     var urls = [];
-    var fs = formSuffix(form, name);
+    /* 의상(코스튬)은 인게임 아이콘 꼬리표를 폼 자리에 그대로 끼워 넣는다
+       (pm25.cHALLOWEEN_2017.icon.png · 이로치는 ….s.icon.png) */
+    var fs = icon || formSuffix(form, name);
     var b = base || dex;
     if (fs) {
       if (shiny) pushIcon(urls, 'pm' + b + '.' + fs + '.s.icon.png');
@@ -259,7 +284,7 @@
     if (imgCache[key]) return imgCache[key];
     var rec = { img: null, done: false, waiters: [] };
     imgCache[key] = rec;
-    var urls = artUrls(it.dex, it.base, it.form, it.name, !!it.shiny);
+    var urls = artUrls(it.dex, it.base, it.form, it.name, !!it.shiny, it.icon);
     var i = 0;
     function next() {
       if (i >= urls.length) {
@@ -368,7 +393,7 @@
   }
 
   /* ─────────────── 상태 ─────────────── */
-  var state = { title: '교환 목록', comment: '', dir: 'want', chips: [], area: '', items: [] };
+  var state = { title: '교환 목록', comment: '', dir: 'want', chips: [], area: '', items: [], costumeOnly: false };
   var uidSeq = 1;
 
   function newItem(entry) {
@@ -378,6 +403,8 @@
       base: entry.base || entry.dex,
       name: entry.name,
       form: entry.form || '',
+      /* 의상(코스튬)만 인게임 아이콘 꼬리표를 가진다 */
+      icon: entry.icon || '',
       dir: state.dir,
       shiny: false,
       theme: '',
@@ -433,6 +460,7 @@
             : (it.form && FORM_BY_ID[Number(it.dex)] ? FORM_BY_ID[Number(it.dex)].b : Number(it.dex)),
           name: String(it.name),
           form: it.form || '',
+          icon: typeof it.icon === 'string' ? it.icon : '',
           dir: it.dir === 'offer' ? 'offer' : 'want',
           shiny: !!it.shiny,
           theme: normTheme(it.theme),
@@ -449,8 +477,8 @@
   /* ─────────────── 화면: 목록 ─────────────── */
   /* 목록·검색 썸네일도 같은 포켓몬고 인게임 아이콘을 쓴다 — 이로치면 이로치 색.
      캔버스와 같은 순서(인게임 폼 아이콘 → 3D home → 공식 일러스트)로 넘긴다. */
-  function thumbSrcs(dex, base, form, name, shiny) {
-    var fs = formSuffix(form, name);
+  function thumbSrcs(dex, base, form, name, shiny, icon) {
+    var fs = icon || formSuffix(form, name);
     var b = base || dex;
     var out = [];
     if (fs) {
@@ -469,8 +497,8 @@
     return out;
   }
 
-  function thumbTag(dex, base, form, name, shiny, size, cls) {
-    var urls = thumbSrcs(dex, base, form, name, !!shiny);
+  function thumbTag(dex, base, form, name, shiny, icon, size, cls) {
+    var urls = thumbSrcs(dex, base, form, name, !!shiny, icon);
     return '<img' + (cls ? ' class="' + cls + '"' : '') +
       ' src="' + urls[0] + '" data-tl-thumb="' + urls.join('|') + '" data-i="0"' +
       ' alt="" width="' + size + '" height="' + size + '" loading="lazy">';
@@ -520,7 +548,7 @@
     var badge = it.form ? '<span class="tl-badge is-' + it.form + '">' + esc(FORM_LABEL[it.form] || '') + '</span>' : '';
     return '' +
       '<li class="tl-row" data-uid="' + it.uid + '">' +
-        thumbTag(it.dex, it.base, it.form, it.name, it.shiny, 44, 'tl-thumb') +
+        thumbTag(it.dex, it.base, it.form, it.name, it.shiny, it.icon, 44, 'tl-thumb') +
         '<div class="tl-row-main">' +
           '<p class="tl-name">' + esc(it.name) + ' ' + badge + '</p>' +
           '<div class="tl-row-tools">' +
@@ -573,6 +601,23 @@
   var activeIndex = -1;
   var currentList = [];
 
+  /* 검색·빠른 찾기 결과 — 의상 칩이 켜져 있으면 의상 안에서만 찾는다 */
+  function suggestEntries(query) {
+    var q = String(query || '').trim();
+    if (state.costumeOnly) {
+      if (!q) return COSTUMES.slice();
+      return searchIndex(q, { costumeOnly: true });
+    }
+    return searchIndex(q);
+  }
+
+  function renderQuick() {
+    var btn = $('#tl-quick-costume');
+    if (!btn) return;
+    btn.classList.toggle('is-on', state.costumeOnly);
+    btn.setAttribute('aria-pressed', state.costumeOnly ? 'true' : 'false');
+  }
+
   function closeSuggest() {
     suggestOpen = false;
     activeIndex = -1;
@@ -581,22 +626,27 @@
   }
 
   function renderSuggest(query) {
-    var list = searchIndex(query);
+    var list = suggestEntries(query);
     currentList = list;
     var box = $('#tl-suggest');
     if (!list.length) {
-      box.innerHTML = '<li class="tl-suggest-empty" role="option" aria-disabled="true">찾는 이름이 없단다. ‘거다이맥스’·‘알로라’처럼 폼을 붙여도 찾을 수 있어.</li>';
+      box.innerHTML = state.costumeOnly
+        ? '<li class="tl-suggest-empty" role="option" aria-disabled="true">의상(코스튬) 안에는 그 이름이 없단다. 칩을 한 번 더 눌러 의상 찾기를 끄면 전체 도감에서 찾을 수 있어.</li>'
+        : '<li class="tl-suggest-empty" role="option" aria-disabled="true">찾는 이름이 없단다. ‘거다이맥스’·‘알로라’처럼 폼을 붙이거나, 의상은 ‘의상’·‘할로윈’처럼 치면 된단다.</li>';
       box.hidden = false;
       suggestOpen = true;
       activeIndex = -1;
       $('#tl-query').setAttribute('aria-expanded', 'true');
       return;
     }
-    box.innerHTML = list.map(function (e, i) {
+    var head = (state.costumeOnly && !String(query || '').trim())
+      ? '<li class="tl-suggest-head" role="presentation">의상(코스튬) ' + COSTUMES.length + '종 — 누르면 넣는단다</li>'
+      : '';
+    box.innerHTML = head + list.map(function (e, i) {
       var badge = e.form ? '<span class="tl-badge is-' + e.form + '">' + esc(FORM_LABEL[e.form] || '') + '</span>' : '';
       return '<li class="tl-suggest-item" role="option" id="tl-opt-' + i + '" data-i="' + i + '"' +
         ' aria-selected="' + (i === 0 ? 'true' : 'false') + '">' +
-        thumbTag(e.dex, e.base, e.form, e.name, false, 34, '') +
+        thumbTag(e.dex, e.base, e.form, e.name, false, e.icon, 34, '') +
         '<span class="tl-suggest-name">' + esc(e.name) + '</span>' + badge +
         '<span class="tl-suggest-no">#' + e.dex + '</span>' +
         '</li>';
@@ -994,6 +1044,42 @@
     return gridTop + rows * BLOCK + (rows - 1) * ROW_GAP;
   }
 
+  /* 의상(코스튬) 표시 — 카드 왼쪽 아래에 작은 ‘의상’ 알약.
+     오른쪽 위 이로치 별, 왼쪽 위 미니 배지와 겹치지 않게 모서리를 비켜 둔다. */
+  function drawCostumeTag(ctx, x, y) {
+    var label = '의상';
+    var fs = 12.5;
+    var h = 24;
+    var px = x + 8;
+    var py = y + CARD - 8 - h;
+
+    ctx.font = font(fs, 800);
+    var tw = ctx.measureText(label).width;
+    var pw = tw + 22;
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(20,16,50,.20)';
+    ctx.shadowBlur = 7;
+    ctx.shadowOffsetY = 1.5;
+    ctx.fillStyle = 'rgba(38,32,88,.84)';
+    roundRect(ctx, px, py, pw, h, h / 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.strokeStyle = 'rgba(255,255,255,.55)';
+    ctx.lineWidth = 1;
+    roundRect(ctx, px + 0.5, py + 0.5, pw - 1, h - 1, h / 2);
+    ctx.stroke();
+
+    ctx.font = font(fs, 800);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(label, px + pw / 2, py + h / 2 + 0.5);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
+
   function drawCard(ctx, it, x, y) {
     var theme = themeById(it.theme);
     var hasBg = !!(theme && theme.file);
@@ -1056,13 +1142,16 @@
       ctx.globalAlpha = 1;
     }
 
+    /* 의상(코스튬) — 카드 아래쪽에 작은 ‘의상’ 알약 */
+    if (it.form === 'costume') drawCostumeTag(ctx, x, y);
+
     /* 이름 */
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
     var nameY = y + CARD + NAME_GAP - 6;
-    shrinkFit(ctx, it.name, CARD + 14, [20, 18, 16, 15], 800);
+    shrinkFit(ctx, it.name, CARD + 4, [20, 18, 16, 15, 14], 800);
     ctx.fillStyle = '#1E2040';
-    ctx.fillText(fitText(ctx, it.name, CARD + 14), x + CARD / 2, nameY);
+    ctx.fillText(fitText(ctx, it.name, CARD + 4), x + CARD / 2, nameY);
 
     /* 한 줄 메모 — 파란 작은 글씨 */
     var memo = String(it.memo || '').trim();
@@ -1220,16 +1309,34 @@
       y += boxH + 34;
     }
 
-    /* 푸터 워터마크 */
+    /* 푸터 워터마크 — 사이트 이름과 주소를 한 알약에 (오박사의 포켓몬 백과사전 · pogo-obaksa.github.io/trade.html) */
     var fy = y + 26;
-    ctx.font = font(20, 700);
+    var brand = '오박사의 포켓몬 백과사전';
+    var sep = ' · ';
     var label = WATERMARK;
-    var tw = ctx.measureText(label).width;
     var dotW = 22;
-    var pw = tw + dotW + 52;
+    var padL = 22;
+    var padR = 26;
     var cx = W_ / 2;
     var pillY = fy;
     var pillH = 46;
+
+    /* 폭이 모자라면 글자를 한 단계씩 줄여 가며 알약 안에 맞춘다 */
+    var steps = [[19, 18], [17.5, 16.5], [16, 15], [15, 14]];
+    var wB = 0, wS = 0, wU = 0, pw = 0, fsB = 0, fsU = 0;
+    var room = W_ - PAD * 2 - 90;
+    for (var s = 0; s < steps.length; s++) {
+      fsB = steps[s][0];
+      fsU = steps[s][1];
+      ctx.font = font(fsB, 800);
+      wB = ctx.measureText(brand).width;
+      ctx.font = font(fsB, 700);
+      wS = ctx.measureText(sep).width;
+      ctx.font = font(fsU, 700);
+      wU = ctx.measureText(label).width;
+      pw = padL + dotW + wB + wS + wU + padR;
+      if (pw <= room) break;
+    }
 
     var lg = ctx.createLinearGradient(PAD + 40, 0, cx - pw / 2 - 18, 0);
     lg.addColorStop(0, 'rgba(150,140,210,0)');
@@ -1263,9 +1370,21 @@
     ctx.arc(cx - pw / 2 + 24, pillY + pillH / 2, 5, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#33325E';
+    var tx = cx - pw / 2 + padL + dotW;
+    var ty = pillY + pillH / 2 + 1;
+    ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(label, cx - pw / 2 + 24 + dotW, pillY + pillH / 2 + 1);
+    ctx.font = font(fsB, 800);
+    ctx.fillStyle = '#23224A';
+    ctx.fillText(brand, tx, ty);
+    tx += wB;
+    ctx.font = font(fsB, 700);
+    ctx.fillStyle = '#A9A5C9';
+    ctx.fillText(sep, tx, ty);
+    tx += wS;
+    ctx.font = font(fsU, 700);
+    ctx.fillStyle = '#4F46E5';
+    ctx.fillText(label, tx, ty);
     ctx.textBaseline = 'alphabetic';
 
     return pillY + pillH;
@@ -1536,7 +1655,12 @@
     query.addEventListener('input', function () {
       var v = query.value.trim();
       clearBtn.hidden = !v;
-      if (!v) { closeSuggest(); return; }
+      if (!v) {
+        /* 의상 칩이 켜져 있으면 빈 검색어도 의상 목록으로 보여 준다 */
+        if (state.costumeOnly) { renderSuggest(''); return; }
+        closeSuggest();
+        return;
+      }
       renderSuggest(v);
     });
     query.addEventListener('keydown', function (e) {
@@ -1562,9 +1686,26 @@
     clearBtn.addEventListener('click', function () {
       query.value = '';
       clearBtn.hidden = true;
+      if (state.costumeOnly) { renderSuggest(''); query.focus(); return; }
       closeSuggest();
       query.focus();
     });
+
+    /* 빠른 찾기 — 의상(코스튬) 칩 */
+    var quick = $('#tl-quick');
+    if (quick) {
+      quick.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-quick="costume"]');
+        if (!btn) return;
+        state.costumeOnly = !state.costumeOnly;
+        renderQuick();
+        query.value = '';
+        clearBtn.hidden = true;
+        if (state.costumeOnly) { query.focus(); renderSuggest(''); }
+        else closeSuggest();
+        track('trade_costume_filter', { on: state.costumeOnly });
+      });
+    }
 
     $('#tl-suggest').addEventListener('mousedown', function (e) {
       var li = e.target.closest('.tl-suggest-item');
@@ -1604,7 +1745,7 @@
         /* 목록 썸네일도 이로치 3D 그림으로 바꾸고, 캔버스용 그림을 미리 받아 둔다 */
         var thumb = row.querySelector('.tl-thumb');
         if (thumb) {
-          var srcs = thumbSrcs(item.dex, item.base, item.form, item.name, item.shiny);
+          var srcs = thumbSrcs(item.dex, item.base, item.form, item.name, item.shiny, item.icon);
           thumb.setAttribute('data-tl-thumb', srcs.join('|'));
           thumb.setAttribute('data-i', '0');
           thumb.style.visibility = '';
@@ -1667,6 +1808,19 @@
     $('#tl-save').addEventListener('click', savePng);
     $('#tl-copy').addEventListener('click', copyPng);
 
+    /* 교환 게시판 연동 — 만든 교환표를 들고 바로 상대를 찾으러 */
+    var board = $('#tl-board');
+    if (board) {
+      board.addEventListener('click', function () {
+        track('trade_to_board', {
+          count: state.items.length,
+          want: itemsOf('want').length,
+          offer: itemsOf('offer').length,
+          costume: state.items.some(function (it) { return it.form === 'costume'; })
+        });
+      });
+    }
+
     if (navigator.share && navigator.canShare) {
       var probe = $('#tl-share');
       try {
@@ -1707,11 +1861,15 @@
     if (window.HUB_POKEDEX) {
       $('#tl-add-hint').textContent =
         '이름을 치면 후보가 뜬단다 — 도감 ' + window.HUB_POKEDEX.length.toLocaleString('ko-KR') +
-        '종 + 폼 ' + ((window.HUB_TRADE_FORMS || []).length) + '종. 고르면 지금 고른 쪽(원해요/드려요)에 들어가.';
+        '종 + 폼 ' + ((window.HUB_TRADE_FORMS || []).length) + '종 + 의상 ' + COSTUMES.length +
+        '종. 고르면 지금 고른 쪽(원해요/드려요)에 들어가.';
     }
+    var quickCount = $('#tl-quick-count');
+    if (quickCount) quickCount.textContent = String(COSTUMES.length);
 
     syncDir();
     renderChips();
+    renderQuick();
     renderRows();
     render();
 
