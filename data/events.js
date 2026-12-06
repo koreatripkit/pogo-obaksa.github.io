@@ -25,6 +25,14 @@
          dex 는 PokeAPI 도감번호(지역 폼·메가는 폼 번호 — 알로라 디그다 10105, 메가야도란 10071)
          로 스프라이트를 부르고, shiny 가 true 일 때만 ✨ 배지를 붙인다.
          이로치가 확인되지 않은 개체는 shiny 를 비운다(없는 이로치를 만들지 않는다).
+         group 을 넣으면 상세 시트가 그 이름으로 묶어 소제목을 붙인다
+           — '포켓스톱' · '야생' · '1성 레이드' · '3성 레이드' · '5성 레이드' 처럼.
+           같은 group 이 이어지는 동안 한 묶음이고, 묶음 첫 항목의 groupNote 가 소제목 옆에 작게 붙는다.
+           group 을 넣으면 그 안에서 role 은 '희귀' 같은 짧은 덧붙임만 쓴다(묶음 이름과 겹치지 않게).
+   tags: 일정 카드에 한눈에 보이는 짧은 꼬리표 목록(선택) — ['켈리몬 · 야생 5종', '1·3성 레이드', …]
+         카드만 봐도 무엇이 열리는 일정인지 알 수 있게 2~4개로 짧게 적는다.
+   relatedEvent: 같은 콜라보·같은 기간의 다른 일정 id(선택). 상세 시트에 그 일정으로 넘어가는 단추가 붙는다.
+         relatedLabel 로 단추 글자를 정한다(없으면 '관련 일정 보기').
    bonuses: 상세 시트 '핵심 보너스' 목록(선택). 짧은 라벨로 쓴다 — ['잡기 XP 2배', …]
    blogUrl: 이 일정을 다룬 오박사 네이버 블로그 글 주소(선택).
          값이 있을 때만 상세 시트에 '블로그 공략 보기 ↗' 단추가 붙는다.
@@ -71,6 +79,9 @@
       searchPreset: o.searchPreset || null,
       featuredMons: o.featuredMons || null,
       bonuses: o.bonuses || null,
+      tags: o.tags || null,
+      relatedEvent: o.relatedEvent || '',
+      relatedLabel: o.relatedLabel || '',
       blogUrl: o.blogUrl || '',
       guideSlug: o.guideSlug || '',
       tabLink: o.tabLink || null,
@@ -349,18 +360,67 @@
     // ── 12월 중순 ~ 연말 (2026-11-30 leekduck.com/events/ 에 실제로 올라온 일정만) ──────
     E('champions-celebration', '포켓몬 챔피언스 기념 이벤트', '2026-12-08T10:00:00+09:00', '2026-12-14T20:00:00+09:00', 'event', {
       badge: '콜라보 이벤트', thumb: 'assets/events/champions-celebration.jpg', priority: 60,
-      desc: '포켓몬 챔피언스 출시를 기념하는 콜라보 이벤트란다.\n포켓스톱에서 켈리몬을 만날 확률이 오르고, 이벤트 전용 GO패스도 함께 열린단다.',
-      tip: 'GO패스 랭크 10에서 포획 사탕 2배, 랭크 20에서 레이드 XP 3,000이 열린단다.\n5성 레이드 개체에 붙는 특별 배경은 이 기간에만 나오니 놓치지 보렴.',
+      tags: ['켈리몬 · 야생 5종', '1·3·5성 레이드', 'GO패스 보너스'],
+      desc: '켈리몬이 포켓스톱에, 파이리·찌르꼬·흥나숭이 야생에 쏟아진단다.\n1·3성 레이드와 5성 8종 로테이션, 이벤트 GO패스까지 한 주에 몰려오구나.',
+      tip: 'GO패스 랭크 1은 HOME 전송 7배, 랭크 10은 사탕 2배, 랭크 20은 레이드 XP 3,000이란다.\n특별 배경은 12/14 20:00에 끝나니 그 전에 노려 보렴.',
       source: 'https://leekduck.com/events/pokemon-champions-celebration-event-2026/',
       featuredMons: [
-        { dex: 352, name: '켈리몬', shiny: true, role: '포켓스톱 · 만날 확률 상승' }
+        { dex: 352, name: '켈리몬', shiny: true, group: '포켓스톱', role: '만날 확률 상승' },
+        { dex: 4, name: '파이리', shiny: true, group: '야생' },
+        { dex: 396, name: '찌르꼬', shiny: true, group: '야생' },
+        { dex: 810, name: '흥나숭', shiny: true, group: '야생' },
+        { dex: 359, name: '앱솔', shiny: true, group: '야생', role: '희귀' },
+        { dex: 443, name: '딥상어동', shiny: true, group: '야생', role: '희귀' },
+        { dex: 371, name: '아공이', shiny: true, group: '1성 레이드' },
+        { dex: 725, name: '냐오불', shiny: true, group: '1성 레이드' },
+        { dex: 996, name: '드니차', shiny: true, group: '1성 레이드' },
+        { dex: 26, name: '라이츄', shiny: true, group: '3성 레이드' },
+        { dex: 445, name: '한카리아스', shiny: true, group: '3성 레이드' },
+        { dex: 812, name: '고릴타', shiny: true, group: '3성 레이드' },
+        { dex: 380, name: '라티아스', shiny: true, group: '5성 레이드', groupNote: '12/9~15 · 매일 06:00 교체 · 특별 배경 가능' },
+        { dex: 381, name: '라티오스', shiny: true, group: '5성 레이드' },
+        { dex: 485, name: '히드런', shiny: true, group: '5성 레이드' },
+        { dex: 638, name: '코바르온', shiny: true, group: '5성 레이드' },
+        { dex: 639, name: '테라키온', shiny: true, group: '5성 레이드' },
+        { dex: 640, name: '비리디온', shiny: true, group: '5성 레이드' },
+        { dex: 894, name: '레지에레키', shiny: true, group: '5성 레이드' },
+        { dex: 895, name: '레지드래고', shiny: true, group: '5성 레이드' }
       ],
       bonuses: [
-        '이벤트 전용 GO패스가 함께 열린단다',
-        'GO패스 랭크 10 · 포획 사탕 2배',
-        'GO패스 랭크 20 · 레이드 XP 3,000',
-        '5성 레이드 개체에 특별 배경이 붙는 건 이 기간뿐이란다'
-      ]
+        '포켓스톱에서 켈리몬 만날 확률 증가',
+        '이벤트 테마 필드리서치 완료 시 이상한사탕 획득',
+        'GO패스 랭크 1 · 포켓몬 HOME 전송 에너지 충전량 7배',
+        'GO패스 랭크 10 · 포획 사탕 2배 (12월 커뮤니티 데이와 중첩 불가)',
+        'GO패스 랭크 20 · 레이드 완료 시 XP 3,000 추가',
+        'GO패스 디럭스 · 일일 무료 레이드패스 최대 2개',
+        '1·3·5성 레이드 보스 포획 시 특별 배경 등장 가능',
+        '포켓몬 HOME → 챔피언스 전송 시 챔피언스 우편함 선물'
+      ],
+      relatedEvent: 'champions-5star', relatedLabel: '5성 8종 시간표·카운터',
+      tabLink: { href: '#raids', label: '지금 열린 레이드 보기' }
+    }),
+    E('champions-5star', '챔피언스 기념 5성 레이드 (8종 로테이션)', '2026-12-09T06:00:00+09:00', '2026-12-15T22:00:00+09:00', 'raid', {
+      badge: '챔피언스 5성', pokemonId: 380, priority: 55,
+      tags: ['챔피언스 콜라보', '8종 로테이션', '매일 06:00 교체'],
+      desc: '챔피언스 기념 이벤트와 같은 콜라보로 열리는 5성 로테이션이란다.\n라티아스·라티오스·히드런·코바르온·테라키온·비리디온·레지에레키·레지드래고가 12/15까지 차례로 나오구나.',
+      tip: '매일 06:00에 보스가 바뀌니 그날 열린 보스를 확인하렴.\n특별 배경은 12/14 20:00에 먼저 끝나고, 5성 로테이션은 12/15까지 이어진단다.',
+      source: 'https://leekduck.com/events/pokemon-champions-celebration-5-star-raid-battles-december-2026/',
+      featuredMons: [
+        { dex: 380, name: '라티아스', shiny: true, group: '5성 레이드 로테이션', groupNote: '매일 06:00 교체 · 특별 배경 가능' },
+        { dex: 381, name: '라티오스', shiny: true, group: '5성 레이드 로테이션' },
+        { dex: 485, name: '히드런', shiny: true, group: '5성 레이드 로테이션' },
+        { dex: 638, name: '코바르온', shiny: true, group: '5성 레이드 로테이션' },
+        { dex: 639, name: '테라키온', shiny: true, group: '5성 레이드 로테이션' },
+        { dex: 640, name: '비리디온', shiny: true, group: '5성 레이드 로테이션' },
+        { dex: 894, name: '레지에레키', shiny: true, group: '5성 레이드 로테이션' },
+        { dex: 895, name: '레지드래고', shiny: true, group: '5성 레이드 로테이션' }
+      ],
+      bonuses: [
+        '8종 모두 이로치가 열려 있단다',
+        '1·3·5성 레이드 보스 포획 시 특별 배경 등장 가능',
+        '12/9 18:00~19:00 · 8종 레이드 아워도 열린단다'
+      ],
+      relatedEvent: 'champions-celebration', relatedLabel: '챔피언스 기념 이벤트 전체 보기'
     }),
     E('mega-gengar', '메가팬텀 메가 레이드', '2026-12-09T06:00:00+09:00', '2026-12-15T22:00:00+09:00', 'raid', {
       badge: '메가 레이드', pokemonId: 10038, priority: 45, boss: 'mega-gengar',
@@ -376,32 +436,28 @@
       ],
       tabLink: { href: 'raid/mega-gengar.html', label: '메가팬텀 보스 공략' }
     }),
-    E('champions-5star', '챔피언스 기념 5성 레이드 (8종 로테이션)', '2026-12-09T06:00:00+09:00', '2026-12-15T22:00:00+09:00', 'raid', {
-      badge: '5성 레이드', pokemonId: 380, priority: 55,
-      desc: '라티아스·라티오스·히드런·코바르온·테라키온·비리디온·레지에레키·레지드래고가 12/15까지 5성 레이드에 나온단다.\n매일 06:00에 보스가 바뀌니 그날 열린 보스를 확인하렴.',
-      tip: '8종 모두 이로치가 열려 있고, 잡은 개체에 특별 배경이 붙을 수 있단다.\n12/9 18~19시에는 레이드 아워도 따로 열린단다.',
-      source: 'https://leekduck.com/events/pokemon-champions-celebration-5-star-raid-battles-december-2026/',
+    E('raid-hour-dec09', '레이드 아워 · 챔피언스 5성 8종', '2026-12-09T18:00:00+09:00', '2026-12-09T19:00:00+09:00', 'raid', {
+      badge: '레이드 아워', icon: 'raid', priority: 70,
+      tags: ['챔피언스 콜라보', '5성 8종', '18:00~19:00'],
+      desc: '12/9 18:00~19:00 모든 체육관 5성 레이드가 챔피언스 기념 8종으로 바뀐단다.\n그중 어느 한 종이 주인공으로 따로 확정되는지는 아직 공지되지 않았구나.',
+      tip: '8종 모두 이로치와 특별 배경이 열려 있단다.\n체육관 3~4개를 미리 찍어 두고 18시에 맞춰 돌아 보렴.',
+      source: 'https://leekduck.com/events/raidhour20261209/',
       featuredMons: [
-        { dex: 380, name: '라티아스', shiny: true, role: '매일 06:00 교체' },
-        { dex: 381, name: '라티오스', shiny: true, role: '매일 06:00 교체' },
-        { dex: 485, name: '히드런', shiny: true, role: '매일 06:00 교체' },
-        { dex: 638, name: '코바르온', shiny: true, role: '매일 06:00 교체' },
-        { dex: 639, name: '테라키온', shiny: true, role: '매일 06:00 교체' },
-        { dex: 640, name: '비리디온', shiny: true, role: '매일 06:00 교체' },
-        { dex: 894, name: '레지에레키', shiny: true, role: '매일 06:00 교체' },
-        { dex: 895, name: '레지드래고', shiny: true, role: '매일 06:00 교체' }
+        { dex: 380, name: '라티아스', shiny: true, group: '챔피언스 5성 레이드', groupNote: '18:00~19:00 · 이로치 · 특별 배경 가능' },
+        { dex: 381, name: '라티오스', shiny: true, group: '챔피언스 5성 레이드' },
+        { dex: 485, name: '히드런', shiny: true, group: '챔피언스 5성 레이드' },
+        { dex: 638, name: '코바르온', shiny: true, group: '챔피언스 5성 레이드' },
+        { dex: 639, name: '테라키온', shiny: true, group: '챔피언스 5성 레이드' },
+        { dex: 640, name: '비리디온', shiny: true, group: '챔피언스 5성 레이드' },
+        { dex: 894, name: '레지에레키', shiny: true, group: '챔피언스 5성 레이드' },
+        { dex: 895, name: '레지드래고', shiny: true, group: '챔피언스 5성 레이드' }
       ],
       bonuses: [
-        '8종 모두 이로치가 열려 있단다',
-        '잡은 개체에 특별 배경이 붙을 수 있단다',
-        '12/9 18:00~19:00 · 레이드 아워도 따로 열린단다'
-      ]
-    }),
-    E('raid-hour-dec09', '레이드 아워 (보스 미발표)', '2026-12-09T18:00:00+09:00', '2026-12-09T19:00:00+09:00', 'raid', {
-      badge: '레이드 아워', icon: 'raid', priority: 70,
-      desc: '12/9 18:00~19:00 모든 체육관 5성 레이드가 크게 늘어난단다.\n아직 어떤 보스가 나오는지 공지되지 않았구나.',
-      tip: '보스가 발표되면 이 카드에 바로 채우겠단다.\n18시 전에 체육관 3~4개를 미리 찍어 두렴.',
-      source: 'https://leekduck.com/events/raidhour20261209/',
+        '18:00~19:00 · 모든 체육관 5성 레이드가 챔피언스 8종으로 교체',
+        '8종 모두 이로치 · 특별 배경 가능',
+        '주인공 1종이 따로 확정되면 당일 게임 안 공지를 확인하렴'
+      ],
+      relatedEvent: 'champions-5star', relatedLabel: '5성 8종 로테이션·카운터',
       tabLink: { href: '#raids', label: '지금 레이드 보스 보기' }
     }),
     E('starly-spotlight', '찌르꼬 스포트라이트 아워 (포획 별의모래 2배)', '2026-12-10T18:00:00+09:00', '2026-12-10T19:00:00+09:00', 'spotlight', {
@@ -531,9 +587,25 @@
     }),
     E('winter-holiday', '윈터 홀리데이 2026', '2026-12-22T10:00:00+09:00', '2026-12-28T20:00:00+09:00', 'event', {
       badge: '메인 이벤트', icon: 'gift', priority: 88,
-      desc: '겨울 이벤트가 12/22 10:00 ~ 12/28 20:00 이어진단다.\n세부 내용은 아직 공지되지 않았구나.',
-      tip: '공지가 나오면 이 카드에 바로 채우겠단다.\n12/24 딜리버드 스포트라이트, 12/26 해치 데이와 겹치니 미리 계획을 세워 두렴.',
-      source: 'https://leekduck.com/events/winter-holiday-2026/'
+      desc: '겨울 의상을 입은 덩쿠리·덩쿠림보·팔데아 우파·토오가 처음 등장하고, 탄동 이로치가 처음 풀린단다.\n메가얼음귀신 슈퍼 맥스 메가 레벨과 전용기 냉동빔+도 함께 열리는구나.',
+      tip: 'GO 패스 랭크 1에서 알 부화 거리 1/2, 랭크 20에서 레이드 XP 1.5배가 열린단다.\n12/26~28에는 GO 포인트 일일 한도가 없어지니 랑딸랑 해치 데이와 묶어 몰아 채우렴.',
+      source: 'https://leekduck.com/events/winter-holiday-2026/',
+      featuredMons: [
+        { dex: 837, name: '탄동', shiny: true, role: '이로치 첫 등장 · 1성 레이드' },
+        { dex: 114, name: '겨울 의상 덩쿠리', shiny: true, role: '첫 등장 · 야생' },
+        { dex: 465, name: '겨울 의상 덩쿠림보', shiny: true, role: '첫 등장 · 3성 레이드' },
+        { dex: 10253, name: '겨울 의상 팔데아 우파', shiny: true, role: '첫 등장 · 야생' },
+        { dex: 980, name: '겨울 의상 토오', shiny: true, role: '첫 등장 · 3성 레이드' },
+        { dex: 225, name: '홀리데이 딜리버드', shiny: true, role: '야생 · 필드리서치' },
+        { dex: 582, name: '바닐프티', shiny: true, role: '야생' },
+        { dex: 615, name: '프리지오', shiny: true, role: '야생' }
+      ],
+      bonuses: [
+        'GO 패스 랭크 1 · 알 부화 거리 1/2',
+        'GO 패스 랭크 20 · 레이드 XP 1.5배',
+        '메가얼음귀신 슈퍼 맥스 메가 레벨 · 냉동빔+ 첫 개방',
+        '12/26~28 · GO 포인트 일일 획득 한도 없음'
+      ]
     }),
     E('lugia', '루기아 5성 레이드', '2026-12-23T06:00:00+09:00', '2026-12-29T22:00:00+09:00', 'raid', {
       badge: '5성 레이드', pokemonId: 249, priority: 65, boss: 'lugia',
@@ -719,7 +791,7 @@
   global.HUB_EVENTS = EVENTS;
 
   global.HUB_META = {
-    verifiedAt: '2026-12-04',
+    verifiedAt: '2026-12-06',
     verifiedFrom: 'leekduck.com/events/ · GO 배틀리그 시즌 공지 (한국 시간 기준으로 변환)',
     disclaimer: '일정은 해외 공지 기반을 한국 시간으로 정리한 값이란다. 게임 내 공지와 다르면 게임이 우선이니, 게임 안 공지를 믿으렴.'
   };
